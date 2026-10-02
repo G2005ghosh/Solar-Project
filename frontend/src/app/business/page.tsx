@@ -1,144 +1,216 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowUpRight, Users, Zap, IndianRupee, TrendingUp, Clock, CheckCircle2 } from "lucide-react";
+import { 
+  ArrowUpRight, 
+  Users, 
+  Zap, 
+  IndianRupee, 
+  TrendingUp, 
+  Clock, 
+  CheckCircle2, 
+  Plus, 
+  Download,
+  Calendar,
+  Layers,
+  ArrowRight,
+  HardHat,
+  Sparkles
+} from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export default function BusinessDashboard() {
   return (
-    <div className="p-8 max-w-7xl mx-auto space-y-8">
-      <div className="flex justify-between items-center">
+    <div className="p-8 max-w-7xl mx-auto space-y-8 pb-16 font-sans">
+      {/* Modern Greeting & Actions Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Dashboard Overview</h1>
-          <p className="text-slate-500 mt-1">Here is what's happening with your business today.</p>
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold mb-2">
+            <Sparkles className="w-3.5 h-3.5" /> Enterprise Operations Command Center
+          </div>
+          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Executive Dashboard</h1>
+          <p className="text-slate-500 text-sm mt-1">Real-time pipeline analytics, revenue metrics, and field deployment status.</p>
         </div>
-        <div className="flex gap-3">
-          <button className="px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition shadow-sm">
-            Download Report
-          </button>
-          <button className="px-4 py-2 bg-[#2563eb] text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition shadow-sm">
-            Create Proposal
-          </button>
+
+        <div className="flex items-center gap-3">
+          <Button variant="outline" className="border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl gap-2 font-semibold text-xs shadow-sm">
+            <Download className="w-4 h-4" /> Export Operations Report
+          </Button>
+          <Link href="/business/quotations/new">
+            <Button className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl gap-2 font-bold text-xs shadow-md shadow-blue-500/20">
+              <Plus className="w-4 h-4" /> Create Proposal
+            </Button>
+          </Link>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card className="bg-white border-slate-200 shadow-sm">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Total Revenue</CardTitle>
-            <IndianRupee className="w-4 h-4 text-slate-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-slate-900">$45,231.89</div>
-            <p className="text-xs text-emerald-600 flex items-center mt-1 font-medium">
-              <ArrowUpRight className="w-3 h-3 mr-1" /> +20.1% from last month
-            </p>
+      {/* KPI Highlight Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <Card className="bg-white border-slate-200/80 rounded-2xl shadow-sm hover:shadow-md transition-all group overflow-hidden">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+                <IndianRupee className="w-6 h-6 group-hover:scale-110 transition-transform" />
+              </div>
+              <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 flex items-center gap-1">
+                <ArrowUpRight className="w-3 h-3" /> +24.8% YoY
+              </span>
+            </div>
+            <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">Gross Pipeline Revenue</div>
+            <div className="text-3xl font-extrabold text-slate-900 mt-1">₹42,85,000</div>
+            <p className="text-xs text-slate-500 mt-2">₹18.4L collected in October advances</p>
           </CardContent>
         </Card>
-        <Card className="bg-white border-slate-200 shadow-sm">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Active Projects</CardTitle>
-            <Zap className="w-4 h-4 text-slate-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-slate-900">12</div>
-            <p className="text-xs text-slate-500 mt-1">4 pending grid connection</p>
+
+        <Card className="bg-white border-slate-200/80 rounded-2xl shadow-sm hover:shadow-md transition-all group overflow-hidden">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+                <Zap className="w-6 h-6 group-hover:scale-110 transition-transform" />
+              </div>
+              <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700">
+                18 Ongoing
+              </span>
+            </div>
+            <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">Active EPC Projects</div>
+            <div className="text-3xl font-extrabold text-slate-900 mt-1">114.5 <span className="text-sm font-semibold text-slate-500">kWp</span></div>
+            <p className="text-xs text-slate-500 mt-2">6 ready for DISCOM meter sync</p>
           </CardContent>
         </Card>
-        <Card className="bg-white border-slate-200 shadow-sm">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">New Leads</CardTitle>
-            <Users className="w-4 h-4 text-slate-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-slate-900">+573</div>
-            <p className="text-xs text-emerald-600 flex items-center mt-1 font-medium">
-              <ArrowUpRight className="w-3 h-3 mr-1" /> +12 this week
-            </p>
+
+        <Card className="bg-white border-slate-200/80 rounded-2xl shadow-sm hover:shadow-md transition-all group overflow-hidden">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="w-12 h-12 rounded-2xl bg-cyan-50 text-cyan-600 flex items-center justify-center font-bold">
+                <Users className="w-6 h-6 group-hover:scale-110 transition-transform" />
+              </div>
+              <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-cyan-50 text-cyan-700">
+                +42 this week
+              </span>
+            </div>
+            <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">Qualified Inbound Leads</div>
+            <div className="text-3xl font-extrabold text-slate-900 mt-1">284</div>
+            <p className="text-xs text-slate-500 mt-2">High conversion from Solar Calculator</p>
           </CardContent>
         </Card>
-        <Card className="bg-white border-slate-200 shadow-sm">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Conversion Rate</CardTitle>
-            <TrendingUp className="w-4 h-4 text-slate-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-slate-900">24.3%</div>
-            <p className="text-xs text-emerald-600 flex items-center mt-1 font-medium">
-              <ArrowUpRight className="w-3 h-3 mr-1" /> +2.4% from last month
-            </p>
+
+        <Card className="bg-white border-slate-200/80 rounded-2xl shadow-sm hover:shadow-md transition-all group overflow-hidden">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
+                <TrendingUp className="w-6 h-6 group-hover:scale-110 transition-transform" />
+              </div>
+              <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700">
+                32.4% Win Rate
+              </span>
+            </div>
+            <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">Proposal Close Rate</div>
+            <div className="text-3xl font-extrabold text-slate-900 mt-1">3.8x</div>
+            <p className="text-xs text-slate-500 mt-2">Avg. 6 days from survey to quote</p>
           </CardContent>
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <Card className="lg:col-span-2 bg-white border-slate-200 shadow-sm">
-          <CardHeader>
-            <CardTitle className="text-slate-900">Recent Installations</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="relative w-full overflow-auto">
-              <table className="w-full caption-bottom text-sm">
-                <thead className="[&_tr]:border-b border-slate-200">
-                  <tr className="border-b transition-colors hover:bg-slate-50/50 data-[state=selected]:bg-slate-50">
-                    <th className="h-12 px-4 text-left align-middle font-medium text-slate-500">Customer</th>
-                    <th className="h-12 px-4 text-left align-middle font-medium text-slate-500">System Size</th>
-                    <th className="h-12 px-4 text-left align-middle font-medium text-slate-500">Status</th>
-                    <th className="h-12 px-4 text-left align-middle font-medium text-slate-500">Amount</th>
-                  </tr>
-                </thead>
-                <tbody className="[&_tr:last-child]:border-0">
-                  <tr className="border-b border-slate-100 transition-colors hover:bg-slate-50/50">
-                    <td className="p-4 align-middle font-medium text-slate-900">Liam Johnson</td>
-                    <td className="p-4 align-middle text-slate-600">8.4 kW</td>
-                    <td className="p-4 align-middle">
-                      <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20">Completed</span>
-                    </td>
-                    <td className="p-4 align-middle text-slate-600">$12,400</td>
-                  </tr>
-                  <tr className="border-b border-slate-100 transition-colors hover:bg-slate-50/50">
-                    <td className="p-4 align-middle font-medium text-slate-900">Olivia Smith</td>
-                    <td className="p-4 align-middle text-slate-600">12.2 kW</td>
-                    <td className="p-4 align-middle">
-                      <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-700/10">In Progress</span>
-                    </td>
-                    <td className="p-4 align-middle text-slate-600">$18,200</td>
-                  </tr>
-                  <tr className="border-b border-slate-100 transition-colors hover:bg-slate-50/50">
-                    <td className="p-4 align-middle font-medium text-slate-900">Noah Williams</td>
-                    <td className="p-4 align-middle text-slate-600">6.0 kW</td>
-                    <td className="p-4 align-middle">
-                      <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-1 text-xs font-medium text-amber-700 ring-1 ring-inset ring-amber-600/20">Permitting</span>
-                    </td>
-                    <td className="p-4 align-middle text-slate-600">$9,500</td>
-                  </tr>
-                </tbody>
-              </table>
+      {/* Installations Table & Field Team Feed */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <Card className="lg:col-span-2 bg-white border-slate-200/80 rounded-3xl shadow-sm p-6">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h3 className="text-lg font-bold text-slate-900">Recent Customer Installations</h3>
+              <p className="text-xs text-slate-500">Live operational status across residential & commercial clients</p>
             </div>
-          </CardContent>
+            <Link href="/business/projects">
+              <Button variant="ghost" size="sm" className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 text-xs font-bold gap-1 rounded-xl">
+                View All Projects <ArrowRight className="w-3.5 h-3.5" />
+              </Button>
+            </Link>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-slate-50/80 text-slate-500 text-xs uppercase tracking-wider font-semibold border-b border-slate-200">
+                <tr>
+                  <th className="px-4 py-3">Customer / Site</th>
+                  <th className="px-4 py-3">Capacity</th>
+                  <th className="px-4 py-3">Current Stage</th>
+                  <th className="px-4 py-3">Contract Value</th>
+                  <th className="px-4 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {[
+                  { name: "John Doe", addr: "Plot 42, Sector 8", size: "6.5 kWp", status: "Survey Scheduled", color: "bg-blue-50 text-blue-700 border-blue-200", val: "₹3,45,000" },
+                  { name: "Apex Agro Mill", addr: "Industrial Area Phase 2", size: "24.0 kWp", status: "Design Finalized", color: "bg-indigo-50 text-indigo-700 border-indigo-200", val: "₹11,80,000" },
+                  { name: "Priya Sharma", addr: "Green Park Villa", size: "5.0 kWp", status: "Under Review", color: "bg-amber-50 text-amber-700 border-amber-200", val: "₹2,80,000" },
+                  { name: "Dr. K. Mehta", addr: "South Extension Block B", size: "10.0 kWp", status: "Commissioning", color: "bg-emerald-50 text-emerald-700 border-emerald-200", val: "₹5,20,000" },
+                ].map((row, i) => (
+                  <tr key={i} className="hover:bg-slate-50/60 transition-colors">
+                    <td className="px-4 py-3.5 font-bold text-slate-900">
+                      <div>{row.name}</div>
+                      <div className="text-xs text-slate-400 font-normal">{row.addr}</div>
+                    </td>
+                    <td className="px-4 py-3.5 font-semibold text-slate-700">{row.size}</td>
+                    <td className="px-4 py-3.5">
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${row.color}`}>
+                        {row.status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 font-bold text-slate-900">{row.val}</td>
+                    <td className="px-4 py-3.5 text-right">
+                      <Link href="/business/projects">
+                        <Button variant="outline" size="sm" className="h-7 text-xs rounded-lg border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200">
+                          Manage
+                        </Button>
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Card>
 
-        <Card className="bg-white border-slate-200 shadow-sm">
-          <CardHeader>
-            <CardTitle className="text-slate-900">Field Operations</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="flex items-center">
-              <div className="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center mr-4">
-                <Clock className="w-4 h-4 text-blue-600" />
-              </div>
-              <div className="flex-1 space-y-1">
-                <p className="text-sm font-medium leading-none text-slate-900">Site Survey - Davis House</p>
-                <p className="text-sm text-slate-500">Today, 2:00 PM</p>
-              </div>
+        {/* Live Field Team Operations */}
+        <Card className="bg-white border-slate-200/80 rounded-3xl shadow-sm p-6 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-slate-900">Active Field Crews</h3>
+              <span className="text-xs font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">
+                3 Teams Deployed
+              </span>
             </div>
-            <div className="flex items-center">
-              <div className="w-9 h-9 rounded-full bg-emerald-100 flex items-center justify-center mr-4">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              </div>
-              <div className="flex-1 space-y-1">
-                <p className="text-sm font-medium leading-none text-slate-900">Inspection Passed</p>
-                <p className="text-sm text-slate-500">Smith Residence</p>
-              </div>
+
+            <div className="space-y-4">
+              {[
+                { tech: "Rajesh Kumar", role: "Site Surveyor", loc: "Sector 8 (John Doe Site)", time: "10:30 AM - In Progress", color: "bg-blue-50 text-blue-600" },
+                { tech: "Aakash Verma", role: "Solar Electrician", loc: "Apex Agro Mill", time: "Inverter Plumb Check", color: "bg-emerald-50 text-emerald-600" },
+                { tech: "Sunil Rawat", role: "Mounting Lead", loc: "Green Park Villa", time: "Structure Torque Testing", color: "bg-indigo-50 text-indigo-600" },
+              ].map((crew, idx) => (
+                <div key={idx} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 flex items-start gap-3">
+                  <div className={`w-9 h-9 rounded-xl ${crew.color} flex items-center justify-center font-bold shrink-0`}>
+                    <HardHat className="w-5 h-5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex justify-between items-baseline">
+                      <h4 className="text-sm font-bold text-slate-900">{crew.tech}</h4>
+                      <span className="text-[11px] text-blue-600 font-semibold">{crew.role}</span>
+                    </div>
+                    <p className="text-xs text-slate-600 truncate mt-0.5">{crew.loc}</p>
+                    <div className="flex items-center gap-1 text-[11px] text-slate-400 mt-1">
+                      <Clock className="w-3 h-3" /> {crew.time}
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
-          </CardContent>
+          </div>
+
+          <div className="pt-4 border-t border-slate-100 mt-4">
+            <Link href="/business/field-team">
+              <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm">
+                Open Field Dispatch Map
+              </Button>
+            </Link>
+          </div>
         </Card>
       </div>
     </div>

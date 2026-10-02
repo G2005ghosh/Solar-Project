@@ -1,5 +1,6 @@
 import express, { Application, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
+import designRoutes from './routes/business/designs.routes';
 
 const app: Application = express();
 
@@ -18,12 +19,10 @@ app.get('/health', (req: Request, res: Response) => {
 });
 
 // ==========================================
-// Route Registrations (Placeholders for future)
+// Registered API Routes
 // ==========================================
-// import authRoutes from './routes/auth.routes';
-// import businessRoutes from './routes/business/settings.routes';
-// app.use('/api/auth', authRoutes);
-// app.use('/api/business', businessRoutes);
+// Connecting the new design submission route!
+app.use('/api/designs', designRoutes);
 
 // Global Error Handler
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {

@@ -1,63 +1,227 @@
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { MapPin, Calendar, CheckSquare, Plus, Clock } from "lucide-react";
+"use client";
+
+import React, { useState } from "react";
+import { motion } from "framer-motion";
+import { 
+  MapPin, Clock, Battery, Calendar, CheckSquare, Plus, 
+  Activity, ArrowRight, MoreVertical, LayoutGrid, List, Search
+} from "lucide-react";
+
+type ProjectStatus = "Site Survey" | "Permitting" | "Installation" | "Inspection" | "Completed";
+
+interface Project {
+  id: string;
+  name: string;
+  size: string;
+  type: "Residential" | "Commercial" | "Agricultural";
+  address: string;
+  status: ProjectStatus;
+  progress: number;
+  daysLeft: number;
+  team: string[];
+}
+
+const DUMMY_PROJECTS: Project[] = [
+  { id: "PRJ-001", name: "Smith Residence", size: "8.4 kW", type: "Residential", address: "123 Sunny Lane, Austin, TX", status: "Installation", progress: 65, daysLeft: 2, team: ["JS", "AL"] },
+  { id: "PRJ-002", name: "TechCorp HQ", size: "150 kW", type: "Commercial", address: "800 Innovation Dr, Austin, TX", status: "Permitting", progress: 30, daysLeft: 14, team: ["MR", "KS", "PT"] },
+  { id: "PRJ-003", name: "Johnson Farm", size: "24 kW", type: "Agricultural", address: "45 County Rd, Bastrop, TX", status: "Site Survey", progress: 10, daysLeft: 5, team: ["AL"] },
+  { id: "PRJ-004", name: "Davis Villa", size: "12 kW", type: "Residential", address: "789 Horizon Blvd, Austin, TX", status: "Inspection", progress: 90, daysLeft: 1, team: ["JS", "PT"] },
+  { id: "PRJ-005", name: "Apex Logistics", size: "300 kW", type: "Commercial", address: "Industrial Park, Houston, TX", status: "Permitting", progress: 45, daysLeft: 20, team: ["MR", "KS"] },
+];
+
+const METRICS = [
+  { title: "Active Projects", value: "34", trend: "+3 this week", icon: Activity, color: "text-blue-500", bg: "bg-blue-500/10" },
+  { title: "Total Pipeline", value: "1.2 MW", trend: "+150 kW", icon: Battery, color: "text-indigo-500", bg: "bg-indigo-500/10" },
+  { title: "Avg Completion", value: "28 Days", trend: "-2 days faster", icon: Clock, color: "text-emerald-500", bg: "bg-emerald-500/10" },
+  { title: "Pending Inspections", value: "8", trend: "Action required", icon: CheckSquare, color: "text-amber-500", bg: "bg-amber-500/10" },
+];
 
 export default function ProjectsPage() {
-  const projects = [
-    { name: "Smith Residence", size: "8.4 kW", type: "Residential", address: "123 Sunny Lane, Austin, TX", status: "Installation", progress: 65, daysLeft: 2 },
-    { name: "TechCorp HQ", size: "150 kW", type: "Commercial", address: "800 Innovation Dr, Austin, TX", status: "Permitting", progress: 30, daysLeft: 14 },
-    { name: "Johnson Farm", size: "24 kW", type: "Agricultural", address: "45 County Rd, Bastrop, TX", status: "Site Survey", progress: 10, daysLeft: 5 },
-  ];
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const filteredProjects = DUMMY_PROJECTS.filter(p => 
+    p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+    p.address.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const getStatusColor = (status: ProjectStatus) => {
+    switch (status) {
+      case "Site Survey": return "text-purple-600 bg-purple-50 dark:text-purple-400 dark:bg-purple-900/20";
+      case "Permitting": return "text-amber-600 bg-amber-50 dark:text-amber-400 dark:bg-amber-900/20";
+      case "Installation": return "text-blue-600 bg-blue-50 dark:text-blue-400 dark:bg-blue-900/20";
+      case "Inspection": return "text-emerald-600 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-900/20";
+      case "Completed": return "text-slate-600 bg-slate-50 dark:text-slate-400 dark:bg-slate-900/20";
+      default: return "text-slate-600 bg-slate-50";
+    }
+  };
 
   return (
-    <div className="p-8 max-w-7xl mx-auto space-y-8">
-      <div className="flex justify-between items-center">
+    <div className="min-h-screen bg-slate-50/50 dark:bg-[#0B1120] p-6 lg:p-8 font-sans">
+      
+      {/* Header Section */}
+      <motion.div 
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8"
+      >
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Active Projects</h1>
-          <p className="text-slate-500 mt-1">Track and manage ongoing solar installations.</p>
+          <h1 className="text-3xl md:text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400 tracking-tight">
+            Active Projects
+          </h1>
+          <p className="text-slate-500 dark:text-slate-400 mt-2 text-sm md:text-base">
+            Track and manage your ongoing solar installations pipeline.
+          </p>
         </div>
-        <Button className="bg-[#2563eb] text-white hover:bg-blue-700 shadow-sm gap-2 rounded-lg">
-          <Plus className="w-4 h-4" /> New Project
-        </Button>
-      </div>
+        
+        <div className="flex items-center gap-3 w-full md:w-auto">
+          <button className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg shadow-blue-500/25 transition-all">
+            <Plus className="w-5 h-5" />
+            <span className="font-semibold">New Project</span>
+          </button>
+        </div>
+      </motion.div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {projects.map((p, i) => (
-          <Card key={i} className="bg-white border-slate-200 shadow-sm hover:shadow-md transition-shadow duration-200">
-            <CardContent className="p-6 flex flex-col h-full">
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <h3 className="font-bold text-lg text-slate-900">{p.name}</h3>
-                  <div className="flex items-center gap-1 mt-1 text-xs font-medium text-slate-500">
-                    <span className="bg-slate-100 px-2 py-0.5 rounded-md">{p.size}</span>
-                    <span className="bg-slate-100 px-2 py-0.5 rounded-md">{p.type}</span>
-                  </div>
-                </div>
-                <button className="text-slate-400 hover:text-slate-700"><CheckSquare className="w-5 h-5" /></button>
+      {/* Metrics Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        {METRICS.map((metric, i) => (
+          <motion.div
+            key={metric.title}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.1 }}
+            className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow"
+          >
+            <div className="flex justify-between items-start mb-4">
+              <div className={`p-3 rounded-xl ${metric.bg} ${metric.color}`}>
+                <metric.icon className="w-6 h-6" />
               </div>
-
-              <div className="space-y-2 mb-6">
-                <div className="flex items-center text-sm text-slate-600">
-                  <MapPin className="w-4 h-4 mr-2 text-slate-400" /> {p.address}
-                </div>
-                <div className="flex items-center text-sm text-slate-600">
-                  <Clock className="w-4 h-4 mr-2 text-slate-400" /> Est. completion in {p.daysLeft} days
-                </div>
-              </div>
-
-              <div className="mt-auto pt-4 border-t border-slate-100">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="text-xs font-semibold text-slate-900 uppercase tracking-wider">{p.status}</span>
-                  <span className="text-xs font-medium text-blue-600">{p.progress}%</span>
-                </div>
-                <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                  <div className="bg-blue-600 h-2 rounded-full" style={{ width: `${p.progress}%` }} />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              <span className={`text-xs font-medium px-2 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300`}>
+                {metric.trend}
+              </span>
+            </div>
+            <h3 className="text-slate-500 dark:text-slate-400 text-sm font-medium mb-1">{metric.title}</h3>
+            <p className="text-2xl font-bold text-slate-800 dark:text-white">{metric.value}</p>
+          </motion.div>
         ))}
       </div>
+
+      {/* Controls */}
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.4 }}
+        className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6"
+      >
+        <div className="relative w-full sm:w-96">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <input 
+            type="text" 
+            placeholder="Search projects or addresses..." 
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all dark:text-white"
+          />
+        </div>
+        
+        <div className="flex bg-slate-200 dark:bg-slate-800 p-1 rounded-xl w-full sm:w-auto">
+          <button 
+            onClick={() => setViewMode("grid")}
+            className={`flex-1 sm:flex-none p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "grid" ? "bg-white dark:bg-slate-700 shadow-sm text-blue-600 dark:text-blue-400" : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"}`}
+          >
+            <LayoutGrid className="w-4 h-4" />
+          </button>
+          <button 
+            onClick={() => setViewMode("list")}
+            className={`flex-1 sm:flex-none p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "list" ? "bg-white dark:bg-slate-700 shadow-sm text-blue-600 dark:text-blue-400" : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"}`}
+          >
+            <List className="w-4 h-4" />
+          </button>
+        </div>
+      </motion.div>
+
+      {/* Projects Grid */}
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.5 }}
+        className={`grid gap-6 ${viewMode === "grid" ? "grid-cols-1 md:grid-cols-2 lg:grid-cols-3" : "grid-cols-1"}`}
+      >
+        {filteredProjects.map((project, i) => (
+          <motion.div 
+            key={project.id}
+            layout
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.2, delay: i * 0.05 }}
+            className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm hover:shadow-lg transition-all group ${viewMode === "list" ? "flex items-center gap-6" : "flex flex-col"}`}
+          >
+            <div className={`flex justify-between items-start ${viewMode === "list" ? "w-1/3" : "mb-5"}`}>
+              <div>
+                <h3 className="font-bold text-lg text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                  {project.name}
+                </h3>
+                <div className="flex items-center gap-2 mt-2 text-xs font-medium">
+                  <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2.5 py-1 rounded-md">
+                    {project.size}
+                  </span>
+                  <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2.5 py-1 rounded-md">
+                    {project.type}
+                  </span>
+                </div>
+              </div>
+              <button className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+                <MoreVertical className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className={`space-y-3 ${viewMode === "list" ? "w-1/3" : "mb-6"}`}>
+              <div className="flex items-center text-sm text-slate-500 dark:text-slate-400">
+                <MapPin className="w-4 h-4 mr-2.5 text-slate-400" />
+                <span className="truncate">{project.address}</span>
+              </div>
+              <div className="flex items-center text-sm text-slate-500 dark:text-slate-400">
+                <Calendar className="w-4 h-4 mr-2.5 text-slate-400" />
+                Est. {project.daysLeft} days remaining
+              </div>
+            </div>
+
+            <div className={`mt-auto ${viewMode === "list" ? "w-1/3 flex flex-col justify-center" : ""}`}>
+              <div className="flex justify-between items-center mb-3">
+                <span className={`px-2.5 py-1 rounded-full text-xs font-semibold tracking-wide ${getStatusColor(project.status)}`}>
+                  {project.status}
+                </span>
+                <span className="text-sm font-bold text-blue-600 dark:text-blue-400">
+                  {project.progress}%
+                </span>
+              </div>
+              <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2.5 overflow-hidden">
+                <motion.div 
+                  initial={{ width: 0 }}
+                  animate={{ width: `${project.progress}%` }}
+                  transition={{ duration: 1, ease: "easeOut" }}
+                  className="bg-gradient-to-r from-blue-500 to-indigo-500 h-full rounded-full"
+                />
+              </div>
+              <div className="mt-4 flex items-center justify-between">
+                <div className="flex -space-x-2">
+                  {project.team.map((initials, idx) => (
+                    <div key={idx} className="w-7 h-7 rounded-full bg-blue-100 dark:bg-blue-900/50 border-2 border-white dark:border-slate-900 flex items-center justify-center text-[10px] font-bold text-blue-700 dark:text-blue-300">
+                      {initials}
+                    </div>
+                  ))}
+                  <div className="w-7 h-7 rounded-full bg-slate-50 dark:bg-slate-800 border-2 border-white dark:border-slate-900 flex items-center justify-center text-[10px] font-medium text-slate-500 cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700">
+                    <Plus className="w-3 h-3" />
+                  </div>
+                </div>
+                <button className="flex items-center text-xs font-semibold text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                  Details <ArrowRight className="w-3 h-3 ml-1" />
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        ))}
+      </motion.div>
     </div>
   );
 }

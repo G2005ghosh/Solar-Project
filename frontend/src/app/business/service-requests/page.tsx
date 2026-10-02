@@ -1,9 +1,5 @@
-import React from 'react';
+import ServiceRequestsPage from '../service/page';
 
-export default function ServiceRequestsPage() {
-  return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold">ServiceRequestsPage</h1>
-    </div>
-  );
+export default function ServiceRequestsBusinessPage() {
+  return <ServiceRequestsPage />;
 }

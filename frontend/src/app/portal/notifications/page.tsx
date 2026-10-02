@@ -1,10 +1,5 @@
-import React from 'react';
+import CustomerNotifications from '@/components/portal/CustomerNotifications';
 
 export default function NotificationsPage() {
-  return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold">NotificationsPage</h1>
-      <p>Auto-generated page route.</p>
-    </div>
-  );
+  return <CustomerNotifications />;
 }

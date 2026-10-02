@@ -1,0 +1,79 @@
+'use client';
+
+import { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Wrench, Plus, CheckCircle, Clock, AlertTriangle } from 'lucide-react';
+
+export const CustomerServiceRequests = () => {
+  const [showNewModal, setShowNewModal] = useState(false);
+
+  const requests = [
+    {
+      id: 'SR-2026-03',
+      category: 'Inverter Diagnostics',
+      description: 'WiFi telemetry disconnected after router restart. Red LED indicator blinks once every 5 seconds.',
+      status: 'In Progress',
+      priority: 'Medium',
+      createdAt: 'Oct 01, 2026',
+      assignedTech: 'Aakash Verma',
+    },
+    {
+      id: 'SR-2026-01',
+      category: 'Routine AMC Panel Cleaning',
+      description: 'Annual Maintenance Contract - bi-monthly dust removal & string voltage check.',
+      status: 'Resolved',
+      priority: 'Low',
+      createdAt: 'Aug 14, 2026',
+      assignedTech: 'Rajesh Kumar',
+    }
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-3xl font-bold text-slate-900 tracking-tight">Service Requests & Maintenance</h2>
+          <p className="text-slate-600 mt-1">Submit warranty tickets, request technician visits, or schedule AMC cleaning.</p>
+        </div>
+        <Button onClick={() => setShowNewModal(true)} className="bg-blue-600 hover:bg-blue-700 text-white gap-2 shadow-sm rounded-xl">
+          <Plus className="w-4 h-4" /> Raise Service Ticket
+        </Button>
+      </div>
+
+      <div className="grid gap-4">
+        {requests.map((r) => (
+          <Card key={r.id} className="bg-white border-slate-200 shadow-sm">
+            <CardHeader className="pb-2 flex flex-row items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                  <Wrench className="w-4 h-4" />
+                </div>
+                <div>
+                  <CardTitle className="text-base font-bold text-slate-900">{r.category}</CardTitle>
+                  <span className="text-xs text-slate-400 font-mono">{r.id} • Created {r.createdAt}</span>
+                </div>
+              </div>
+              <span className={`text-xs px-2.5 py-1 rounded-full font-semibold ${
+                r.status === 'Resolved' 
+                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
+                  : 'bg-amber-50 text-amber-700 border border-amber-200'
+              }`}>
+                {r.status}
+              </span>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-slate-600 my-2">{r.description}</p>
+              <div className="flex justify-between items-center text-xs text-slate-500 pt-3 border-t border-slate-100">
+                <span>Assigned Technician: <strong className="text-slate-700">{r.assignedTech}</strong></span>
+                <span className="capitalize font-medium">Priority: {r.priority}</span>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export default CustomerServiceRequests;

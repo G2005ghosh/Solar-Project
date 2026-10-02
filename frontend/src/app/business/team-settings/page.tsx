@@ -1,10 +1,5 @@
-import React from 'react';
+import SettingsPage from '../settings/page';
 
-export default function TeamSettingsPage() {
-  return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold">TeamSettingsPage</h1>
-      <p>Auto-generated page route.</p>
-    </div>
-  );
+export default function TeamSettingsBusinessPage() {
+  return <SettingsPage />;
 }

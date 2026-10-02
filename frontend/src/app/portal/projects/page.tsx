@@ -1,10 +1,5 @@
-import React from 'react';
+import CustomerProjects from '@/components/portal/CustomerProjects';
 
 export default function ProjectsPage() {
-  return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold">ProjectsPage</h1>
-      <p>Auto-generated page route.</p>
-    </div>
-  );
+  return <CustomerProjects />;
 }

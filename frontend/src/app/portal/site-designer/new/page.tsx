@@ -1,10 +1,9 @@
-import React from 'react';
+import DesignerWizard from '@/components/site-designer/DesignerWizard';
 
-export default function NewPage() {
+export default function NewSiteDesignerPage() {
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold">NewPage</h1>
-      <p>Auto-generated page route.</p>
+    <div className="-m-8">
+      <DesignerWizard />
     </div>
   );
 }

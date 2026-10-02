@@ -1,10 +1,9 @@
-import React from 'react';
+import DesignerWizard from '@/components/site-designer/DesignerWizard';
 
-export default function IdPage() {
+export default function EditSiteDesignerPage({ params }: { params: { id: string } }) {
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold">IdPage</h1>
-      <p>Auto-generated page route.</p>
+    <div className="-m-8">
+      <DesignerWizard />
     </div>
   );
 }

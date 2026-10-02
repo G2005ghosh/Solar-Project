@@ -12,7 +12,7 @@ export default function ReportsPage() {
 
   const item = {
     hidden: { opacity: 0, scale: 0.95 },
-    show: { opacity: 1, scale: 1, transition: { type: "spring" } }
+    show: { opacity: 1, scale: 1, transition: { type: "spring" as const } }
   };
 
   return (

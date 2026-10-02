@@ -1,9 +1,5 @@
-import React from 'react';
+import LeadsPage from '../leads/page';
 
 export default function LeadsCustomersPage() {
-  return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold">LeadsCustomersPage</h1>
-    </div>
-  );
+  return <LeadsPage />;
 }

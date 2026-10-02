@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { OfflineSyncManager } from '../../lib/offline-sync';
-import { ProjectStatus } from '../../../../shared/workflow/statuses';
+import { ProjectStatus } from '@shared/workflow/statuses';
 
 export const SurveyForm = ({ projectId }: { projectId: string }) => {
   const [dimensions, setDimensions] = useState({ length: '', width: '' });
