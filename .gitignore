@@ -1,46 +1,72 @@
-# Dependencies
-node_modules/
-.pnp
-.pnp.js
-package-lock.json
-yarn.lock
-
-# Build outputs
-dist/
-build/
-.next/
-out/
-
-# Environment variables (Crucial - Never push these to GitHub)
+# =========================
+# Environment Variables (Secrets)
+# =========================
+# NEVER push these to GitHub. They contain your API keys and database passwords.
 .env
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
 *.env
+backend/.env
+frontend/.env.local
 
+# =========================
+# Dependencies
+# =========================
+# These folders are massive and get regenerated when you run `npm install`
+node_modules/
+.pnp
+.pnp.js
+
+# Note: package-lock.json and yarn.lock SHOULD be pushed to GitHub to ensure exact dependency versions across environments.
+
+# =========================
+# Build & Output Folders
+# =========================
+# Auto-generated when you build your frontend/backend.
+frontend/.next/
+frontend/out/
+backend/dist/
+backend/build/
+
+# =========================
+# Local Uploads & Data
+# =========================
+# Prevents pushing test images from the Site Survey or local Database data
+backend/uploads/
+frontend/public/uploads/
+postgres-data/
+db-data/
+
+# =========================
+# Testing & Coverage
+# =========================
+coverage/
+.nyc_output/
+
+# =========================
 # Logs
+# =========================
 logs
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# OS generated files
+# =========================
+# Operating System & IDE
+# =========================
 .DS_Store
 .DS_Store?
 ._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
 Thumbs.db
-
-# IDE / Editor configuration
 .idea/
 .vscode/
 *.swp
 *.swo
 
-# Project specific
-/backend/scratch/
-/frontend/scratch/
+# =========================
+# Local Deployments
+# =========================
+.vercel/
