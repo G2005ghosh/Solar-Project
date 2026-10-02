@@ -1,0 +1,152 @@
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CheckCircle2, Clock, Wrench, MapPin, TrendingUp, Star, ArrowUpRight } from "lucide-react";
+
+export default function InstallerDashboard() {
+  // Mock data for the performance chart
+  const weeklyData = [
+    { day: "Mon", hours: 6, jobs: 1 },
+    { day: "Tue", hours: 8, jobs: 2 },
+    { day: "Wed", hours: 7.5, jobs: 1 },
+    { day: "Thu", hours: 9, jobs: 2 },
+    { day: "Fri", hours: 8, jobs: 2 },
+    { day: "Sat", hours: 4, jobs: 1 },
+    { day: "Sun", hours: 0, jobs: 0 },
+  ];
+  const maxHours = 10;
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Good Morning, Mike!</h1>
+        <p className="text-slate-500 mt-1">Here is your field performance and schedule overview.</p>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <Card className="bg-white border-slate-200 shadow-sm">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium text-slate-600">Jobs Completed</CardTitle>
+            <CheckCircle2 className="w-4 h-4 text-slate-400" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-slate-900">12</div>
+            <p className="text-xs text-emerald-600 flex items-center mt-1 font-medium">
+              <ArrowUpRight className="w-3 h-3 mr-1" /> +2 from last week
+            </p>
+          </CardContent>
+        </Card>
+        
+        <Card className="bg-white border-slate-200 shadow-sm">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium text-slate-600">Hours Logged</CardTitle>
+            <Clock className="w-4 h-4 text-slate-400" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-slate-900">42.5</div>
+            <p className="text-xs text-emerald-600 flex items-center mt-1 font-medium">
+              <ArrowUpRight className="w-3 h-3 mr-1" /> +15% vs target
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-white border-slate-200 shadow-sm">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium text-slate-600">Quality Score</CardTitle>
+            <Star className="w-4 h-4 text-slate-400" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-slate-900">4.9/5.0</div>
+            <p className="text-xs text-slate-500 mt-1">Based on recent inspections</p>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-white border-slate-200 shadow-sm">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium text-slate-600">Efficiency</CardTitle>
+            <TrendingUp className="w-4 h-4 text-slate-400" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-slate-900">94%</div>
+            <p className="text-xs text-emerald-600 flex items-center mt-1 font-medium">
+              <ArrowUpRight className="w-3 h-3 mr-1" /> Top 10% of team
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid lg:grid-cols-3 gap-8">
+        {/* Graph Section */}
+        <Card className="lg:col-span-2 bg-white border-slate-200 shadow-sm">
+          <CardHeader>
+            <CardTitle className="text-slate-900">Weekly Performance</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="h-64 flex items-end justify-between gap-2 px-2 pt-6 pb-2">
+              {weeklyData.map((data, i) => (
+                <div key={i} className="flex flex-col items-center justify-end w-full group relative h-full">
+                  <div className="absolute -top-10 bg-slate-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10">
+                    {data.hours} hrs ({data.jobs} jobs)
+                  </div>
+                  <div className="w-full max-w-[40px] bg-slate-100 rounded-t-md relative flex items-end overflow-hidden flex-1">
+                    <div 
+                      className="w-full bg-[#2563eb] transition-all duration-500 ease-out hover:bg-blue-700" 
+                      style={{ height: `${(data.hours / maxHours) * 100}%` }}
+                    />
+                  </div>
+                  <span className="text-xs font-medium text-slate-500 mt-3">{data.day}</span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Action / Next Assignment */}
+        <div className="space-y-8">
+          <Card className="bg-[#2563eb] border-transparent shadow-md text-white overflow-hidden relative">
+            <div className="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-white/10 rounded-full blur-xl pointer-events-none" />
+            <CardHeader>
+              <CardTitle className="text-blue-50 text-sm uppercase tracking-wider font-semibold">Next Assignment</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <h3 className="font-bold text-2xl mb-2">Smith Residence</h3>
+              <p className="text-blue-100 font-medium">8.4 kW Installation</p>
+              <div className="space-y-3 mt-6">
+                <div className="flex items-center text-blue-100 text-sm">
+                  <Clock className="w-4 h-4 mr-3" /> 01:00 PM (In 2 hours)
+                </div>
+                <div className="flex items-center text-blue-100 text-sm">
+                  <MapPin className="w-4 h-4 mr-3" /> 123 Sunny Lane, Austin, TX
+                </div>
+              </div>
+              <button className="mt-8 w-full bg-white text-[#2563eb] hover:bg-blue-50 py-3 rounded-xl font-bold transition-colors shadow-sm">
+                Start Navigation
+              </button>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white border-slate-200 shadow-sm">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-slate-900 text-sm">Today's Equipment Loadout</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-3">
+                <li className="flex items-center justify-between text-sm">
+                  <span className="text-slate-600 flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-blue-500" /> Solar Panels (400W)</span>
+                  <span className="font-semibold text-slate-900">24x</span>
+                </li>
+                <li className="flex items-center justify-between text-sm">
+                  <span className="text-slate-600 flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Microinverters</span>
+                  <span className="font-semibold text-slate-900">24x</span>
+                </li>
+                <li className="flex items-center justify-between text-sm">
+                  <span className="text-slate-600 flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-amber-500" /> Mounting Rails</span>
+                  <span className="font-semibold text-slate-900">12x</span>
+                </li>
+              </ul>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
