@@ -6,8 +6,9 @@ import {
   Search, Plus, Landmark, Receipt, CheckCircle, 
   FileText, CalendarX, Edit2, ChevronDown
 } from "lucide-react";
+import Link from "next/link";
 
-export default function FinanceAccountsPage() {
+export default function FinancePage() {
   const [activeTab, setActiveTab] = useState("invoice");
   const [activeFollowUp, setActiveFollowUp] = useState("all");
 
@@ -29,18 +30,27 @@ export default function FinanceAccountsPage() {
         </div>
         
         <div className="flex flex-wrap items-center gap-3">
-          <button className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-[#1C64F2] flex items-center justify-center hover:bg-blue-100 transition-colors">
+          <button className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 flex items-center justify-center hover:bg-emerald-100 transition-colors">
             <CheckCircle className="w-5 h-5" />
           </button>
-          <button className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm transition-all border border-slate-200 dark:border-slate-700">
-            <Landmark className="w-4 h-4 text-slate-500" /> Bank & cash
-          </button>
-          <button className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm transition-all border border-slate-200 dark:border-slate-700">
-            <Receipt className="w-4 h-4 text-slate-500" /> Record payment
-          </button>
-          <button className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1C64F2] hover:bg-blue-700 text-white font-semibold text-sm shadow-lg shadow-blue-500/20 transition-all">
-            <Plus className="w-4 h-4" /> Create invoice
-          </button>
+          
+          <Link href="/business/finance-accounts/bank-and-cash">
+            <button className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-sm transition-all border border-slate-200 dark:border-slate-700 shadow-sm">
+              <Landmark className="w-4 h-4 text-slate-500" /> Bank & cash
+            </button>
+          </Link>
+          
+          <Link href="/business/finance-accounts/record-payment">
+            <button className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-sm transition-all border border-slate-200 dark:border-slate-700 shadow-sm">
+              <Receipt className="w-4 h-4 text-slate-500" /> Record payment
+            </button>
+          </Link>
+          
+          <Link href="/business/finance-accounts/invoices">
+            <button className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white font-bold text-sm shadow-lg shadow-blue-500/20 transition-all">
+              <Plus className="w-4 h-4" /> Create invoice
+            </button>
+          </Link>
         </div>
       </div>
 
