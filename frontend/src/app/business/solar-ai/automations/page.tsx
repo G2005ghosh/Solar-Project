@@ -3,7 +3,7 @@ import React from 'react';
 export default function AutomationsPage() {
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-bold">AutomationsPage</h1>
+      <h1 className="text-2xl font-bold">Automations</h1>
       <p>Auto-generated page route.</p>
     </div>
   );

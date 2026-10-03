@@ -1,5 +1,187 @@
-import FinancePage from '../finance/page';
+"use client";
+
+import React, { useState } from "react";
+import { motion } from "framer-motion";
+import { 
+  Search, Plus, Landmark, Receipt, CheckCircle, 
+  FileText, CalendarX, Edit2, ChevronDown
+} from "lucide-react";
 
 export default function FinanceAccountsPage() {
-  return <FinancePage />;
+  const [activeTab, setActiveTab] = useState("invoice");
+  const [activeFollowUp, setActiveFollowUp] = useState("all");
+
+  return (
+    <div className="p-6 lg:p-8 font-sans max-w-[1400px] mx-auto space-y-6 min-h-screen">
+      
+      {/* Header Section */}
+      <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 mb-2">
+        <div>
+          <div className="text-[10px] font-bold tracking-widest text-[#1C64F2] uppercase mb-1">
+            Finance Workspace
+          </div>
+          <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            Finance & accounts
+          </h1>
+          <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
+            Your invoices, customer receipts and payment follow-ups in one ledger.
+          </p>
+        </div>
+        
+        <div className="flex flex-wrap items-center gap-3">
+          <button className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-[#1C64F2] flex items-center justify-center hover:bg-blue-100 transition-colors">
+            <CheckCircle className="w-5 h-5" />
+          </button>
+          <button className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm transition-all border border-slate-200 dark:border-slate-700">
+            <Landmark className="w-4 h-4 text-slate-500" /> Bank & cash
+          </button>
+          <button className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm transition-all border border-slate-200 dark:border-slate-700">
+            <Receipt className="w-4 h-4 text-slate-500" /> Record payment
+          </button>
+          <button className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1C64F2] hover:bg-blue-700 text-white font-semibold text-sm shadow-lg shadow-blue-500/20 transition-all">
+            <Plus className="w-4 h-4" /> Create invoice
+          </button>
+        </div>
+      </div>
+
+      {/* 4 Metric Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          { title: "Issued tax invoices", value: "₹0", desc: "Excludes drafts, proformas and voids", icon: FileText },
+          { title: "Received INR", value: "₹0", desc: "Customer money received in loaded records, excludes refunds", icon: CheckCircle },
+          { title: "Overdue invoices", value: "₹0", desc: "0 issued invoices past due", icon: CalendarX },
+          { title: "Draft invoices", value: "0", desc: "0 manual receipts to review", icon: Edit2 },
+        ].map((metric, i) => (
+          <motion.div 
+            key={i} 
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.1 }}
+            className="bg-slate-50 dark:bg-slate-800/40 rounded-2xl p-5 border border-slate-200/60 dark:border-slate-700/50 flex flex-col justify-between h-full hover:shadow-md transition-shadow"
+          >
+            <div className="flex justify-between items-start mb-4">
+              <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">{metric.title}</span>
+              <metric.icon className="w-4 h-4 text-slate-400" />
+            </div>
+            <div>
+              <div className="text-2xl font-bold text-slate-900 dark:text-white mb-1">{metric.value}</div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight max-w-[90%]">
+                {metric.desc}
+              </p>
+            </div>
+          </motion.div>
+        ))}
+      </div>
+
+      {/* Filter Row */}
+      <div className="flex flex-col sm:flex-row gap-4 pt-2">
+        <div className="relative flex-1 max-w-md">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <input 
+            type="text" 
+            placeholder="Invoice number or customer" 
+            className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white placeholder:text-slate-400 font-medium"
+          />
+        </div>
+        <button className="flex items-center justify-between gap-4 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-medium text-slate-600 dark:text-slate-300 min-w-[160px]">
+          <span className="flex items-center gap-2"><Search className="w-3.5 h-3.5 text-slate-400"/> All statuses</span>
+          <ChevronDown className="w-4 h-4 text-slate-400" />
+        </button>
+      </div>
+
+      {/* Main Split Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 pt-4">
+        
+        {/* Left Column: Ledger */}
+        <div className="lg:col-span-3">
+          {/* Tabs */}
+          <div className="flex items-center gap-6 mb-4">
+            <button 
+              onClick={() => setActiveTab("invoice")}
+              className={`flex items-center gap-2 pb-2 font-bold text-sm transition-all border-b-2 ${
+                activeTab === "invoice" 
+                  ? "border-[#1C64F2] text-[#1C64F2]" 
+                  : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400"
+              }`}
+            >
+              <span className={`px-3 py-1 rounded-full text-xs ${activeTab === 'invoice' ? 'bg-[#1C64F2] text-white' : ''}`}>Invoice ledger</span>
+              <span className="text-xs">0</span>
+            </button>
+            <button 
+              onClick={() => setActiveTab("payment")}
+              className={`flex items-center gap-2 pb-2 font-bold text-sm transition-all border-b-2 ${
+                activeTab === "payment" 
+                  ? "border-[#1C64F2] text-[#1C64F2]" 
+                  : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400"
+              }`}
+            >
+              Payment receipts
+              <span className="text-xs">0</span>
+            </button>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 rounded-[24px] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden min-h-[400px]">
+            {/* Table Header */}
+            <div className="grid grid-cols-5 gap-4 px-6 py-4 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+              <div className="col-span-1">INVOICE / CUSTOMER</div>
+              <div className="col-span-1">AMOUNT</div>
+              <div className="col-span-1">DUE DATE</div>
+              <div className="col-span-1">STATUS</div>
+              <div className="col-span-1 text-right">ACTION</div>
+            </div>
+
+            {/* Empty State */}
+            <div className="flex flex-col items-center justify-center text-center p-16 h-full mt-10">
+              <div className="w-16 h-16 bg-blue-50 dark:bg-blue-900/20 text-[#1C64F2] rounded-2xl flex items-center justify-center mb-6 shadow-sm">
+                <FileText className="w-8 h-8" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
+                Your invoice ledger starts here
+              </h3>
+              <p className="text-slate-500 dark:text-slate-400 text-sm max-w-sm">
+                Create a standalone invoice or link it to a project.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column: Collection Follow-up Sidebar */}
+        <div className="lg:col-span-1">
+          <div className="bg-white dark:bg-slate-900 rounded-[24px] border border-slate-200 dark:border-slate-800 p-6 shadow-sm sticky top-6">
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Collection follow-up</h3>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
+              Follow up issued invoices by their due date.
+            </p>
+
+            <div className="space-y-2">
+              {[
+                { id: "all", label: "All invoices", count: 0 },
+                { id: "not_due", label: "Not yet due", count: 0 },
+                { id: "1_30", label: "1-30 days overdue", count: 0 },
+                { id: "31_60", label: "31-60 days overdue", count: 0 },
+                { id: "61_plus", label: "61+ days overdue", count: 0 },
+                { id: "no_date", label: "No due date", count: 0 },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveFollowUp(item.id)}
+                  className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
+                    activeFollowUp === item.id
+                      ? "bg-[#1C64F2] text-white shadow-md shadow-blue-500/20"
+                      : "bg-slate-50 dark:bg-slate-800/50 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
+                  }`}
+                >
+                  {item.label}
+                  <span className={`${activeFollowUp === item.id ? "text-blue-100" : "text-slate-400"}`}>
+                    {item.count}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
 }

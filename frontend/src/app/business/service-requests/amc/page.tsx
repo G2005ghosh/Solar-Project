@@ -3,7 +3,7 @@ import React from 'react';
 export default function AmcPage() {
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-bold">AmcPage</h1>
+      <h1 className="text-2xl font-bold">Amc</h1>
       <p>Auto-generated page route.</p>
     </div>
   );
