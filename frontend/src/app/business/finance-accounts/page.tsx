@@ -54,6 +54,28 @@ export default function FinancePage() {
         </div>
       </div>
 
+      {/* Secondary Finance Navigation Menu */}
+      <div className="flex items-center gap-2 overflow-x-auto py-2 mb-6 border-b border-slate-200 dark:border-slate-800 scrollbar-hide">
+        {[
+          { name: "Dashboard", href: "/business/finance-accounts", active: true },
+          { name: "Expenses", href: "/business/finance-accounts/expenses", active: false },
+          { name: "Vendors & Purchases", href: "/business/finance-accounts/vendors-purchases", active: false },
+          { name: "GST", href: "/business/finance-accounts/gst", active: false },
+          { name: "Payments", href: "/business/finance-accounts/payments", active: false },
+          { name: "Reports", href: "/business/finance-accounts/reports", active: false },
+        ].map((item) => (
+          <Link key={item.name} href={item.href}>
+            <button className={`whitespace-nowrap px-5 py-2 rounded-full text-sm font-bold transition-all ${
+              item.active 
+                ? 'bg-[#1C64F2] text-white shadow-md shadow-blue-500/20' 
+                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+            }`}>
+              {item.name}
+            </button>
+          </Link>
+        ))}
+      </div>
+
       {/* 4 Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
