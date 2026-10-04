@@ -1,3 +1,6 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
   ArrowUpRight, 
@@ -19,6 +22,21 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 export default function BusinessDashboard() {
+  const [activeTeams, setActiveTeams] = useState<any[]>([]);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("solarx_field_team");
+    if (saved) {
+      setActiveTeams(JSON.parse(saved));
+    } else {
+      setActiveTeams([
+        { name: "Rajesh Kumar", role: "Certified Surveyor Lead", location: "Sector 8 (John Doe Site)", status: "On Site Survey", color: "text-blue-500 bg-blue-500/10 border-blue-500/20" },
+        { name: "Aakash Verma", role: "Master Solar Electrician", location: "Apex Agro Mill (Phase 2)", status: "In Transit", color: "text-amber-500 bg-amber-500/10 border-amber-500/20" },
+        { name: "Sunil Rawat", role: "Structure Specialist", location: "Central Warehouse (Noida)", status: "Available", color: "text-emerald-500 bg-emerald-500/10 border-emerald-500/20" },
+      ]);
+    }
+  }, []);
+
   return (
     <div className="p-8 max-w-7xl mx-auto space-y-8 pb-16 font-sans">
       {/* Modern Greeting & Actions Header */}
@@ -175,28 +193,24 @@ export default function BusinessDashboard() {
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold text-slate-900">Active Field Crews</h3>
               <span className="text-xs font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">
-                3 Teams Deployed
+                {activeTeams.filter(t => t.status !== "Available").length} Teams Deployed
               </span>
             </div>
 
             <div className="space-y-4">
-              {[
-                { tech: "Rajesh Kumar", role: "Site Surveyor", loc: "Sector 8 (John Doe Site)", time: "10:30 AM - In Progress", color: "bg-blue-50 text-blue-600" },
-                { tech: "Aakash Verma", role: "Solar Electrician", loc: "Apex Agro Mill", time: "Inverter Plumb Check", color: "bg-emerald-50 text-emerald-600" },
-                { tech: "Sunil Rawat", role: "Mounting Lead", loc: "Green Park Villa", time: "Structure Torque Testing", color: "bg-indigo-50 text-indigo-600" },
-              ].map((crew, idx) => (
+              {activeTeams.slice(0, 4).map((crew, idx) => (
                 <div key={idx} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 flex items-start gap-3">
                   <div className={`w-9 h-9 rounded-xl ${crew.color} flex items-center justify-center font-bold shrink-0`}>
                     <HardHat className="w-5 h-5" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex justify-between items-baseline">
-                      <h4 className="text-sm font-bold text-slate-900">{crew.tech}</h4>
+                      <h4 className="text-sm font-bold text-slate-900">{crew.name}</h4>
                       <span className="text-[11px] text-blue-600 font-semibold">{crew.role}</span>
                     </div>
-                    <p className="text-xs text-slate-600 truncate mt-0.5">{crew.loc}</p>
+                    <p className="text-xs text-slate-600 truncate mt-0.5">{crew.location}</p>
                     <div className="flex items-center gap-1 text-[11px] text-slate-400 mt-1">
-                      <Clock className="w-3 h-3" /> {crew.time}
+                      <Clock className="w-3 h-3" /> {crew.status}
                     </div>
                   </div>
                 </div>
