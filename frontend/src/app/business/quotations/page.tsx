@@ -40,6 +40,7 @@ const METRICS = [
 ];
 
 export default function QuotationsPage() {
+  const [quotesList, setQuotesList] = useState<Quote[]>(DUMMY_QUOTES);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("All");
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
@@ -151,10 +152,51 @@ export default function QuotationsPage() {
     }, 1200);
   };
 
-  const filteredQuotes = DUMMY_QUOTES.filter(quote => 
+  const handleSendQuote = (id: string) => {
+    setQuotesList(prev => prev.map(q => q.id === id ? { ...q, status: "Sent" } : q));
+  };
+
+  const handleDeleteQuote = (id: string) => {
+    setQuotesList(prev => prev.filter(q => q.id !== id));
+  };
+
+  const handleDuplicateQuote = (quote: Quote) => {
+    const newQuote = { ...quote, id: `QT-2026-00${quotesList.length + 1}`, status: "Draft" as QuoteStatus, date: "Today" };
+    setQuotesList(prev => [newQuote, ...prev]);
+  };
+
+  const filteredQuotes = quotesList.filter(quote => 
     (filterStatus === "All" || quote.status === filterStatus) &&
     (quote.customer.toLowerCase().includes(searchQuery.toLowerCase()) || quote.id.toLowerCase().includes(searchQuery.toLowerCase()))
   );
+
+  const handleExportQuotes = () => {
+    const headers = ["Quote ID", "Customer", "Project", "Amount", "System Size", "Status", "Date", "Expiry"];
+    const csvData = filteredQuotes.map(q => [
+      q.id,
+      q.customer,
+      q.project,
+      q.amount.toString(),
+      q.systemSize,
+      q.status,
+      q.date,
+      q.expiry
+    ]);
+    
+    const csvContent = [
+      headers.join(","),
+      ...csvData.map(row => row.map(cell => `"${cell}"`).join(","))
+    ].join("\n");
+    
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `quotations_export.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   const getStatusStyle = (status: QuoteStatus) => {
     switch (status) {
@@ -190,9 +232,12 @@ export default function QuotationsPage() {
         </div>
         
         <div className="flex items-center gap-3 w-full md:w-auto">
-          <button className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all shadow-sm">
-            <Download className="w-4 h-4" />
-            <span className="text-sm font-medium">Export</span>
+          <button 
+            onClick={handleExportQuotes}
+            className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-[#1e3a8a] dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all shadow-sm"
+          >
+            <Download className="w-[18px] h-[18px]" />
+            <span className="text-[15px] font-medium">Export</span>
           </button>
           
           <button 
@@ -310,18 +355,33 @@ export default function QuotationsPage() {
                       {quote.expiry}
                     </td>
                     <td className="p-5">
-                      <div className="flex items-center justify-end gap-2 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button title="Send Email" className="p-2 text-slate-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors">
-                          <Send className="w-4 h-4" />
+                      <div className="flex items-center justify-end gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button 
+                          onClick={() => handleSendQuote(quote.id)}
+                          title="Send Quote" 
+                          className="p-2 text-slate-400 hover:text-[#1C64F2] transition-colors"
+                        >
+                          <Send className="w-[18px] h-[18px]" />
                         </button>
-                        <button title="Download PDF" className="p-2 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 rounded-lg transition-colors">
-                          <Download className="w-4 h-4" />
+                        <button 
+                          title="Download PDF" 
+                          className="p-2 text-slate-400 hover:text-[#1C64F2] transition-colors"
+                        >
+                          <Download className="w-[18px] h-[18px]" />
                         </button>
-                        <button title="Edit Quote" className="p-2 text-slate-400 hover:text-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 rounded-lg transition-colors">
-                          <FileEdit className="w-4 h-4" />
+                        <button 
+                          onClick={() => handleDuplicateQuote(quote)}
+                          title="Duplicate Quote" 
+                          className="p-2 text-slate-400 hover:text-[#1C64F2] transition-colors"
+                        >
+                          <FileEdit className="w-[18px] h-[18px]" />
                         </button>
-                        <button className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors">
-                          <MoreHorizontal className="w-4 h-4" />
+                        <button 
+                          onClick={() => handleDeleteQuote(quote.id)}
+                          title="Delete Quote"
+                          className="ml-1 px-3 py-2 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-400 hover:text-rose-500 rounded-xl transition-colors"
+                        >
+                          <MoreHorizontal className="w-5 h-5" />
                         </button>
                       </div>
                     </td>
