@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { 
   FileText, Plus, Search, Filter, Download, Send, 
   MoreHorizontal, ArrowUpRight, DollarSign, 
-  CheckCircle2, Clock, FileEdit, Trash2, X, ChevronDown, Check
+  CheckCircle2, Clock, FileEdit, Trash2, X, ChevronDown, Check, Eye
 } from "lucide-react";
 import Link from "next/link";
 
@@ -240,6 +240,12 @@ export default function QuotationsPage() {
             <span className="text-[15px] font-medium">Export</span>
           </button>
           
+          <Link href="/business/quotations/price-list">
+            <button className="flex-1 md:flex-none flex items-center justify-center px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-blue-700 dark:text-blue-400 transition-colors shadow-sm">
+              <span className="text-sm font-semibold">Price List</span>
+            </button>
+          </Link>
+
           <button 
             onClick={() => setIsTemplateModalOpen(true)}
             className="flex-1 md:flex-none flex items-center justify-center px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-blue-700 dark:text-blue-400 transition-colors shadow-sm"
@@ -356,6 +362,14 @@ export default function QuotationsPage() {
                     </td>
                     <td className="p-5">
                       <div className="flex items-center justify-end gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Link href={`/business/quotations/${quote.id}`}>
+                          <button 
+                            title="View Details" 
+                            className="p-2 text-slate-400 hover:text-[#1C64F2] transition-colors"
+                          >
+                            <Eye className="w-[18px] h-[18px]" />
+                          </button>
+                        </Link>
                         <button 
                           onClick={() => handleSendQuote(quote.id)}
                           title="Send Quote" 
