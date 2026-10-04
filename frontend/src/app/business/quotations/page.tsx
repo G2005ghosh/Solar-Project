@@ -147,7 +147,7 @@ export default function QuotationsPage() {
       setActiveModalView("list");
       setNewTemplateName("");
       setEditingTemplateId(null);
-      setScalingRules([{ id: 1 }]);
+      setScalingRules([{ id: 1, scaleBy: "systemSize" }]);
       setTerms([{ id: 1, text: "" }]);
     }, 1200);
   };
