@@ -168,7 +168,7 @@ export default function SettingsPage() {
           {["billing", "notifications", "security"].includes(activeTab) && (
             <div className="bg-white dark:bg-slate-900 p-12 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm text-center">
               <div className="w-16 h-16 bg-blue-50 dark:bg-blue-500/10 text-blue-500 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Settings2 className="w-8 h-8" />
+                <Settings className="w-8 h-8" />
               </div>
               <h3 className="text-xl font-bold text-slate-800 dark:text-white mb-2">This module is under construction</h3>
               <p className="text-slate-500 dark:text-slate-400 text-sm">We are rolling out advanced settings soon.</p>
