@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { 
   Wrench, AlertTriangle, CheckCircle2, Clock, 
   Search, Plus, Trash2,
-  User, MapPin, Calendar, ChevronDown, Check, PhoneCall
+  User, MapPin, Calendar, ChevronDown, Check, PhoneCall, ShieldCheck, ExternalLink
 } from "lucide-react";
 import Link from "next/link";
 
@@ -102,14 +102,20 @@ export default function ServiceRequestsPage() {
           </p>
         </div>
         
-        <Link href="/business/service-requests/new">
-          <button 
-            className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white font-bold text-sm shadow-lg shadow-blue-500/20 transition-all transform hover:scale-105"
-          >
-            <Plus className="w-4 h-4" />
-            <span>New Ticket</span>
-          </button>
-        </Link>
+        <div className="flex items-center gap-3 w-full md:w-auto">
+          <Link href="/business/service-requests/amc">
+            <button className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-sm transition-colors shadow-sm">
+              <ShieldCheck className="w-4 h-4" />
+              <span>AMC Contracts</span>
+            </button>
+          </Link>
+          <Link href="/business/service-requests/new">
+            <button className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white font-bold text-sm shadow-lg shadow-blue-500/20 transition-all transform hover:scale-105">
+              <Plus className="w-4 h-4" />
+              <span>New Ticket</span>
+            </button>
+          </Link>
+        </div>
       </motion.div>
 
       {/* Metrics */}
@@ -223,11 +229,19 @@ export default function ServiceRequestsPage() {
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
+                        <Link href={`/business/service-requests/${req.id}`} onClick={(e) => e.stopPropagation()}>
+                          <button 
+                            className="p-2 text-slate-400 hover:text-[#1C64F2] hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-xl transition-colors"
+                            title="Open Full Ticket Page"
+                          >
+                            <ExternalLink className="w-4 h-4" />
+                          </button>
+                        </Link>
                         <button 
                           onClick={(e) => { e.stopPropagation(); setExpandedRow(expandedRow === req.id ? null : req.id); }}
                           className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold text-[#1C64F2] dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-xl transition-colors"
                         >
-                          {expandedRow === req.id ? 'Close' : 'View'} 
+                          {expandedRow === req.id ? 'Close' : 'Expand'} 
                           <motion.div animate={{ rotate: expandedRow === req.id ? 180 : 0 }} transition={{ duration: 0.2 }}>
                             <ChevronDown className="w-4 h-4" />
                           </motion.div>
