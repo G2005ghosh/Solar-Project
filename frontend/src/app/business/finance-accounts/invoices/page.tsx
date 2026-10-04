@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { ChevronLeft, Plus, Send, Save, Trash2, Calendar, FileText, User, Building2 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 interface LineItem {
   id: number;
@@ -14,6 +15,10 @@ interface LineItem {
 }
 
 export default function CreateInvoicePage() {
+  const router = useRouter();
+  const [isSaving, setIsSaving] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  
   const [items, setItems] = useState<LineItem[]>([
     { id: 1, description: "5kW Solar Grid-Tie System Installation", qty: 1, rate: 350000, tax: 12 }
   ]);
@@ -34,6 +39,22 @@ export default function CreateInvoicePage() {
 
   const updateItem = (id: number, field: keyof LineItem, value: string | number) => {
     setItems(items.map(item => item.id === id ? { ...item, [field]: value } : item));
+  };
+
+  const handleSaveDraft = () => {
+    setIsSaving(true);
+    setTimeout(() => {
+      setIsSaving(false);
+      router.push("/business/finance-accounts");
+    }, 1200);
+  };
+
+  const handleSendInvoice = () => {
+    setIsSending(true);
+    setTimeout(() => {
+      setIsSending(false);
+      router.push("/business/finance-accounts");
+    }, 1500);
   };
 
   return (
@@ -61,11 +82,29 @@ export default function CreateInvoicePage() {
         </div>
         
         <div className="flex items-center gap-3">
-          <button className="px-6 py-3 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-sm transition-colors flex items-center gap-2">
-            <Save className="w-4 h-4" /> Save Draft
+          <button 
+            onClick={handleSaveDraft}
+            disabled={isSaving || isSending}
+            className="px-6 py-3 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-sm transition-colors flex items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+          >
+            {isSaving ? (
+              <div className="w-4 h-4 border-2 border-slate-400 border-t-transparent rounded-full animate-spin"></div>
+            ) : (
+              <Save className="w-4 h-4" />
+            )}
+            {isSaving ? "Saving..." : "Save Draft"}
           </button>
-          <button className="px-7 py-3 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white font-bold text-sm shadow-lg shadow-blue-500/20 transition-all transform hover:scale-105 flex items-center gap-2">
-            <Send className="w-4 h-4" /> Send Invoice
+          <button 
+            onClick={handleSendInvoice}
+            disabled={isSaving || isSending}
+            className="px-7 py-3 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white font-bold text-sm shadow-lg shadow-blue-500/20 transition-all transform hover:scale-105 flex items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none"
+          >
+            {isSending ? (
+              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+            ) : (
+              <Send className="w-4 h-4" />
+            )}
+            {isSending ? "Sending..." : "Send Invoice"}
           </button>
         </div>
       </motion.div>
@@ -206,11 +245,23 @@ export default function CreateInvoicePage() {
             </div>
 
             <div className="mt-8 space-y-3">
-              <button className="w-full py-4 rounded-2xl bg-[#1C64F2] hover:bg-blue-600 text-white font-bold text-sm shadow-lg shadow-blue-500/20 transition-all flex items-center justify-center gap-2">
-                <Send className="w-4 h-4" /> Generate & Send Now
+              <button 
+                onClick={handleSendInvoice}
+                disabled={isSaving || isSending}
+                className="w-full py-4 rounded-2xl bg-[#1C64F2] hover:bg-blue-600 text-white font-bold text-sm shadow-lg shadow-blue-500/20 transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+              >
+                {isSending ? (
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                ) : (
+                  <Send className="w-4 h-4" />
+                )}
+                {isSending ? "Generating..." : "Generate & Send Now"}
               </button>
-              <button className="w-full py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm transition-all flex items-center justify-center gap-2 border border-slate-700">
-                Preview PDF
+              <button 
+                onClick={() => window.print()}
+                className="w-full py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm transition-all flex items-center justify-center gap-2 border border-slate-700"
+              >
+                <FileText className="w-4 h-4" /> Preview PDF
               </button>
             </div>
             
