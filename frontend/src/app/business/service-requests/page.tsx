@@ -7,6 +7,7 @@ import {
   Search, Plus, Trash2,
   User, MapPin, Calendar, ChevronDown, Check, PhoneCall
 } from "lucide-react";
+import Link from "next/link";
 
 type RequestStatus = "Open" | "In Progress" | "Resolved" | "Waiting on Parts";
 
@@ -40,23 +41,6 @@ export default function ServiceRequestsPage() {
     (filterStatus === "All" || req.status === filterStatus) &&
     (req.customer.toLowerCase().includes(searchQuery.toLowerCase()) || req.id.toLowerCase().includes(searchQuery.toLowerCase()) || req.issue.toLowerCase().includes(searchQuery.toLowerCase()))
   );
-
-  const handleNewTicket = () => {
-    const newId = `SR-2026-${String(requests.length + 1).padStart(3, '0')}`;
-    const newTicket: ServiceRequest = {
-      id: newId,
-      customer: "New Customer",
-      address: "Pending Address",
-      issue: "New Support Ticket",
-      priority: "Medium",
-      status: "Open",
-      date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-      system: "Unknown System",
-      phone: "(000) 000-0000",
-      notes: "Newly created ticket via dashboard."
-    };
-    setRequests([newTicket, ...requests]);
-  };
 
   const handleUpdateStatus = (id: string, newStatus: RequestStatus) => {
     setRequests(requests.map(req => req.id === id ? { ...req, status: newStatus } : req));
@@ -104,13 +88,14 @@ export default function ServiceRequestsPage() {
           </p>
         </div>
         
-        <button 
-          onClick={handleNewTicket}
-          className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white font-bold text-sm shadow-lg shadow-blue-500/20 transition-all transform hover:scale-105"
-        >
-          <Plus className="w-4 h-4" />
-          <span>New Ticket</span>
-        </button>
+        <Link href="/business/service-requests/new">
+          <button 
+            className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white font-bold text-sm shadow-lg shadow-blue-500/20 transition-all transform hover:scale-105"
+          >
+            <Plus className="w-4 h-4" />
+            <span>New Ticket</span>
+          </button>
+        </Link>
       </motion.div>
 
       {/* Metrics */}
