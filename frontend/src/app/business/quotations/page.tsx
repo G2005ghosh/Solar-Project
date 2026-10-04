@@ -51,6 +51,7 @@ export default function QuotationsPage() {
   const [terms, setTerms] = useState([{ id: 1, text: "" }]);
   const [isSavingTemplate, setIsSavingTemplate] = useState(false);
   const [newTemplateName, setNewTemplateName] = useState("");
+  const [editingTemplateId, setEditingTemplateId] = useState<number | null>(null);
 
   // Custom Dropdown States
   const [isProgramDropdownOpen, setIsProgramDropdownOpen] = useState(false);
@@ -69,35 +70,82 @@ export default function QuotationsPage() {
   ]);
 
   const handleUseTemplate = (tpl: any) => {
-    setNewTemplateName(tpl.name + " - organization variant");
+    const clonedName = tpl.name + " - organization variant";
+    setNewTemplateName(clonedName);
     setSelectedProgram(tpl.program);
     
-    // Generate dummy rules to match the template's rule count
     const generatedRules = Array.from({ length: tpl.rules || 1 }).map((_, i) => ({
       id: Date.now() + i,
       scaleBy: "Per panel"
     }));
     setScalingRules(generatedRules);
     
+    // Instantly create the draft in the background so it shows up in the list
+    const newDraftId = Date.now();
+    setEditingTemplateId(newDraftId);
+    
+    const instantDraft = {
+      id: newDraftId,
+      name: clonedName,
+      version: "Organization • v1 • frozen when used",
+      program: tpl.program,
+      rules: generatedRules.length,
+      proposalOption: tpl.proposalOption || "standard",
+      status: "Draft"
+    };
+    
+    setTemplatesList(prev => [instantDraft, ...prev]);
     setActiveModalView("create");
+  };
+
+  const handleEditDraft = (tpl: any) => {
+    setEditingTemplateId(tpl.id);
+    setNewTemplateName(tpl.name);
+    setSelectedProgram(tpl.program);
+    const generatedRules = Array.from({ length: tpl.rules || 1 }).map((_, i) => ({
+      id: Date.now() + i,
+      scaleBy: "Per panel"
+    }));
+    setScalingRules(generatedRules);
+    setActiveModalView("create");
+  };
+
+  const handlePublishTemplate = (tplId: number) => {
+    setTemplatesList(prev => prev.map(t => 
+      t.id === tplId 
+        ? { ...t, status: "Active", version: t.version.replace("Draft", "SolarX baseline").replace("Organization", "SolarX baseline") } 
+        : t
+    ));
   };
 
   const handleSaveTemplate = () => {
     setIsSavingTemplate(true);
     setTimeout(() => {
-      const newTemplate = {
-        id: Date.now(),
-        name: newTemplateName.trim() || "Untitled Template",
-        version: "Organization • v1 • frozen when used",
-        program: selectedProgram,
-        rules: scalingRules.length,
-        proposalOption: "standard",
-        status: "Draft"
-      };
-      setTemplatesList([newTemplate, ...templatesList]);
+      if (editingTemplateId) {
+        // Update existing draft with any new changes typed in the form
+        setTemplatesList(prev => prev.map(t => 
+          t.id === editingTemplateId 
+            ? { ...t, name: newTemplateName.trim() || "Untitled Template", program: selectedProgram, rules: scalingRules.length } 
+            : t
+        ));
+      } else {
+        // Fallback for creating a totally new template from scratch
+        const newTemplate = {
+          id: Date.now(),
+          name: newTemplateName.trim() || "Untitled Template",
+          version: "Organization • v1 • frozen when used",
+          program: selectedProgram,
+          rules: scalingRules.length,
+          proposalOption: "standard",
+          status: "Draft"
+        };
+        setTemplatesList([newTemplate, ...templatesList]);
+      }
+      
       setIsSavingTemplate(false);
       setActiveModalView("list");
       setNewTemplateName("");
+      setEditingTemplateId(null);
       setScalingRules([{ id: 1 }]);
       setTerms([{ id: 1, text: "" }]);
     }, 1200);
@@ -388,10 +436,14 @@ export default function QuotationsPage() {
                               <td className="px-8 py-6">
                                 {tpl.status === "Draft" ? (
                                   <div className="flex flex-row items-center justify-end gap-3">
-                                    <button className="px-5 py-2.5 rounded-2xl bg-slate-100/80 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[#1C64F2] dark:text-blue-400 font-bold text-xs transition-colors whitespace-nowrap">
+                                    <button 
+                                      onClick={() => handleEditDraft(tpl)}
+                                      className="px-5 py-2.5 rounded-full bg-slate-100/80 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[#1C64F2] dark:text-blue-400 font-bold text-xs transition-colors whitespace-nowrap"
+                                    >
                                       Edit draft
                                     </button>
                                     <button 
+                                      onClick={() => handlePublishTemplate(tpl.id)}
                                       className="px-5 py-2.5 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition-all transform hover:scale-105 active:scale-95 whitespace-nowrap"
                                     >
                                       Publish
