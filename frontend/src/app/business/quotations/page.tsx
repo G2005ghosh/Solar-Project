@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { 
   FileText, Plus, Search, Filter, Download, Send, 
   MoreHorizontal, ArrowUpRight, DollarSign, 
-  CheckCircle2, Clock, FileEdit, Trash2, X
+  CheckCircle2, Clock, FileEdit, Trash2, X, ChevronDown, Check
 } from "lucide-react";
 import Link from "next/link";
 
@@ -46,23 +46,48 @@ export default function QuotationsPage() {
   const [activeModalView, setActiveModalView] = useState<"list" | "create">("list");
   
   // Template Creation States
-  const [scalingRules, setScalingRules] = useState([{ id: 1 }]);
+  // Template Creation States
+  const [scalingRules, setScalingRules] = useState([{ id: 1, scaleBy: "Per panel" }]);
   const [terms, setTerms] = useState([{ id: 1, text: "" }]);
   const [isSavingTemplate, setIsSavingTemplate] = useState(false);
+  const [newTemplateName, setNewTemplateName] = useState("");
+
+  // Custom Dropdown States
+  const [isProgramDropdownOpen, setIsProgramDropdownOpen] = useState(false);
+  const [selectedProgram, setSelectedProgram] = useState("All programs");
+  const [programSearchTerm, setProgramSearchTerm] = useState("");
+  const availablePrograms = ["All programs", "Standard EPC", "PM Surya Ghar"];
+
+  const [openScaleByDropdown, setOpenScaleByDropdown] = useState<number | null>(null);
+  const [scaleBySearchTerm, setScaleBySearchTerm] = useState("");
+  const scaleByOptions = ["Fixed", "Per kW", "Per panel"];
+
+  const [templatesList, setTemplatesList] = useState([
+    { id: 1, name: "Complete Solar Package • 540-550W", version: "SolarX baseline • v1 • frozen when used", program: "All programs", rules: 1, proposalOption: "turnkey", status: "Active" },
+    { id: 2, name: "Complete Solar Package • Emmvee 580W", version: "SolarX baseline • v1 • frozen when used", program: "All programs", rules: 1, proposalOption: "DCR", status: "Active" },
+    { id: 3, name: "SolarX reviewed 3 kW rooftop baseline", version: "SolarX baseline • v1 • frozen when used", program: "All programs", rules: 9, proposalOption: "reviewed platform baseline", status: "Active" }
+  ]);
 
   const handleSaveTemplate = () => {
     setIsSavingTemplate(true);
     setTimeout(() => {
+      const newTemplate = {
+        id: Date.now(),
+        name: newTemplateName.trim() || "Untitled Template",
+        version: "Draft • v1 • frozen when used",
+        program: selectedProgram,
+        rules: scalingRules.length,
+        proposalOption: "standard",
+        status: "Draft"
+      };
+      setTemplatesList([newTemplate, ...templatesList]);
       setIsSavingTemplate(false);
       setActiveModalView("list");
-    }, 1500);
+      setNewTemplateName("");
+      setScalingRules([{ id: 1 }]);
+      setTerms([{ id: 1, text: "" }]);
+    }, 1200);
   };
-
-  const templatesData = [
-    { id: 1, name: "Complete Solar Package • 540-550W", version: "SolarX baseline • v1 • frozen when used", program: "All programs", rules: 1, proposalOption: "turnkey", status: "Active" },
-    { id: 2, name: "Complete Solar Package • Emmvee 580W", version: "SolarX baseline • v1 • frozen when used", program: "All programs", rules: 1, proposalOption: "DCR", status: "Active" },
-    { id: 3, name: "SolarX reviewed 3 kW rooftop baseline", version: "SolarX baseline • v1 • frozen when used", program: "All programs", rules: 9, proposalOption: "reviewed platform baseline", status: "Active" }
-  ];
 
   const filteredQuotes = DUMMY_QUOTES.filter(quote => 
     (filterStatus === "All" || quote.status === filterStatus) &&
@@ -310,55 +335,57 @@ export default function QuotationsPage() {
                 </div>
 
                 {/* Scrollable Table Area */}
-                <div className="flex-1 overflow-auto p-6 md:p-8 bg-slate-50/50 dark:bg-slate-900/50">
-                  <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-                    <table className="w-full text-left border-collapse min-w-[900px]">
-                      <thead className="bg-slate-50 dark:bg-slate-800/40 sticky top-0 z-10">
-                        <tr className="text-[11px] uppercase tracking-widest text-slate-500 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-slate-800">
-                          <th className="px-6 py-5">TEMPLATE / VERSION</th>
-                          <th className="px-6 py-5">PROGRAM</th>
-                          <th className="px-6 py-5">RULES</th>
-                          <th className="px-6 py-5">PROPOSAL OPTION</th>
-                          <th className="px-6 py-5">STATUS</th>
-                          <th className="px-6 py-5 text-right">ACTION</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50">
-                        {templatesData.map((tpl) => (
-                          <tr key={tpl.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors group">
-                            <td className="px-6 py-5">
-                              <div className="flex items-start gap-3">
-                                <div className="w-10 h-10 shrink-0 bg-blue-50 dark:bg-blue-900/20 text-[#1C64F2] rounded-xl flex items-center justify-center">
-                                  <FileText className="w-5 h-5" />
-                                </div>
-                                <div>
-                                  <div className="font-extrabold text-slate-900 dark:text-white text-base mb-1">{tpl.name}</div>
-                                  <div className="text-xs font-medium text-slate-500 dark:text-slate-400">{tpl.version}</div>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-6 py-5 text-sm font-bold text-slate-700 dark:text-slate-300">{tpl.program}</td>
-                            <td className="px-6 py-5 text-sm font-bold text-slate-700 dark:text-slate-300">{tpl.rules}</td>
-                            <td className="px-6 py-5 text-sm font-bold text-slate-700 dark:text-slate-300">{tpl.proposalOption}</td>
-                            <td className="px-6 py-5">
-                              <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold bg-blue-50 dark:bg-blue-900/30 text-[#1C64F2] dark:text-blue-400 shadow-sm border border-blue-100 dark:border-blue-800">
-                                {tpl.status}
-                              </span>
-                            </td>
-                            <td className="px-6 py-5">
-                              <div className="flex flex-col items-end gap-2">
-                                <button className="text-xs font-bold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors">
-                                  Set as default
-                                </button>
-                                <button className="px-4 py-2 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition-all transform hover:scale-105 active:scale-95 whitespace-nowrap">
-                                  Use as organization template
-                                </button>
-                              </div>
-                            </td>
+                <div className="flex-1 overflow-auto p-6 md:p-10 bg-slate-50/80 dark:bg-[#0B1120]">
+                  <div className="bg-white dark:bg-slate-900 rounded-[32px] border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <div className="overflow-hidden rounded-[32px]">
+                      <table className="w-full text-left border-collapse min-w-[900px]">
+                        <thead className="bg-white dark:bg-slate-900 sticky top-0 z-10">
+                          <tr className="text-[11px] uppercase tracking-widest text-slate-500 dark:text-slate-400 font-extrabold border-b border-slate-100 dark:border-slate-800">
+                            <th className="px-8 py-6">TEMPLATE / VERSION</th>
+                            <th className="px-6 py-6">PROGRAM</th>
+                            <th className="px-6 py-6">RULES</th>
+                            <th className="px-6 py-6">PROPOSAL OPTION</th>
+                            <th className="px-6 py-6">STATUS</th>
+                            <th className="px-8 py-6 text-right">ACTION</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100/80 dark:divide-slate-800/50">
+                          {templatesList.map((tpl) => (
+                            <tr key={tpl.id} className="hover:bg-blue-50/30 dark:hover:bg-slate-800/30 transition-colors group">
+                              <td className="px-8 py-6">
+                                <div className="flex items-start gap-4">
+                                  <div className="w-12 h-12 shrink-0 bg-blue-50 dark:bg-blue-900/20 text-[#1C64F2] rounded-2xl flex items-center justify-center transition-transform group-hover:scale-105">
+                                    <FileText className="w-5 h-5" />
+                                  </div>
+                                  <div>
+                                    <div className="font-extrabold text-slate-900 dark:text-white text-base mb-1">{tpl.name}</div>
+                                    <div className="text-xs font-semibold text-slate-400 dark:text-slate-500">{tpl.version}</div>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="px-6 py-6 text-sm font-bold text-slate-700 dark:text-slate-300">{tpl.program}</td>
+                              <td className="px-6 py-6 text-sm font-bold text-slate-700 dark:text-slate-300">{tpl.rules}</td>
+                              <td className="px-6 py-6 text-sm font-bold text-slate-700 dark:text-slate-300">{tpl.proposalOption}</td>
+                              <td className="px-6 py-6">
+                                <span className="inline-flex items-center px-4 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-blue-50 dark:bg-blue-900/30 text-[#1C64F2] dark:text-blue-400 shadow-sm border border-blue-100/50 dark:border-blue-800/50">
+                                  {tpl.status}
+                                </span>
+                              </td>
+                              <td className="px-8 py-6">
+                                <div className="flex flex-col items-end gap-2">
+                                  <button className="text-[11px] font-extrabold tracking-wide text-slate-400 hover:text-slate-900 dark:text-slate-500 dark:hover:text-white transition-colors">
+                                    Set as default
+                                  </button>
+                                  <button className="px-5 py-2.5 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition-all transform hover:scale-105 active:scale-95 whitespace-nowrap">
+                                    Use as organization template
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 </div>
                 </>
@@ -412,7 +439,13 @@ export default function QuotationsPage() {
                           <div className="space-y-6">
                             <div className="flex flex-col gap-2">
                               <label className="text-xs font-bold tracking-wider text-slate-500 uppercase">Template name</label>
-                              <input type="text" placeholder="e.g. 5 kW premium EPC" className="w-full px-5 py-3.5 rounded-2xl bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-semibold transition-all" />
+                              <input 
+                                type="text" 
+                                placeholder="e.g. 5 kW premium EPC" 
+                                value={newTemplateName}
+                                onChange={(e) => setNewTemplateName(e.target.value)}
+                                className="w-full px-5 py-3.5 rounded-2xl bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-semibold transition-all" 
+                              />
                             </div>
                             <div className="flex flex-col gap-2">
                               <label className="text-xs font-bold tracking-wider text-slate-500 uppercase">Reference capacity (kW)</label>
@@ -431,11 +464,79 @@ export default function QuotationsPage() {
                           </div>
 
                           <div className="space-y-6">
-                            <div className="flex flex-col gap-2">
+                            <div className="flex flex-col gap-2 relative">
                               <label className="text-xs font-bold tracking-wider text-slate-500 uppercase">Program</label>
-                              <select className="w-full px-5 py-3.5 rounded-2xl bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-semibold appearance-none transition-all cursor-pointer">
-                                <option>All programs</option>
-                              </select>
+                              
+                              <div className="relative">
+                                {/* Simulated Input Box */}
+                                <div 
+                                  onClick={() => setIsProgramDropdownOpen(!isProgramDropdownOpen)}
+                                  className={`w-full px-5 py-3.5 rounded-2xl border flex items-center justify-between cursor-pointer transition-all ${
+                                    isProgramDropdownOpen 
+                                      ? "bg-white dark:bg-slate-900 border-[#1C64F2] ring-2 ring-[#1C64F2]/50 text-slate-900 dark:text-white" 
+                                      : "bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                                  }`}
+                                >
+                                  {isProgramDropdownOpen ? (
+                                    <div className="flex items-center gap-2 w-full">
+                                      <Search className="w-4 h-4 text-[#1C64F2]" />
+                                      <input 
+                                        type="text" 
+                                        autoFocus
+                                        placeholder="Type to search..." 
+                                        value={programSearchTerm}
+                                        onChange={(e) => setProgramSearchTerm(e.target.value)}
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="bg-transparent border-none focus:outline-none text-sm font-semibold w-full placeholder:text-slate-400 dark:text-white"
+                                      />
+                                    </div>
+                                  ) : (
+                                    <span className="font-semibold text-sm">{selectedProgram}</span>
+                                  )}
+                                  <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isProgramDropdownOpen ? 'rotate-180' : ''}`} />
+                                </div>
+
+                                {/* Popover */}
+                                <AnimatePresence>
+                                  {isProgramDropdownOpen && (
+                                    <motion.div 
+                                      initial={{ opacity: 0, y: -5 }}
+                                      animate={{ opacity: 1, y: 0 }}
+                                      exit={{ opacity: 0, y: -5 }}
+                                      className="absolute z-50 top-[calc(100%+8px)] left-0 w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden"
+                                    >
+                                      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+                                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Choose an option</span>
+                                        <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                          {availablePrograms.length}
+                                        </span>
+                                      </div>
+                                      <div className="p-2 flex flex-col gap-1 max-h-60 overflow-y-auto">
+                                        {availablePrograms
+                                          .filter(p => p.toLowerCase().includes(programSearchTerm.toLowerCase()))
+                                          .map((prog) => (
+                                          <div 
+                                            key={prog}
+                                            onClick={() => {
+                                              setSelectedProgram(prog);
+                                              setIsProgramDropdownOpen(false);
+                                              setProgramSearchTerm("");
+                                            }}
+                                            className={`flex items-center justify-between px-4 py-3 rounded-xl cursor-pointer text-sm font-bold transition-all ${
+                                              selectedProgram === prog 
+                                                ? "bg-[#1C64F2] text-white shadow-md shadow-blue-500/20" 
+                                                : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
+                                            }`}
+                                          >
+                                            {prog}
+                                            {selectedProgram === prog && <Check className="w-4 h-4 text-white" />}
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </motion.div>
+                                  )}
+                                </AnimatePresence>
+                              </div>
                             </div>
                             <div className="flex flex-col gap-2">
                               <label className="text-xs font-bold tracking-wider text-slate-500 uppercase">Proposal option</label>
@@ -466,7 +567,7 @@ export default function QuotationsPage() {
                             </div>
                           </div>
                           <button 
-                            onClick={() => setScalingRules([...scalingRules, { id: Date.now() }])}
+                            onClick={() => setScalingRules([...scalingRules, { id: Date.now(), scaleBy: "Per panel" }])}
                             className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-900/30 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-400 font-bold text-sm transition-colors"
                           >
                             <Plus className="w-4 h-4" /> Add rule
@@ -484,11 +585,76 @@ export default function QuotationsPage() {
                                 <label className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">Item / specification</label>
                                 <input type="text" placeholder="Describe specification..." className="w-full px-4 py-3 rounded-xl bg-slate-50/50 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:bg-white focus:ring-2 focus:ring-indigo-500/50 transition-all" />
                               </div>
-                              <div className="flex flex-col gap-2">
+                              <div className="flex flex-col gap-2 relative">
                                 <label className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">Scale by</label>
-                                <select className="w-full px-4 py-3 rounded-xl bg-slate-50/50 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-sm font-semibold appearance-none focus:bg-white focus:ring-2 focus:ring-indigo-500/50 cursor-pointer transition-all">
-                                  <option>Per panel</option>
-                                </select>
+                                <div className="relative">
+                                  <div 
+                                    onClick={() => setOpenScaleByDropdown(openScaleByDropdown === rule.id ? null : rule.id)}
+                                    className={`w-full px-4 py-3 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
+                                      openScaleByDropdown === rule.id 
+                                        ? "bg-white dark:bg-slate-900 border-indigo-500 ring-2 ring-indigo-500/50 text-slate-900 dark:text-white" 
+                                        : "bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                                    }`}
+                                  >
+                                    {openScaleByDropdown === rule.id ? (
+                                      <div className="flex items-center gap-2 w-full">
+                                        <Search className="w-4 h-4 text-indigo-500" />
+                                        <input 
+                                          type="text" 
+                                          autoFocus
+                                          placeholder="Type to search..." 
+                                          value={scaleBySearchTerm}
+                                          onChange={(e) => setScaleBySearchTerm(e.target.value)}
+                                          onClick={(e) => e.stopPropagation()}
+                                          className="bg-transparent border-none focus:outline-none text-sm font-semibold w-full placeholder:text-slate-400 dark:text-white"
+                                        />
+                                      </div>
+                                    ) : (
+                                      <span className="font-semibold text-sm">{rule.scaleBy || "Per panel"}</span>
+                                    )}
+                                    <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${openScaleByDropdown === rule.id ? 'rotate-180' : ''}`} />
+                                  </div>
+
+                                  <AnimatePresence>
+                                    {openScaleByDropdown === rule.id && (
+                                      <motion.div 
+                                        initial={{ opacity: 0, y: -5 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -5 }}
+                                        className="absolute z-50 top-[calc(100%+8px)] left-0 w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden min-w-[200px]"
+                                      >
+                                        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+                                          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Choose an option</span>
+                                          <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                            {scaleByOptions.length}
+                                          </span>
+                                        </div>
+                                        <div className="p-2 flex flex-col gap-1 max-h-60 overflow-y-auto">
+                                          {scaleByOptions
+                                            .filter(opt => opt.toLowerCase().includes(scaleBySearchTerm.toLowerCase()))
+                                            .map((opt) => (
+                                            <div 
+                                              key={opt}
+                                              onClick={() => {
+                                                setScalingRules(scalingRules.map(r => r.id === rule.id ? { ...r, scaleBy: opt } : r));
+                                                setOpenScaleByDropdown(null);
+                                                setScaleBySearchTerm("");
+                                              }}
+                                              className={`flex items-center justify-between px-4 py-3 rounded-xl cursor-pointer text-sm font-bold transition-all ${
+                                                rule.scaleBy === opt 
+                                                  ? "bg-[#1C64F2] text-white shadow-md shadow-blue-500/20" 
+                                                  : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
+                                              }`}
+                                            >
+                                              {opt}
+                                              {rule.scaleBy === opt && <Check className="w-4 h-4 text-white" />}
+                                            </div>
+                                          ))}
+                                        </div>
+                                      </motion.div>
+                                    )}
+                                  </AnimatePresence>
+                                </div>
                               </div>
                               
                               <div className="flex flex-col gap-2">
