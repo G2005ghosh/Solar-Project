@@ -68,13 +68,27 @@ export default function QuotationsPage() {
     { id: 3, name: "SolarX reviewed 3 kW rooftop baseline", version: "SolarX baseline • v1 • frozen when used", program: "All programs", rules: 9, proposalOption: "reviewed platform baseline", status: "Active" }
   ]);
 
+  const handleUseTemplate = (tpl: any) => {
+    setNewTemplateName(tpl.name + " - organization variant");
+    setSelectedProgram(tpl.program);
+    
+    // Generate dummy rules to match the template's rule count
+    const generatedRules = Array.from({ length: tpl.rules || 1 }).map((_, i) => ({
+      id: Date.now() + i,
+      scaleBy: "Per panel"
+    }));
+    setScalingRules(generatedRules);
+    
+    setActiveModalView("create");
+  };
+
   const handleSaveTemplate = () => {
     setIsSavingTemplate(true);
     setTimeout(() => {
       const newTemplate = {
         id: Date.now(),
         name: newTemplateName.trim() || "Untitled Template",
-        version: "Draft • v1 • frozen when used",
+        version: "Organization • v1 • frozen when used",
         program: selectedProgram,
         rules: scalingRules.length,
         proposalOption: "standard",
@@ -372,14 +386,30 @@ export default function QuotationsPage() {
                                 </span>
                               </td>
                               <td className="px-8 py-6">
-                                <div className="flex flex-col items-end gap-2">
-                                  <button className="text-[11px] font-extrabold tracking-wide text-slate-400 hover:text-slate-900 dark:text-slate-500 dark:hover:text-white transition-colors">
-                                    Set as default
-                                  </button>
-                                  <button className="px-5 py-2.5 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition-all transform hover:scale-105 active:scale-95 whitespace-nowrap">
-                                    Use as organization template
-                                  </button>
-                                </div>
+                                {tpl.status === "Draft" ? (
+                                  <div className="flex flex-row items-center justify-end gap-3">
+                                    <button className="px-5 py-2.5 rounded-2xl bg-slate-100/80 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[#1C64F2] dark:text-blue-400 font-bold text-xs transition-colors whitespace-nowrap">
+                                      Edit draft
+                                    </button>
+                                    <button 
+                                      className="px-5 py-2.5 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition-all transform hover:scale-105 active:scale-95 whitespace-nowrap"
+                                    >
+                                      Publish
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <div className="flex flex-col items-end gap-2">
+                                    <button className="text-[11px] font-extrabold tracking-wide text-slate-400 hover:text-slate-900 dark:text-slate-500 dark:hover:text-white transition-colors">
+                                      Set as default
+                                    </button>
+                                    <button 
+                                      onClick={() => handleUseTemplate(tpl)}
+                                      className="px-5 py-2.5 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition-all transform hover:scale-105 active:scale-95 whitespace-nowrap"
+                                    >
+                                      Use as organization template
+                                    </button>
+                                  </div>
+                                )}
                               </td>
                             </tr>
                           ))}
@@ -398,7 +428,7 @@ export default function QuotationsPage() {
                           REUSABLE COMMERCIAL SOURCE
                         </div>
                         <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-3">
-                          New commercial template
+                          Edit organization template
                         </h1>
                         <p className="text-slate-500 dark:text-slate-400 text-sm max-w-2xl leading-relaxed font-medium">
                           Copy or create → edit details → save draft → publish for quotations. Published copies stay unchanged; New revision lets you update them safely.
@@ -407,15 +437,15 @@ export default function QuotationsPage() {
                       <div className="flex items-center gap-3 shrink-0 mt-2 md:mt-0">
                         <button 
                           onClick={() => setActiveModalView("list")} 
-                          className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1C64F2] text-white font-bold text-sm shadow-md shadow-blue-500/20 hover:bg-blue-700 transition-colors"
+                          className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-500/20 transition-colors"
                         >
                           Back to library
                         </button>
                         <button 
                           onClick={() => setIsTemplateModalOpen(false)} 
-                          className="flex items-center gap-2 px-5 py-2.5 rounded-full hover:bg-rose-50 dark:hover:bg-rose-900/20 text-slate-500 hover:text-rose-600 font-bold text-sm transition-colors"
+                          className="flex items-center gap-2 px-5 py-2.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-sm transition-colors"
                         >
-                          Close <X className="w-4 h-4" />
+                          Close
                         </button>
                       </div>
                     </div>
@@ -753,7 +783,7 @@ export default function QuotationsPage() {
                       <button 
                         onClick={handleSaveTemplate}
                         disabled={isSavingTemplate}
-                        className="px-7 py-3.5 rounded-full bg-[#1C64F2] text-white font-bold text-sm shadow-md shadow-blue-500/20 hover:bg-blue-700 transition-colors disabled:opacity-70 disabled:cursor-not-allowed flex items-center gap-2"
+                        className="px-7 py-3.5 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-500/20 transition-colors disabled:opacity-70 disabled:cursor-not-allowed flex items-center gap-2"
                       >
                         {isSavingTemplate ? (
                           <>
@@ -761,7 +791,7 @@ export default function QuotationsPage() {
                             Saving...
                           </>
                         ) : (
-                          "Save draft template"
+                          "Save draft changes"
                         )}
                       </button>
                     </div>
