@@ -63,8 +63,8 @@ export default function CreateProposalPage() {
       
       {/* Header */}
       <div className="max-w-4xl mx-auto mb-8">
-        <Link href="/business" className="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 mb-4">
-          <ArrowLeft className="w-4 h-4" /> Back to Dashboard
+        <Link href="/business/quotations" className="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 mb-4">
+          <ArrowLeft className="w-4 h-4" /> Back to Quotations
         </Link>
         <h1 className="text-3xl md:text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400 tracking-tight">
           Create New Proposal

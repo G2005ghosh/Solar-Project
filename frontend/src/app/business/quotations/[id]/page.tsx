@@ -1,13 +1,34 @@
 "use client";
 
-import React, { use } from "react";
+import React, { use, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, Download, Send, Edit, CheckCircle2, User, MapPin, Sun, Zap, DollarSign } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 export default function QuotationDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params);
   const quoteId = decodeURIComponent(resolvedParams.id);
+  const router = useRouter();
+  
+  const [isResending, setIsResending] = useState(false);
+
+  const handleEdit = () => {
+    router.push("/business/quotations/new");
+  };
+
+  const handleDownloadPDF = () => {
+    window.print();
+  };
+
+  const handleResend = () => {
+    setIsResending(true);
+    setTimeout(() => {
+      setIsResending(false);
+      // Optional: Add a simple toast/notification here if you have a toast library. 
+      // For now, the button will just show a loading state and revert back.
+    }, 1500);
+  };
 
   // Simulated static data for the specific quote
   const quote = {
@@ -52,14 +73,29 @@ export default function QuotationDetailsPage({ params }: { params: Promise<{ id:
           </div>
           
           <div className="flex items-center gap-3">
-            <button className="px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-sm transition-colors flex items-center gap-2">
+            <button 
+              onClick={handleEdit}
+              className="px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-sm transition-colors flex items-center gap-2"
+            >
               <Edit className="w-4 h-4" /> Edit
             </button>
-            <button className="px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-sm transition-colors flex items-center gap-2">
+            <button 
+              onClick={handleDownloadPDF}
+              className="px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-sm transition-colors flex items-center gap-2"
+            >
               <Download className="w-4 h-4" /> PDF
             </button>
-            <button className="px-6 py-2.5 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white font-bold text-sm shadow-lg shadow-blue-500/20 transition-all flex items-center gap-2">
-              <Send className="w-4 h-4" /> Resend
+            <button 
+              onClick={handleResend}
+              disabled={isResending}
+              className="px-6 py-2.5 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white font-bold text-sm shadow-lg shadow-blue-500/20 transition-all flex items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+            >
+              {isResending ? (
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+              ) : (
+                <Send className="w-4 h-4" />
+              )}
+              {isResending ? "Sending..." : "Resend"}
             </button>
           </div>
         </div>
@@ -156,7 +192,10 @@ export default function QuotationDetailsPage({ params }: { params: Promise<{ id:
               <p className="text-5xl font-extrabold text-white text-center tracking-tight">
                 {quote.financials.netCost}
               </p>
-              <button className="mt-8 w-full py-4 rounded-xl bg-[#1C64F2] hover:bg-blue-600 text-white font-bold text-sm shadow-lg shadow-blue-500/20 transition-all">
+              <button 
+                onClick={handleDownloadPDF}
+                className="mt-8 w-full py-4 rounded-xl bg-[#1C64F2] hover:bg-blue-600 text-white font-bold text-sm shadow-lg shadow-blue-500/20 transition-all"
+              >
                 Download Client Invoice
               </button>
             </div>
