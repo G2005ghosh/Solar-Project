@@ -1,16 +1,103 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { 
   Search, Plus, Landmark, Receipt, CheckCircle, 
-  FileText, CalendarX, Edit2, ChevronDown
+  FileText, CalendarX, Edit2, ChevronDown, Download, MoreHorizontal, Send
 } from "lucide-react";
 import Link from "next/link";
 
 export default function FinancePage() {
   const [activeTab, setActiveTab] = useState("invoice");
   const [activeFollowUp, setActiveFollowUp] = useState("all");
+  const [invoices, setInvoices] = useState<any[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All statuses");
+  const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
+
+  useEffect(() => {
+    const saved = JSON.parse(localStorage.getItem("solarx_invoices") || "[]");
+    setInvoices(saved);
+  }, []);
+
+  const handleDownloadInvoice = (inv: any) => {
+    const content = `INVOICE\n\nID: ${inv.id}\nCustomer: ${inv.customer}\nAmount: ₹${inv.amount.toLocaleString('en-IN')}\nDue Date: ${inv.dueDate}\nStatus: ${inv.status}\n`;
+    const blob = new Blob([content], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${inv.id}.txt`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleDeleteInvoice = (id: string) => {
+    const updated = invoices.filter(inv => inv.id !== id);
+    setInvoices(updated);
+    localStorage.setItem("solarx_invoices", JSON.stringify(updated));
+  };
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const getDaysOverdue = (dueDateStr: string) => {
+    if (!dueDateStr) return -1;
+    const due = new Date(dueDateStr);
+    const diffTime = today.getTime() - due.getTime();
+    return Math.floor(diffTime / (1000 * 60 * 60 * 24));
+  };
+
+  const followUpCounts = {
+    all: invoices.length,
+    not_due: 0,
+    "1_30": 0,
+    "31_60": 0,
+    "61_plus": 0,
+    no_date: 0
+  };
+
+  invoices.forEach(inv => {
+    if (!inv.dueDate) {
+      followUpCounts.no_date++;
+      return;
+    }
+    const daysOverdue = getDaysOverdue(inv.dueDate);
+    if (daysOverdue <= 0) {
+      followUpCounts.not_due++;
+    } else if (daysOverdue >= 1 && daysOverdue <= 30) {
+      followUpCounts["1_30"]++;
+    } else if (daysOverdue >= 31 && daysOverdue <= 60) {
+      followUpCounts["31_60"]++;
+    } else if (daysOverdue >= 61) {
+      followUpCounts["61_plus"]++;
+    }
+  });
+
+  const filteredInvoices = invoices.filter(inv => {
+    let followUpMatch = true;
+    if (activeFollowUp !== "all") {
+      if (activeFollowUp === "no_date") {
+        followUpMatch = !inv.dueDate;
+      } else if (!inv.dueDate) {
+        followUpMatch = false;
+      } else {
+        const daysOverdue = getDaysOverdue(inv.dueDate);
+        if (activeFollowUp === "not_due") followUpMatch = daysOverdue <= 0;
+        else if (activeFollowUp === "1_30") followUpMatch = (daysOverdue >= 1 && daysOverdue <= 30);
+        else if (activeFollowUp === "31_60") followUpMatch = (daysOverdue >= 31 && daysOverdue <= 60);
+        else if (activeFollowUp === "61_plus") followUpMatch = (daysOverdue >= 61);
+      }
+    }
+
+    const searchMatch = inv.customer.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                        inv.id.toLowerCase().includes(searchQuery.toLowerCase());
+                        
+    const statusMatch = statusFilter === "All statuses" || inv.status === statusFilter;
+
+    return followUpMatch && searchMatch && statusMatch;
+  });
 
   return (
     <div className="p-6 lg:p-8 font-sans max-w-[1400px] mx-auto space-y-6 min-h-screen">
@@ -79,10 +166,10 @@ export default function FinancePage() {
       {/* 4 Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { title: "Issued tax invoices", value: "₹0", desc: "Excludes drafts, proformas and voids", icon: FileText },
+          { title: "Issued tax invoices", value: "₹" + invoices.filter(i => i.status === "Sent").reduce((sum, i) => sum + i.amount, 0).toLocaleString('en-IN'), desc: "Excludes drafts, proformas and voids", icon: FileText },
           { title: "Received INR", value: "₹0", desc: "Customer money received in loaded records, excludes refunds", icon: CheckCircle },
           { title: "Overdue invoices", value: "₹0", desc: "0 issued invoices past due", icon: CalendarX },
-          { title: "Draft invoices", value: "0", desc: "0 manual receipts to review", icon: Edit2 },
+          { title: "Draft invoices", value: invoices.filter(i => i.status === "Draft").length.toString(), desc: `${invoices.filter(i => i.status === "Draft").length} manual receipts to review`, icon: Edit2 },
         ].map((metric, i) => (
           <motion.div 
             key={i} 
@@ -111,14 +198,42 @@ export default function FinancePage() {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input 
             type="text" 
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Invoice number or customer" 
             className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white placeholder:text-slate-400 font-medium"
           />
         </div>
-        <button className="flex items-center justify-between gap-4 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-medium text-slate-600 dark:text-slate-300 min-w-[160px]">
-          <span className="flex items-center gap-2"><Search className="w-3.5 h-3.5 text-slate-400"/> All statuses</span>
-          <ChevronDown className="w-4 h-4 text-slate-400" />
-        </button>
+        <div className="relative">
+          <button 
+            onClick={() => setIsStatusDropdownOpen(!isStatusDropdownOpen)}
+            className="flex items-center justify-between gap-4 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-medium text-slate-600 dark:text-slate-300 min-w-[160px]"
+          >
+            <span className="flex items-center gap-2">
+              <Search className="w-3.5 h-3.5 text-slate-400"/> {statusFilter}
+            </span>
+            <ChevronDown className="w-4 h-4 text-slate-400" />
+          </button>
+
+          {isStatusDropdownOpen && (
+            <div className="absolute right-0 mt-2 w-full min-w-[160px] bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-lg py-1 z-10">
+              {["All statuses", "Draft", "Sent"].map((status) => (
+                <button
+                  key={status}
+                  onClick={() => {
+                    setStatusFilter(status);
+                    setIsStatusDropdownOpen(false);
+                  }}
+                  className={`w-full text-left px-4 py-2 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-700/50 ${
+                    statusFilter === status ? 'text-[#1C64F2]' : 'text-slate-700 dark:text-slate-300'
+                  }`}
+                >
+                  {status}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Main Split Layout */}
@@ -137,7 +252,7 @@ export default function FinancePage() {
               }`}
             >
               <span className={`px-3 py-1 rounded-full text-xs ${activeTab === 'invoice' ? 'bg-[#1C64F2] text-white' : ''}`}>Invoice ledger</span>
-              <span className="text-xs">0</span>
+              <span className="text-xs">{invoices.length}</span>
             </button>
             <button 
               onClick={() => setActiveTab("payment")}
@@ -162,18 +277,61 @@ export default function FinancePage() {
               <div className="col-span-1 text-right">ACTION</div>
             </div>
 
-            {/* Empty State */}
-            <div className="flex flex-col items-center justify-center text-center p-16 h-full mt-10">
-              <div className="w-16 h-16 bg-blue-50 dark:bg-blue-900/20 text-[#1C64F2] rounded-2xl flex items-center justify-center mb-6 shadow-sm">
-                <FileText className="w-8 h-8" />
+            {filteredInvoices.length > 0 ? (
+              <div className="flex flex-col divide-y divide-slate-100 dark:divide-slate-800">
+                {filteredInvoices.map((inv, idx) => (
+                  <div key={idx} className="grid grid-cols-5 gap-4 px-6 py-4 items-center hover:bg-slate-50 dark:hover:bg-slate-800/20 transition-colors">
+                    <div className="col-span-1">
+                      <div className="font-bold text-slate-900 dark:text-white">{inv.id}</div>
+                      <div className="text-xs text-slate-500">{inv.customer}</div>
+                    </div>
+                    <div className="col-span-1 font-semibold text-slate-700 dark:text-slate-300">
+                      ₹{inv.amount.toLocaleString('en-IN')}
+                    </div>
+                    <div className="col-span-1 text-sm text-slate-500">
+                      {inv.dueDate}
+                    </div>
+                    <div className="col-span-1">
+                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                        inv.status === 'Draft' 
+                          ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                          : 'bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'
+                      }`}>
+                        {inv.status}
+                      </span>
+                    </div>
+                    <div className="col-span-1 flex justify-end gap-2">
+                      <button 
+                        onClick={() => handleDownloadInvoice(inv)}
+                        title="Download Invoice"
+                        className="p-2 text-[#1C64F2] hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors"
+                      >
+                        <Download className="w-[18px] h-[18px]" strokeWidth={2.5} />
+                      </button>
+                      <button 
+                        onClick={() => handleDeleteInvoice(inv.id)}
+                        title="More Options / Delete"
+                        className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-lg transition-colors"
+                      >
+                        <MoreHorizontal className="w-[18px] h-[18px]" strokeWidth={2.5} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
-                Your invoice ledger starts here
-              </h3>
-              <p className="text-slate-500 dark:text-slate-400 text-sm max-w-sm">
-                Create a standalone invoice or link it to a project.
-              </p>
-            </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center text-center p-16 h-full mt-10">
+                <div className="w-16 h-16 bg-blue-50 dark:bg-blue-900/20 text-[#1C64F2] rounded-2xl flex items-center justify-center mb-6 shadow-sm">
+                  <FileText className="w-8 h-8" />
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
+                  Your invoice ledger starts here
+                </h3>
+                <p className="text-slate-500 dark:text-slate-400 text-sm max-w-sm">
+                  Create a standalone invoice or link it to a project.
+                </p>
+              </div>
+            )}
           </div>
         </div>
 
@@ -187,12 +345,12 @@ export default function FinancePage() {
 
             <div className="space-y-2">
               {[
-                { id: "all", label: "All invoices", count: 0 },
-                { id: "not_due", label: "Not yet due", count: 0 },
-                { id: "1_30", label: "1-30 days overdue", count: 0 },
-                { id: "31_60", label: "31-60 days overdue", count: 0 },
-                { id: "61_plus", label: "61+ days overdue", count: 0 },
-                { id: "no_date", label: "No due date", count: 0 },
+                { id: "all", label: "All invoices", count: followUpCounts.all },
+                { id: "not_due", label: "Not yet due", count: followUpCounts.not_due },
+                { id: "1_30", label: "1-30 days overdue", count: followUpCounts["1_30"] },
+                { id: "31_60", label: "31-60 days overdue", count: followUpCounts["31_60"] },
+                { id: "61_plus", label: "61+ days overdue", count: followUpCounts["61_plus"] },
+                { id: "no_date", label: "No due date", count: followUpCounts.no_date },
               ].map((item) => (
                 <button
                   key={item.id}

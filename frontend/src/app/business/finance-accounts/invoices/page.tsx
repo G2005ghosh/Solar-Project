@@ -41,9 +41,28 @@ export default function CreateInvoicePage() {
     setItems(items.map(item => item.id === id ? { ...item, [field]: value } : item));
   };
 
+  const [customerName, setCustomerName] = useState("");
+  const [invoiceNumber, setInvoiceNumber] = useState("INV-2026-001");
+  const [invoiceDate, setInvoiceDate] = useState("2026-10-03");
+  const [dueDate, setDueDate] = useState("2026-10-17");
+
+  const saveToLedger = (status: "Draft" | "Sent") => {
+    const newInvoice = {
+      id: invoiceNumber,
+      customer: customerName || "Unnamed Customer",
+      amount: total,
+      dueDate,
+      status
+    };
+    
+    const existing = JSON.parse(localStorage.getItem("solarx_invoices") || "[]");
+    localStorage.setItem("solarx_invoices", JSON.stringify([newInvoice, ...existing]));
+  };
+
   const handleSaveDraft = () => {
     setIsSaving(true);
     setTimeout(() => {
+      saveToLedger("Draft");
       setIsSaving(false);
       router.push("/business/finance-accounts");
     }, 1200);
@@ -52,6 +71,7 @@ export default function CreateInvoicePage() {
   const handleSendInvoice = () => {
     setIsSending(true);
     setTimeout(() => {
+      saveToLedger("Sent");
       setIsSending(false);
       router.push("/business/finance-accounts");
     }, 1500);
@@ -127,7 +147,13 @@ export default function CreateInvoicePage() {
                   <label className="text-sm font-bold text-slate-700 dark:text-slate-300">Billed To (Customer)</label>
                   <div className="relative">
                     <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                    <input type="text" placeholder="Search or enter customer name..." className="w-full pl-11 pr-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-medium" />
+                    <input 
+                      type="text" 
+                      value={customerName}
+                      onChange={(e) => setCustomerName(e.target.value)}
+                      placeholder="Search or enter customer name..." 
+                      className="w-full pl-11 pr-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-medium" 
+                    />
                   </div>
                 </div>
                 <div className="flex flex-col gap-2">
@@ -143,21 +169,36 @@ export default function CreateInvoicePage() {
               <div className="space-y-4">
                 <div className="flex flex-col gap-2">
                   <label className="text-sm font-bold text-slate-700 dark:text-slate-300">Invoice Number</label>
-                  <input type="text" defaultValue="INV-2026-001" className="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-bold" />
+                  <input 
+                    type="text" 
+                    value={invoiceNumber}
+                    onChange={(e) => setInvoiceNumber(e.target.value)}
+                    className="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-bold" 
+                  />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="flex flex-col gap-2">
                     <label className="text-sm font-bold text-slate-700 dark:text-slate-300">Invoice Date</label>
                     <div className="relative">
                       <Calendar className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-                      <input type="date" defaultValue="2026-10-03" className="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-medium appearance-none" />
+                      <input 
+                        type="date" 
+                        value={invoiceDate}
+                        onChange={(e) => setInvoiceDate(e.target.value)}
+                        className="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-medium appearance-none" 
+                      />
                     </div>
                   </div>
                   <div className="flex flex-col gap-2">
                     <label className="text-sm font-bold text-slate-700 dark:text-slate-300">Due Date</label>
                     <div className="relative">
                       <Calendar className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-                      <input type="date" defaultValue="2026-10-17" className="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-medium appearance-none" />
+                      <input 
+                        type="date" 
+                        value={dueDate}
+                        onChange={(e) => setDueDate(e.target.value)}
+                        className="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-medium appearance-none" 
+                      />
                     </div>
                   </div>
                 </div>
