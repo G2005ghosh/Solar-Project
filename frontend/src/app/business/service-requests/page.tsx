@@ -121,24 +121,27 @@ export default function ServiceRequestsPage() {
       {/* Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         {[
-          { title: "Open Tickets", value: requests.filter(r => r.status === "Open").length, icon: AlertTriangle, color: "text-amber-500", bg: "bg-amber-500/10" },
-          { title: "In Progress", value: requests.filter(r => r.status === "In Progress").length, icon: Wrench, color: "text-blue-500", bg: "bg-blue-500/10" },
-          { title: "Resolved (30d)", value: requests.filter(r => r.status === "Resolved").length, icon: CheckCircle2, color: "text-emerald-500", bg: "bg-emerald-500/10" },
-          { title: "Waiting on Parts", value: requests.filter(r => r.status === "Waiting on Parts").length, icon: Clock, color: "text-indigo-500", bg: "bg-indigo-500/10" },
+          { title: "Open Tickets", value: requests.filter(r => r.status === "Open").length, icon: AlertTriangle, color: "text-amber-500", bg: "bg-gradient-to-br from-amber-500/20 to-amber-500/5 dark:from-amber-500/20 dark:to-transparent" },
+          { title: "In Progress", value: requests.filter(r => r.status === "In Progress").length, icon: Wrench, color: "text-blue-500", bg: "bg-gradient-to-br from-blue-500/20 to-blue-500/5 dark:from-blue-500/20 dark:to-transparent" },
+          { title: "Resolved (30d)", value: requests.filter(r => r.status === "Resolved").length, icon: CheckCircle2, color: "text-emerald-500", bg: "bg-gradient-to-br from-emerald-500/20 to-emerald-500/5 dark:from-emerald-500/20 dark:to-transparent" },
+          { title: "Waiting on Parts", value: requests.filter(r => r.status === "Waiting on Parts").length, icon: Clock, color: "text-indigo-500", bg: "bg-gradient-to-br from-indigo-500/20 to-indigo-500/5 dark:from-indigo-500/20 dark:to-transparent" },
         ].map((metric, i) => (
           <motion.div
             key={metric.title}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.1 }}
-            className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow flex items-center gap-5"
+            className="relative p-6 rounded-[24px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 overflow-hidden group"
           >
-            <div className={`p-4 rounded-2xl flex-shrink-0 ${metric.bg} ${metric.color}`}>
-              <metric.icon className="w-7 h-7" />
-            </div>
-            <div>
-              <h3 className="text-slate-500 dark:text-slate-400 text-sm font-bold uppercase tracking-wider">{metric.title}</h3>
-              <p className="text-3xl font-extrabold text-slate-900 dark:text-white mt-1">{metric.value}</p>
+            <div className={`absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 ${metric.bg}`} />
+            <div className="relative z-10 flex items-center gap-5">
+              <div className={`p-4 rounded-[20px] flex-shrink-0 ${metric.bg} ${metric.color} shadow-inner`}>
+                <metric.icon className="w-7 h-7" />
+              </div>
+              <div>
+                <h3 className="text-slate-500 dark:text-slate-400 text-xs font-black uppercase tracking-widest">{metric.title}</h3>
+                <p className="text-4xl font-extrabold text-slate-900 dark:text-white mt-1 tracking-tight">{metric.value}</p>
+              </div>
             </div>
           </motion.div>
         ))}
@@ -152,15 +155,15 @@ export default function ServiceRequestsPage() {
         className="bg-white dark:bg-slate-900 rounded-[32px] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden"
       >
         <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row justify-between items-center gap-6">
-          <div className="flex gap-2 w-full md:w-auto overflow-x-auto pb-2 md:pb-0 hide-scrollbar">
+          <div className="flex w-full md:w-auto overflow-x-auto hide-scrollbar bg-slate-100 dark:bg-slate-800 p-1.5 rounded-2xl md:rounded-full border border-slate-200/50 dark:border-slate-700/50">
             {["All", "Open", "In Progress", "Waiting on Parts", "Resolved"].map(status => (
               <button
                 key={status}
                 onClick={() => setFilterStatus(status)}
-                className={`px-5 py-2.5 rounded-full text-sm font-bold transition-all whitespace-nowrap ${
+                className={`px-5 py-2.5 rounded-xl md:rounded-full text-sm font-bold transition-all whitespace-nowrap ${
                   filterStatus === status 
-                    ? "bg-blue-50 text-[#1C64F2] dark:bg-blue-900/30 dark:text-blue-400" 
-                    : "bg-transparent text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    ? "bg-white text-[#1C64F2] shadow-sm dark:bg-slate-900 dark:text-blue-400" 
+                    : "bg-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
                 }`}
               >
                 {status}
@@ -181,8 +184,8 @@ export default function ServiceRequestsPage() {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-extrabold">
+            <thead className="bg-slate-50/80 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800">
+              <tr className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-extrabold">
                 <th className="px-8 py-5">Ticket Info</th>
                 <th className="px-6 py-5">Customer & Location</th>
                 <th className="px-6 py-5">Issue Description</th>
@@ -193,7 +196,14 @@ export default function ServiceRequestsPage() {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50">
               {filteredRequests.map((req) => (
                 <React.Fragment key={req.id}>
-                  <tr className={`hover:bg-slate-50 dark:hover:bg-slate-800/20 transition-colors group cursor-pointer ${expandedRow === req.id ? 'bg-slate-50 dark:bg-slate-800/30' : ''}`} onClick={() => setExpandedRow(expandedRow === req.id ? null : req.id)}>
+                  <tr 
+                    className={`hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors group cursor-pointer border-l-4 ${
+                      req.priority === "High" ? "border-l-red-500" :
+                      req.priority === "Medium" ? "border-l-amber-500" :
+                      req.priority === "Low" ? "border-l-emerald-500" : "border-l-transparent"
+                    } ${expandedRow === req.id ? 'bg-slate-50 dark:bg-slate-800/40' : 'border-b border-slate-100 dark:border-slate-800/50'}`} 
+                    onClick={() => setExpandedRow(expandedRow === req.id ? null : req.id)}
+                  >
                     <td className="px-8 py-5">
                       <div className="flex items-center gap-2 mb-1">
                         <span className="font-bold text-slate-900 dark:text-white">{req.id}</span>
@@ -224,14 +234,14 @@ export default function ServiceRequestsPage() {
                       <div className="flex items-center justify-end gap-2">
                         <button 
                           onClick={(e) => { e.stopPropagation(); handleDeleteTicket(req.id); }}
-                          className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors"
+                          className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100"
                           title="Delete Ticket"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
                         <Link href={`/business/service-requests/${req.id}`} onClick={(e) => e.stopPropagation()}>
                           <button 
-                            className="p-2 text-slate-400 hover:text-[#1C64F2] hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-xl transition-colors"
+                            className="p-2 text-slate-400 hover:text-[#1C64F2] hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-xl transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100"
                             title="Open Full Ticket Page"
                           >
                             <ExternalLink className="w-4 h-4" />
@@ -239,7 +249,7 @@ export default function ServiceRequestsPage() {
                         </Link>
                         <button 
                           onClick={(e) => { e.stopPropagation(); setExpandedRow(expandedRow === req.id ? null : req.id); }}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold text-[#1C64F2] dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-xl transition-colors"
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-[#1C64F2] dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-all"
                         >
                           {expandedRow === req.id ? 'Close' : 'Expand'} 
                           <motion.div animate={{ rotate: expandedRow === req.id ? 180 : 0 }} transition={{ duration: 0.2 }}>
