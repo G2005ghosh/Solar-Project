@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { 
   ArrowRight, ArrowLeft, CheckCircle2, User, 
   MapPin, Zap, Sun, Battery, DollarSign, 
-  FileText, Building2, Send, Download, Plus, Sparkles, Search
+  FileText, Building2, Send, Download, Sparkles, Search
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,7 @@ export default function CreateProposalPage() {
     subsidyEligible: true,
   });
 
-  const updateForm = (field: string, value: any) => {
+  const updateForm = (field: string, value: string | number | boolean) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
@@ -118,7 +118,7 @@ export default function CreateProposalPage() {
               >
                 <div className="mb-6">
                   <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Customer Information</h2>
-                  <p className="text-slate-500 dark:text-slate-400 text-sm">Enter the prospect's details or select from CRM leads.</p>
+                  <p className="text-slate-500 dark:text-slate-400 text-sm">Enter the prospect&apos;s details or select from CRM leads.</p>
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
