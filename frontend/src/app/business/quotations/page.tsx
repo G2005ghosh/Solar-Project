@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { 
   FileText, Plus, Search, Filter, Download, Send, 
   MoreHorizontal, ArrowUpRight, DollarSign, 
-  CheckCircle2, Clock, FileEdit, Trash2 
+  CheckCircle2, Clock, FileEdit, Trash2, X
 } from "lucide-react";
+import Link from "next/link";
 
 // Types
 type QuoteStatus = "Draft" | "Sent" | "Accepted" | "Expired" | "Rejected";
@@ -41,6 +42,27 @@ const METRICS = [
 export default function QuotationsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("All");
+  const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
+  const [activeModalView, setActiveModalView] = useState<"list" | "create">("list");
+  
+  // Template Creation States
+  const [scalingRules, setScalingRules] = useState([{ id: 1 }]);
+  const [terms, setTerms] = useState([{ id: 1, text: "" }]);
+  const [isSavingTemplate, setIsSavingTemplate] = useState(false);
+
+  const handleSaveTemplate = () => {
+    setIsSavingTemplate(true);
+    setTimeout(() => {
+      setIsSavingTemplate(false);
+      setActiveModalView("list");
+    }, 1500);
+  };
+
+  const templatesData = [
+    { id: 1, name: "Complete Solar Package • 540-550W", version: "SolarX baseline • v1 • frozen when used", program: "All programs", rules: 1, proposalOption: "turnkey", status: "Active" },
+    { id: 2, name: "Complete Solar Package • Emmvee 580W", version: "SolarX baseline • v1 • frozen when used", program: "All programs", rules: 1, proposalOption: "DCR", status: "Active" },
+    { id: 3, name: "SolarX reviewed 3 kW rooftop baseline", version: "SolarX baseline • v1 • frozen when used", program: "All programs", rules: 9, proposalOption: "reviewed platform baseline", status: "Active" }
+  ];
 
   const filteredQuotes = DUMMY_QUOTES.filter(quote => 
     (filterStatus === "All" || quote.status === filterStatus) &&
@@ -85,10 +107,20 @@ export default function QuotationsPage() {
             <Download className="w-4 h-4" />
             <span className="text-sm font-medium">Export</span>
           </button>
-          <button className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg shadow-blue-500/25 transition-all">
-            <Plus className="w-5 h-5" />
-            <span className="font-semibold">New Quote</span>
+          
+          <button 
+            onClick={() => setIsTemplateModalOpen(true)}
+            className="flex-1 md:flex-none flex items-center justify-center px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-blue-700 dark:text-blue-400 transition-colors shadow-sm"
+          >
+            <span className="text-sm font-semibold">Manage templates</span>
           </button>
+
+          <Link href="/business/quotations/new">
+            <button className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg shadow-blue-500/25 transition-all">
+              <Plus className="w-5 h-5" />
+              <span className="font-semibold">New Quote</span>
+            </button>
+          </Link>
         </div>
       </motion.div>
 
@@ -221,6 +253,359 @@ export default function QuotationsPage() {
           </table>
         </div>
       </motion.div>
+
+      {/* Template Modal Overlay */}
+      <AnimatePresence>
+        {isTemplateModalOpen && (
+          <>
+            {/* Backdrop */}
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40"
+              onClick={() => setIsTemplateModalOpen(false)}
+            />
+            
+            {/* Modal Container */}
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 pointer-events-none">
+              <motion.div 
+                initial={{ opacity: 0, scale: 0.98, y: 15 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.98, y: 15 }}
+                transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                className="w-full max-w-[1200px] bg-white dark:bg-slate-900 rounded-[32px] shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col h-[85vh] pointer-events-auto"
+              >
+                
+                {activeModalView === "list" ? (
+                  <>
+                    {/* Header Section */}
+                    <div className="p-6 md:p-8 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-start justify-between gap-6 shrink-0 bg-white dark:bg-slate-900 z-10 relative">
+                      <div>
+                        <div className="text-[11px] font-extrabold tracking-widest text-[#1C64F2] uppercase mb-2">
+                          REUSABLE COMMERCIAL SOURCE
+                        </div>
+                        <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-3">
+                          Commercial templates
+                        </h1>
+                        <p className="text-slate-500 dark:text-slate-400 text-sm max-w-2xl leading-relaxed font-medium">
+                          Copy or create → edit details → save draft → publish for quotations. Published copies stay unchanged; New revision lets you update them safely.
+                        </p>
+                      </div>
+                      
+                      <div className="flex items-center gap-3 shrink-0 mt-2 md:mt-0">
+                        <button 
+                          onClick={() => setActiveModalView("create")}
+                          className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-sm transition-colors"
+                        >
+                          <Plus className="w-4 h-4" /> New template
+                        </button>
+                    <button 
+                      onClick={() => setIsTemplateModalOpen(false)}
+                      className="flex items-center gap-2 px-5 py-2.5 rounded-full hover:bg-rose-50 dark:hover:bg-rose-900/20 text-slate-500 hover:text-rose-600 font-bold text-sm transition-colors"
+                    >
+                      Close <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Scrollable Table Area */}
+                <div className="flex-1 overflow-auto p-6 md:p-8 bg-slate-50/50 dark:bg-slate-900/50">
+                  <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                    <table className="w-full text-left border-collapse min-w-[900px]">
+                      <thead className="bg-slate-50 dark:bg-slate-800/40 sticky top-0 z-10">
+                        <tr className="text-[11px] uppercase tracking-widest text-slate-500 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-slate-800">
+                          <th className="px-6 py-5">TEMPLATE / VERSION</th>
+                          <th className="px-6 py-5">PROGRAM</th>
+                          <th className="px-6 py-5">RULES</th>
+                          <th className="px-6 py-5">PROPOSAL OPTION</th>
+                          <th className="px-6 py-5">STATUS</th>
+                          <th className="px-6 py-5 text-right">ACTION</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50">
+                        {templatesData.map((tpl) => (
+                          <tr key={tpl.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors group">
+                            <td className="px-6 py-5">
+                              <div className="flex items-start gap-3">
+                                <div className="w-10 h-10 shrink-0 bg-blue-50 dark:bg-blue-900/20 text-[#1C64F2] rounded-xl flex items-center justify-center">
+                                  <FileText className="w-5 h-5" />
+                                </div>
+                                <div>
+                                  <div className="font-extrabold text-slate-900 dark:text-white text-base mb-1">{tpl.name}</div>
+                                  <div className="text-xs font-medium text-slate-500 dark:text-slate-400">{tpl.version}</div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-6 py-5 text-sm font-bold text-slate-700 dark:text-slate-300">{tpl.program}</td>
+                            <td className="px-6 py-5 text-sm font-bold text-slate-700 dark:text-slate-300">{tpl.rules}</td>
+                            <td className="px-6 py-5 text-sm font-bold text-slate-700 dark:text-slate-300">{tpl.proposalOption}</td>
+                            <td className="px-6 py-5">
+                              <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold bg-blue-50 dark:bg-blue-900/30 text-[#1C64F2] dark:text-blue-400 shadow-sm border border-blue-100 dark:border-blue-800">
+                                {tpl.status}
+                              </span>
+                            </td>
+                            <td className="px-6 py-5">
+                              <div className="flex flex-col items-end gap-2">
+                                <button className="text-xs font-bold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors">
+                                  Set as default
+                                </button>
+                                <button className="px-4 py-2 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition-all transform hover:scale-105 active:scale-95 whitespace-nowrap">
+                                  Use as organization template
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                </>
+                ) : (
+                  <>
+                    {/* Create View Header */}
+                    <div className="p-6 md:p-8 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-start justify-between gap-6 shrink-0 bg-white dark:bg-slate-900 z-10 relative">
+                      <div>
+                        <div className="text-[11px] font-extrabold tracking-widest text-[#1C64F2] uppercase mb-2">
+                          REUSABLE COMMERCIAL SOURCE
+                        </div>
+                        <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-3">
+                          New commercial template
+                        </h1>
+                        <p className="text-slate-500 dark:text-slate-400 text-sm max-w-2xl leading-relaxed font-medium">
+                          Copy or create → edit details → save draft → publish for quotations. Published copies stay unchanged; New revision lets you update them safely.
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3 shrink-0 mt-2 md:mt-0">
+                        <button 
+                          onClick={() => setActiveModalView("list")} 
+                          className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1C64F2] text-white font-bold text-sm shadow-md shadow-blue-500/20 hover:bg-blue-700 transition-colors"
+                        >
+                          Back to library
+                        </button>
+                        <button 
+                          onClick={() => setIsTemplateModalOpen(false)} 
+                          className="flex items-center gap-2 px-5 py-2.5 rounded-full hover:bg-rose-50 dark:hover:bg-rose-900/20 text-slate-500 hover:text-rose-600 font-bold text-sm transition-colors"
+                        >
+                          Close <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Create View Form Area */}
+                    <div className="flex-1 overflow-auto p-6 md:p-8 bg-slate-50/80 dark:bg-[#0B1120] space-y-8">
+                      
+                      {/* Configuration Card */}
+                      <div className="bg-white dark:bg-slate-900 rounded-[32px] border border-slate-200/80 dark:border-slate-800 p-6 md:p-10 shadow-sm">
+                        <div className="flex items-center gap-4 mb-8">
+                          <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-900/20 text-[#1C64F2] flex items-center justify-center">
+                            <FileText className="w-6 h-6" />
+                          </div>
+                          <div>
+                            <h2 className="text-xl font-bold text-slate-900 dark:text-white">Template Configuration</h2>
+                            <p className="text-sm text-slate-500 font-medium">Define the core parameters for this commercial template.</p>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                          <div className="space-y-6">
+                            <div className="flex flex-col gap-2">
+                              <label className="text-xs font-bold tracking-wider text-slate-500 uppercase">Template name</label>
+                              <input type="text" placeholder="e.g. 5 kW premium EPC" className="w-full px-5 py-3.5 rounded-2xl bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-semibold transition-all" />
+                            </div>
+                            <div className="flex flex-col gap-2">
+                              <label className="text-xs font-bold tracking-wider text-slate-500 uppercase">Reference capacity (kW)</label>
+                              <input type="number" placeholder="Enter capacity" className="w-full px-5 py-3.5 rounded-2xl bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-semibold transition-all" />
+                            </div>
+                            <div className="flex flex-col gap-2">
+                              <label className="text-xs font-bold tracking-wider text-slate-500 uppercase">Proposal title</label>
+                              <input type="text" placeholder="Solar proposal" className="w-full px-5 py-3.5 rounded-2xl bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-semibold transition-all" />
+                            </div>
+                            <div className="flex flex-col gap-2">
+                              <label className="text-xs font-bold tracking-wider text-slate-500 uppercase">Price tax basis</label>
+                              <select className="w-full px-5 py-3.5 rounded-2xl bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-semibold appearance-none transition-all cursor-pointer">
+                                <option>Use item tax settings</option>
+                              </select>
+                            </div>
+                          </div>
+
+                          <div className="space-y-6">
+                            <div className="flex flex-col gap-2">
+                              <label className="text-xs font-bold tracking-wider text-slate-500 uppercase">Program</label>
+                              <select className="w-full px-5 py-3.5 rounded-2xl bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-semibold appearance-none transition-all cursor-pointer">
+                                <option>All programs</option>
+                              </select>
+                            </div>
+                            <div className="flex flex-col gap-2">
+                              <label className="text-xs font-bold tracking-wider text-slate-500 uppercase">Proposal option</label>
+                              <input type="text" placeholder="standard" className="w-full px-5 py-3.5 rounded-2xl bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-semibold transition-all" />
+                            </div>
+                            <div className="flex flex-col gap-2">
+                              <label className="text-xs font-bold tracking-wider text-slate-500 uppercase">Validity (days)</label>
+                              <input type="number" placeholder="15" className="w-full px-5 py-3.5 rounded-2xl bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-semibold transition-all" />
+                            </div>
+                            <div className="flex flex-col gap-2">
+                              <label className="text-xs font-bold tracking-wider text-slate-500 uppercase">Subsidy (₹)</label>
+                              <input type="number" placeholder="0" className="w-full px-5 py-3.5 rounded-2xl bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-semibold transition-all" />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Scaling Rules Card */}
+                      <div className="bg-white dark:bg-slate-900 rounded-[32px] border border-slate-200/80 dark:border-slate-800 p-6 md:p-10 shadow-sm">
+                        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-6 mb-8">
+                          <div className="flex items-center gap-4">
+                            <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 flex items-center justify-center">
+                              <FileEdit className="w-6 h-6" />
+                            </div>
+                            <div>
+                              <h2 className="text-xl font-bold text-slate-900 dark:text-white">Scaling Rules</h2>
+                              <p className="text-sm text-slate-500 font-medium">Configure equipment scaling factors per reference capacity.</p>
+                            </div>
+                          </div>
+                          <button 
+                            onClick={() => setScalingRules([...scalingRules, { id: Date.now() }])}
+                            className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-900/30 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-400 font-bold text-sm transition-colors"
+                          >
+                            <Plus className="w-4 h-4" /> Add rule
+                          </button>
+                        </div>
+                        
+                        <div className="space-y-8">
+                          {scalingRules.map((rule, idx) => (
+                            <div key={rule.id} className={`grid grid-cols-2 md:grid-cols-4 gap-6 ${idx !== scalingRules.length - 1 ? 'border-b border-slate-100 dark:border-slate-800 pb-8' : ''}`}>
+                              <div className="flex flex-col gap-2">
+                                <label className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">Category</label>
+                                <input type="text" placeholder="module" className="w-full px-4 py-3 rounded-xl bg-slate-50/50 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:bg-white focus:ring-2 focus:ring-indigo-500/50 transition-all" />
+                              </div>
+                              <div className="flex flex-col gap-2 col-span-2">
+                                <label className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">Item / specification</label>
+                                <input type="text" placeholder="Describe specification..." className="w-full px-4 py-3 rounded-xl bg-slate-50/50 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:bg-white focus:ring-2 focus:ring-indigo-500/50 transition-all" />
+                              </div>
+                              <div className="flex flex-col gap-2">
+                                <label className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">Scale by</label>
+                                <select className="w-full px-4 py-3 rounded-xl bg-slate-50/50 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-sm font-semibold appearance-none focus:bg-white focus:ring-2 focus:ring-indigo-500/50 cursor-pointer transition-all">
+                                  <option>Per panel</option>
+                                </select>
+                              </div>
+                              
+                              <div className="flex flex-col gap-2">
+                                <label className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">Factor</label>
+                                <input type="number" placeholder="1" className="w-full px-4 py-3 rounded-xl bg-slate-50/50 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:bg-white focus:ring-2 focus:ring-indigo-500/50 transition-all" />
+                              </div>
+                              <div className="flex flex-col gap-2">
+                                <label className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">Minimum</label>
+                                <input type="number" placeholder="1" className="w-full px-4 py-3 rounded-xl bg-slate-50/50 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:bg-white focus:ring-2 focus:ring-indigo-500/50 transition-all" />
+                              </div>
+                              <div className="flex flex-col gap-2">
+                                <label className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">Unit</label>
+                                <input type="text" placeholder="pcs" className="w-full px-4 py-3 rounded-xl bg-slate-50/50 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:bg-white focus:ring-2 focus:ring-indigo-500/50 transition-all" />
+                              </div>
+                              <div className="flex flex-col gap-2">
+                                <label className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">Unit price (₹)</label>
+                                <input type="number" placeholder="0.00" className="w-full px-4 py-3 rounded-xl bg-slate-50/50 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:bg-white focus:ring-2 focus:ring-indigo-500/50 transition-all" />
+                              </div>
+
+                              <div className="flex flex-col gap-2">
+                                <label className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">GST %</label>
+                                <input type="number" placeholder="5" className="w-full px-4 py-3 rounded-xl bg-slate-50/50 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:bg-white focus:ring-2 focus:ring-indigo-500/50 transition-all" />
+                              </div>
+                              <div className="flex flex-col gap-2 col-span-2">
+                                <label className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">HSN / SAC</label>
+                                <input type="text" placeholder="HSN code..." className="w-full px-4 py-3 rounded-xl bg-slate-50/50 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:bg-white focus:ring-2 focus:ring-indigo-500/50 transition-all" />
+                              </div>
+                              <div className="flex items-end justify-end pb-1 w-full">
+                                <button 
+                                  onClick={() => setScalingRules(scalingRules.filter(r => r.id !== rule.id))}
+                                  className="flex items-center justify-center w-12 h-12 bg-rose-50 text-rose-500 rounded-xl hover:bg-rose-500 hover:text-white transition-colors"
+                                >
+                                  <Trash2 className="w-5 h-5" />
+                                </button>
+                              </div>
+                              
+                              <div className="flex flex-col gap-2 col-span-2 md:col-span-4 mt-2">
+                                <label className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">Brands, equipment specifications and scope</label>
+                                <textarea rows={4} placeholder="Detailed specification text..." className="w-full px-5 py-4 rounded-2xl bg-slate-50/50 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/50 text-slate-900 dark:text-white font-medium resize-y transition-all" />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Terms Card */}
+                      <div className="bg-white dark:bg-slate-900 rounded-[32px] border border-slate-200/80 dark:border-slate-800 p-6 md:p-10 shadow-sm mb-12">
+                        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-6 mb-6">
+                          <div className="flex items-center gap-4">
+                            <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-900/20 text-amber-600 flex items-center justify-center">
+                              <FileText className="w-6 h-6" />
+                            </div>
+                            <div>
+                              <h2 className="text-xl font-bold text-slate-900 dark:text-white">Warranty & Terms</h2>
+                              <p className="text-sm text-slate-500 font-medium">Payment conditions, timelines, and warranty details.</p>
+                            </div>
+                          </div>
+                          <button 
+                            onClick={() => setTerms([...terms, { id: Date.now(), text: "" }])}
+                            className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-amber-50 hover:bg-amber-100 dark:bg-amber-900/30 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-400 font-bold text-sm transition-colors"
+                          >
+                            <Plus className="w-4 h-4" /> Add term
+                          </button>
+                        </div>
+
+                        <div className="space-y-4 mb-6">
+                          {terms.map((term) => (
+                            <div key={term.id} className="flex gap-4 items-start">
+                              <textarea 
+                                rows={2} 
+                                placeholder="Enter term conditions..." 
+                                className="w-full px-5 py-4 rounded-2xl bg-slate-50/50 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-amber-500/50 text-slate-900 dark:text-white font-medium resize-y transition-all" 
+                              />
+                              <button 
+                                onClick={() => setTerms(terms.filter(t => t.id !== term.id))}
+                                className="mt-1 flex items-center justify-center w-12 h-12 shrink-0 bg-rose-50 text-rose-500 rounded-xl hover:bg-rose-500 hover:text-white transition-colors"
+                              >
+                                <Trash2 className="w-5 h-5" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700">
+                          <p className="text-sm text-slate-600 dark:text-slate-400 font-medium">
+                            <span className="font-bold text-slate-800 dark:text-slate-200">Note: </span>
+                            Customer details, bank account, and signatures come automatically from your saved business records. Editing a draft does not change quotations already issued.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Footer */}
+                    <div className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 flex flex-col sm:flex-row items-center justify-end gap-6 shrink-0">
+                      <span className="text-sm text-slate-500 font-medium">Publish freezes this version. Future edits start a new revision.</span>
+                      <button 
+                        onClick={handleSaveTemplate}
+                        disabled={isSavingTemplate}
+                        className="px-7 py-3.5 rounded-full bg-[#1C64F2] text-white font-bold text-sm shadow-md shadow-blue-500/20 hover:bg-blue-700 transition-colors disabled:opacity-70 disabled:cursor-not-allowed flex items-center gap-2"
+                      >
+                        {isSavingTemplate ? (
+                          <>
+                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                            Saving...
+                          </>
+                        ) : (
+                          "Save draft template"
+                        )}
+                      </button>
+                    </div>
+                  </>
+                )}
+              </motion.div>
+            </div>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
