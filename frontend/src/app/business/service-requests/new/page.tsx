@@ -24,11 +24,37 @@ export default function CreateServiceRequestPage() {
     e.preventDefault();
     setIsSubmitting(true);
     
-    // Simulate API call to create ticket
+    // Fetch existing tickets or initialize empty array
+    const existingData = localStorage.getItem("solarx_service_requests");
+    let currentRequests = [];
+    if (existingData) {
+      currentRequests = JSON.parse(existingData);
+    }
+    
+    // Generate new ticket
+    const newId = `SR-2026-${String(currentRequests.length + 1).padStart(3, '0')}`;
+    const newTicket = {
+      id: newId,
+      customer: formData.customer,
+      address: formData.address,
+      issue: formData.issue,
+      priority: formData.priority,
+      status: "Open",
+      date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+      system: formData.system,
+      phone: formData.phone,
+      notes: formData.notes
+    };
+
+    // Save to localStorage
+    const updatedRequests = [newTicket, ...currentRequests];
+    localStorage.setItem("solarx_service_requests", JSON.stringify(updatedRequests));
+
+    // Simulate network delay then redirect
     setTimeout(() => {
       setIsSubmitting(false);
       router.push("/business/service-requests");
-    }, 1500);
+    }, 800);
   };
 
   return (

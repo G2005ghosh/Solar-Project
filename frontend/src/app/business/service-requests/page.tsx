@@ -32,10 +32,20 @@ const INITIAL_REQUESTS: ServiceRequest[] = [
 ];
 
 export default function ServiceRequestsPage() {
-  const [requests, setRequests] = useState<ServiceRequest[]>(INITIAL_REQUESTS);
+  const [requests, setRequests] = useState<ServiceRequest[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("All");
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    const saved = localStorage.getItem("solarx_service_requests");
+    if (saved) {
+      setRequests(JSON.parse(saved));
+    } else {
+      setRequests(INITIAL_REQUESTS);
+      localStorage.setItem("solarx_service_requests", JSON.stringify(INITIAL_REQUESTS));
+    }
+  }, []);
 
   const filteredRequests = requests.filter(req => 
     (filterStatus === "All" || req.status === filterStatus) &&
@@ -43,11 +53,15 @@ export default function ServiceRequestsPage() {
   );
 
   const handleUpdateStatus = (id: string, newStatus: RequestStatus) => {
-    setRequests(requests.map(req => req.id === id ? { ...req, status: newStatus } : req));
+    const updated = requests.map(req => req.id === id ? { ...req, status: newStatus } : req);
+    setRequests(updated);
+    localStorage.setItem("solarx_service_requests", JSON.stringify(updated));
   };
 
   const handleDeleteTicket = (id: string) => {
-    setRequests(requests.filter(req => req.id !== id));
+    const updated = requests.filter(req => req.id !== id);
+    setRequests(updated);
+    localStorage.setItem("solarx_service_requests", JSON.stringify(updated));
     if (expandedRow === id) setExpandedRow(null);
   };
 
