@@ -39,7 +39,6 @@ export default function LeadsPage() {
   const columns: LeadStatus[] = ["New inquiry", "Contacted", "Qualified", "On hold", "Lost", "Converted"];
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [isImporting, setIsImporting] = useState(false);
   const [draggedLeadId, setDraggedLeadId] = useState<string | null>(null);
   
   // New Filter States
@@ -100,13 +99,6 @@ export default function LeadsPage() {
     setLeads(prev => [newLead, ...prev]);
   };
 
-  const handleImport = () => {
-    setIsImporting(true);
-    setTimeout(() => {
-      setIsImporting(false);
-      alert("14 leads imported from PM Workbook successfully!");
-    }, 1500);
-  };
 
   const handleAddSubmit = (e: React.FormEvent) => {
     e.preventDefault();
