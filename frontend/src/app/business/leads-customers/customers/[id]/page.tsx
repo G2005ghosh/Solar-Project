@@ -1,10 +1,10 @@
 "use client";
 
-import React, { use } from "react";
-import { motion } from "framer-motion";
+import React, { use, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { 
   ArrowLeft, Mail, Phone, MapPin, Zap, 
-  FileText, Settings, ShieldCheck
+  FileText, Settings, ShieldCheck, X
 } from "lucide-react";
 import Link from "next/link";
 
@@ -12,8 +12,10 @@ export default function CustomerProfilePage({ params }: { params: Promise<{ id: 
   const resolvedParams = use(params);
   const customerId = resolvedParams.id;
 
-  // Mock data for the specific customer
-  const customer = {
+  const [isManageModalOpen, setIsManageModalOpen] = useState(false);
+
+  // Mock data for the specific customer in state
+  const [customer, setCustomer] = useState({
     id: customerId,
     name: "Dr. Arvind Gupta",
     status: "Active Installation",
@@ -24,7 +26,7 @@ export default function CustomerProfilePage({ params }: { params: Promise<{ id: 
     estKw: "12.5 kWp",
     contractDate: "Oct 15, 2026",
     amcActive: true
-  };
+  });
 
   return (
     <div className="min-h-screen bg-slate-50/50 dark:bg-[#0B1120] p-6 lg:p-8 font-sans pb-24">
@@ -47,7 +49,10 @@ export default function CustomerProfilePage({ params }: { params: Promise<{ id: 
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <button className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold transition-all shadow-md">
+            <button 
+              onClick={() => setIsManageModalOpen(true)}
+              className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold transition-all shadow-md hover:bg-slate-800 dark:hover:bg-slate-100"
+            >
               <Settings className="w-4 h-4" /> Manage Project
             </button>
           </div>
@@ -106,12 +111,16 @@ export default function CustomerProfilePage({ params }: { params: Promise<{ id: 
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="p-6 rounded-[24px] border border-slate-200 dark:border-slate-700 flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-500/20 flex items-center justify-center shrink-0">
-                    <ShieldCheck className="w-6 h-6 text-emerald-600" />
+                  <div className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 ${customer.amcActive ? 'bg-emerald-100 dark:bg-emerald-500/20' : 'bg-slate-100 dark:bg-slate-800'}`}>
+                    <ShieldCheck className={`w-6 h-6 ${customer.amcActive ? 'text-emerald-600' : 'text-slate-400'}`} />
                   </div>
                   <div>
-                    <h4 className="font-bold text-slate-900 dark:text-white">Active AMC Contract</h4>
-                    <p className="text-sm text-slate-500 mt-1">Valid until Oct 2027</p>
+                    <h4 className="font-bold text-slate-900 dark:text-white">
+                      {customer.amcActive ? 'Active AMC Contract' : 'No Active AMC'}
+                    </h4>
+                    <p className="text-sm text-slate-500 mt-1">
+                      {customer.amcActive ? 'Valid until Oct 2027' : 'Contract expired or not purchased'}
+                    </p>
                   </div>
                 </div>
                 <div className="p-6 rounded-[24px] border border-slate-200 dark:border-slate-700 flex items-start gap-4">
@@ -129,6 +138,69 @@ export default function CustomerProfilePage({ params }: { params: Promise<{ id: 
 
         </div>
       </div>
+
+      {/* Manage Project Modal */}
+      <AnimatePresence>
+        {isManageModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+              onClick={() => setIsManageModalOpen(false)}
+            />
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-[32px] shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 p-6"
+            >
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white">Manage Project</h3>
+                <button onClick={() => setIsManageModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Project Status</label>
+                  <select 
+                    value={customer.status}
+                    onChange={(e) => setCustomer({ ...customer, status: e.target.value })}
+                    className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:ring-2 focus:ring-blue-500/50 outline-none dark:text-white"
+                  >
+                    <option value="Active Installation">Active Installation</option>
+                    <option value="Completed">Completed</option>
+                    <option value="On Hold">On Hold</option>
+                    <option value="Maintenance">Maintenance</option>
+                  </select>
+                </div>
+
+                <div className="flex items-center justify-between p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
+                  <div>
+                    <h4 className="font-bold text-slate-900 dark:text-white text-sm">AMC Contract</h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Toggle active maintenance contract</p>
+                  </div>
+                  <button 
+                    onClick={() => setCustomer({ ...customer, amcActive: !customer.amcActive })}
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${customer.amcActive ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'}`}
+                  >
+                    <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${customer.amcActive ? 'translate-x-6' : 'translate-x-1'}`} />
+                  </button>
+                </div>
+
+                <div className="pt-4 flex gap-3">
+                  <button onClick={() => setIsManageModalOpen(false)} className="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition-all shadow-lg shadow-blue-500/25">
+                    Save Changes
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
