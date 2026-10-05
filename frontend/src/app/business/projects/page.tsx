@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { 
   MapPin, Clock, Battery, Calendar, CheckSquare, Plus, 
-  Activity, ArrowRight, MoreVertical, LayoutGrid, List, Search
+  Activity, ArrowRight, MoreVertical, LayoutGrid, List, Search, X
 } from "lucide-react";
+import Link from "next/link";
 
 type ProjectStatus = "Site Survey" | "Permitting" | "Installation" | "Inspection" | "Completed";
 
@@ -39,8 +40,10 @@ const METRICS = [
 export default function ProjectsPage() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [searchQuery, setSearchQuery] = useState("");
+  const [projects, setProjects] = useState<Project[]>(DUMMY_PROJECTS);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const filteredProjects = DUMMY_PROJECTS.filter(p => 
+  const filteredProjects = projects.filter(p => 
     p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
     p.address.toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -75,7 +78,10 @@ export default function ProjectsPage() {
         </div>
         
         <div className="flex items-center gap-3 w-full md:w-auto">
-          <button className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg shadow-blue-500/25 transition-all">
+          <button 
+            onClick={() => setIsModalOpen(true)}
+            className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg shadow-blue-500/25 transition-all"
+          >
             <Plus className="w-5 h-5" />
             <span className="font-semibold">New Project</span>
           </button>
@@ -214,14 +220,90 @@ export default function ProjectsPage() {
                     <Plus className="w-3 h-3" />
                   </div>
                 </div>
-                <button className="flex items-center text-xs font-semibold text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                <Link 
+                  href={`/business/projects/${project.id}`}
+                  className="flex items-center text-xs font-semibold text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                >
                   Details <ArrowRight className="w-3 h-3 ml-1" />
-                </button>
+                </Link>
               </div>
             </div>
           </motion.div>
         ))}
       </motion.div>
+
+      {/* New Project Modal */}
+      <AnimatePresence>
+        {isModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+              onClick={() => setIsModalOpen(false)}
+            />
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-[32px] shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800"
+            >
+              <div className="flex justify-between items-center p-6 border-b border-slate-100 dark:border-slate-800">
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white">Create New Project</h3>
+                <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+
+              <form onSubmit={(e) => {
+                e.preventDefault();
+                const newProject: Project = {
+                  id: `PRJ-00${projects.length + 1}`,
+                  name: "New Client Site",
+                  size: "10 kW",
+                  type: "Residential",
+                  address: "Pending Address",
+                  status: "Site Survey",
+                  progress: 0,
+                  daysLeft: 30,
+                  team: ["UN"]
+                };
+                setProjects([newProject, ...projects]);
+                setIsModalOpen(false);
+              }} className="p-6 space-y-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Project Name</label>
+                  <input required type="text" placeholder="e.g. Miller Residence" className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:ring-2 focus:ring-blue-500/50 outline-none dark:text-white" />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">System Size (kW)</label>
+                    <input required type="text" placeholder="8.5" className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:ring-2 focus:ring-blue-500/50 outline-none dark:text-white" />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Type</label>
+                    <select className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:ring-2 focus:ring-blue-500/50 outline-none dark:text-white cursor-pointer">
+                      <option>Residential</option>
+                      <option>Commercial</option>
+                      <option>Agricultural</option>
+                    </select>
+                  </div>
+                </div>
+                
+                <div className="pt-4 flex items-center justify-end gap-3">
+                  <button type="button" onClick={() => setIsModalOpen(false)} className="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    Cancel
+                  </button>
+                  <button type="submit" className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-lg shadow-blue-500/25 transition-all">
+                    Create Project
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
