@@ -1,9 +1,31 @@
 "use client";
 
-import React from "react";
-import { Camera, Sun, Info, CheckCircle2 } from "lucide-react";
+import React, { useRef, useState } from "react";
+import { Camera, Sun, Info, CheckCircle2, Loader2, Image as ImageIcon } from "lucide-react";
 
 export default function SurveyPage() {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [photos, setPhotos] = useState([
+    { id: 1, label: "South Roof View", icon: Sun },
+    { id: 2, label: "Main Breaker Panel", icon: Info }
+  ]);
+
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    setTimeout(() => {
+      setIsUploading(false);
+      setPhotos([...photos, { id: Date.now(), label: file.name, icon: ImageIcon }]);
+    }, 1500);
+  };
+
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pt-4">
       
@@ -11,19 +33,22 @@ export default function SurveyPage() {
         <div className="md:col-span-2 bg-white dark:bg-slate-900 rounded-[32px] p-6 lg:p-8 shadow-sm border border-slate-200 dark:border-slate-800">
           <div className="flex items-center justify-between mb-6">
             <h3 className="text-xl font-bold text-slate-900 dark:text-white">Site Survey Photos</h3>
-            <button className="flex items-center gap-2 text-sm font-bold text-blue-600 dark:text-blue-400 hover:underline">
-              <Camera className="w-4 h-4" /> Add Photos
+            <input type="file" accept="image/*" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
+            <button 
+              onClick={handleUploadClick}
+              disabled={isUploading}
+              className="flex items-center gap-2 text-sm font-bold text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50 disabled:no-underline disabled:cursor-not-allowed"
+            >
+              {isUploading ? <><Loader2 className="w-4 h-4 animate-spin" /> Uploading...</> : <><Camera className="w-4 h-4" /> Add Photos</>}
             </button>
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <div className="aspect-video bg-slate-100 dark:bg-slate-800 rounded-2xl flex flex-col items-center justify-center text-slate-400 border-2 border-dashed border-slate-200 dark:border-slate-700">
-              <Sun className="w-8 h-8 mb-2 opacity-50" />
-              <span className="text-sm font-semibold">South Roof View</span>
-            </div>
-            <div className="aspect-video bg-slate-100 dark:bg-slate-800 rounded-2xl flex flex-col items-center justify-center text-slate-400 border-2 border-dashed border-slate-200 dark:border-slate-700">
-              <Info className="w-8 h-8 mb-2 opacity-50" />
-              <span className="text-sm font-semibold">Main Breaker Panel</span>
-            </div>
+            {photos.map(photo => (
+              <div key={photo.id} className="aspect-video bg-slate-100 dark:bg-slate-800 rounded-2xl flex flex-col items-center justify-center text-slate-400 border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-blue-300 dark:hover:border-blue-700 transition-colors cursor-pointer group">
+                <photo.icon className="w-8 h-8 mb-2 opacity-50 group-hover:text-blue-500 group-hover:opacity-100 transition-colors" />
+                <span className="text-sm font-semibold truncate max-w-[80%] px-2 text-center">{photo.label}</span>
+              </div>
+            ))}
           </div>
         </div>
 

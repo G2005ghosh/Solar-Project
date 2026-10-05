@@ -1,8 +1,8 @@
 "use client";
 
-import React, { use } from "react";
+import React, { use, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Users, MapPin, Zap, FileText, Upload } from "lucide-react";
+import { Users, MapPin, Zap, FileText, Upload, Loader2 } from "lucide-react";
 
 export default function OverviewPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params);
@@ -26,6 +26,33 @@ export default function OverviewPage({ params }: { params: Promise<{ id: string 
     { id: 4, text: "Inverter Setup", done: false },
     { id: 5, text: "Grid Interconnection", done: false },
   ];
+
+  // State for Overview documents
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [docs, setDocs] = useState([
+    { id: 1, name: "Signed_Contract.pdf", color: "text-red-500" },
+    { id: 2, name: "Site_Survey_Images.zip", color: "text-blue-500" }
+  ]);
+
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    setTimeout(() => {
+      setIsUploading(false);
+      setDocs([...docs, {
+        id: Date.now(),
+        name: file.name,
+        color: "text-emerald-500"
+      }]);
+    }, 1500);
+  };
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pt-4">
@@ -69,20 +96,22 @@ export default function OverviewPage({ params }: { params: Promise<{ id: string 
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-white dark:bg-slate-900 rounded-[32px] p-6 shadow-sm border border-slate-200 dark:border-slate-800">
             <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-6">Important Documents</h3>
             <div className="space-y-3">
-              <div className="flex items-center justify-between p-3 rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
-                <div className="flex items-center gap-3">
-                  <FileText className="w-5 h-5 text-red-500" />
-                  <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">Signed_Contract.pdf</span>
+              {docs.map(doc => (
+                <div key={doc.id} className="flex items-center justify-between p-3 rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
+                  <div className="flex items-center gap-3">
+                    <FileText className={`w-5 h-5 ${doc.color}`} />
+                    <span className="text-sm font-semibold text-slate-700 dark:text-slate-300 truncate max-w-[200px]">{doc.name}</span>
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-center justify-between p-3 rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
-                <div className="flex items-center gap-3">
-                  <FileText className="w-5 h-5 text-blue-500" />
-                  <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">Site_Survey_Images.zip</span>
-                </div>
-              </div>
-              <button className="w-full mt-2 py-3 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-500 hover:text-blue-600 hover:border-blue-200 transition-colors flex items-center justify-center gap-2">
-                <Upload className="w-4 h-4" /> Upload File
+              ))}
+              
+              <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
+              <button 
+                onClick={handleUploadClick}
+                disabled={isUploading}
+                className="w-full mt-2 py-3 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-500 hover:text-blue-600 hover:border-blue-200 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isUploading ? <><Loader2 className="w-4 h-4 animate-spin" /> Uploading...</> : <><Upload className="w-4 h-4" /> Upload File</>}
               </button>
             </div>
           </motion.div>
