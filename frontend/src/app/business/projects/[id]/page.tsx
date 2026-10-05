@@ -29,35 +29,9 @@ export default function ProjectDetailsPage({ params }: { params: Promise<{ id: s
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50/50 dark:bg-[#0B1120] p-6 lg:p-8 font-sans pb-24">
-      <div className="max-w-6xl mx-auto space-y-6">
-        
-        {/* Top Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link href="/business/projects" className="w-10 h-10 flex items-center justify-center rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors shadow-sm">
-              <ArrowLeft className="w-5 h-5" />
-            </Link>
-            <div>
-              <div className="flex items-center gap-3">
-                <h1 className="text-3xl font-bold text-slate-900 dark:text-white tracking-tight">{project.name}</h1>
-                <span className="px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-600 dark:bg-blue-500/10 dark:border-blue-500/20 text-xs font-bold uppercase tracking-wider shadow-sm">
-                  {project.status}
-                </span>
-              </div>
-              <p className="text-slate-500 dark:text-slate-400 font-medium text-sm mt-1">Project ID: {project.id} • Due {project.dueDate}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <button className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold transition-all shadow-sm hover:bg-slate-50 dark:hover:bg-slate-700">
-              <Settings className="w-4 h-4" /> Manage
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          
-          {/* Left Column: Details */}
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      
+      {/* Left Column: Details */}
           <div className="lg:col-span-1 space-y-6">
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-slate-900 rounded-[32px] p-6 shadow-sm border border-slate-200 dark:border-slate-800">
               <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-6">Site Details</h3>
@@ -151,8 +125,6 @@ export default function ProjectDetailsPage({ params }: { params: Promise<{ id: s
             </motion.div>
           </div>
 
-        </div>
-      </div>
     </div>
   );
 }
