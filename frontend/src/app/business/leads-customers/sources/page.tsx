@@ -14,7 +14,13 @@ const sourceData = [
   { name: "Direct", leads: 90, converted: 15, rate: "16.6%", color: "#8B5CF6" } // violet-500
 ];
 
-const CustomTooltip = ({ active, payload, label }: any) => {
+interface CustomTooltipProps {
+  active?: boolean;
+  payload?: { value: number; payload: { converted: number; rate: string } }[];
+  label?: string;
+}
+
+const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
   if (active && payload && payload.length) {
     return (
       <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-700">
@@ -100,7 +106,7 @@ export default function LeadSourcesPage() {
             </div>
             <p className="text-slate-500 dark:text-slate-400 font-medium text-sm">Best Conversion Rate</p>
             <h3 className="text-3xl font-bold text-slate-900 dark:text-white mt-1">53.3%</h3>
-            <p className="text-slate-500 text-sm font-medium mt-2">From "Referrals" channel</p>
+            <p className="text-slate-500 text-sm font-medium mt-2">From &quot;Referrals&quot; channel</p>
           </motion.div>
         </div>
 
