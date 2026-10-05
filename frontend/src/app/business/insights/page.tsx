@@ -3,38 +3,109 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { 
-  TrendingUp, Users, Zap, IndianRupee, ArrowUpRight
+import { 
+  TrendingUp, Users, Zap, IndianRupee, ArrowUpRight, Loader2
 } from "lucide-react";
 import { 
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   BarChart, Bar, PieChart, Pie, Cell
 } from "recharts";
 
-const revenueData = [
-  { name: 'Jan', current: 140000, previous: 110000 },
-  { name: 'Feb', current: 195000, previous: 130000 },
-  { name: 'Mar', current: 260000, previous: 150000 },
-  { name: 'Apr', current: 210000, previous: 170000 },
-  { name: 'May', current: 310000, previous: 190000 },
-  { name: 'Jun', current: 380000, previous: 220000 },
-];
+const MOCK_DATA = {
+  "6months": {
+    revenue: [
+      { name: 'Jan', current: 140000, previous: 110000 },
+      { name: 'Feb', current: 195000, previous: 130000 },
+      { name: 'Mar', current: 260000, previous: 150000 },
+      { name: 'Apr', current: 210000, previous: 170000 },
+      { name: 'May', current: 310000, previous: 190000 },
+      { name: 'Jun', current: 380000, previous: 220000 },
+    ],
+    installations: [
+      { name: 'Jan', installs: 12 },
+      { name: 'Feb', installs: 19 },
+      { name: 'Mar', installs: 24 },
+      { name: 'Apr', installs: 20 },
+      { name: 'May', installs: 28 },
+      { name: 'Jun', installs: 35 },
+    ],
+    conversion: [
+      { name: 'Won', value: 68 },
+      { name: 'Lost', value: 32 },
+    ],
+    kpis: [
+      { title: "Total Revenue", value: "₹14.9M", icon: IndianRupee, color: "text-blue-500", bg: "bg-blue-50 dark:bg-blue-500/10", trend: "+12.5%" },
+      { title: "Active Projects", value: "42", icon: Zap, color: "text-emerald-500", bg: "bg-emerald-50 dark:bg-emerald-500/10", trend: "+8.2%" },
+      { title: "Total Leads", value: "1,280", icon: Users, color: "text-purple-500", bg: "bg-purple-50 dark:bg-purple-500/10", trend: "+24.1%" },
+      { title: "Win Rate", value: "68%", icon: TrendingUp, color: "text-amber-500", bg: "bg-amber-50 dark:bg-amber-500/10", trend: "+2.4%" },
+    ]
+  },
+  "thisYear": {
+    revenue: [
+      { name: 'Q1', current: 595000, previous: 390000 },
+      { name: 'Q2', current: 900000, previous: 580000 },
+      { name: 'Q3', current: 1200000, previous: 850000 },
+      { name: 'Q4', current: 1550000, previous: 1100000 },
+    ],
+    installations: [
+      { name: 'Q1', installs: 55 },
+      { name: 'Q2', installs: 83 },
+      { name: 'Q3', installs: 110 },
+      { name: 'Q4', installs: 145 },
+    ],
+    conversion: [
+      { name: 'Won', value: 74 },
+      { name: 'Lost', value: 26 },
+    ],
+    kpis: [
+      { title: "Total Revenue", value: "₹42.5M", icon: IndianRupee, color: "text-blue-500", bg: "bg-blue-50 dark:bg-blue-500/10", trend: "+34.2%" },
+      { title: "Active Projects", value: "118", icon: Zap, color: "text-emerald-500", bg: "bg-emerald-50 dark:bg-emerald-500/10", trend: "+18.5%" },
+      { title: "Total Leads", value: "4,520", icon: Users, color: "text-purple-500", bg: "bg-purple-50 dark:bg-purple-500/10", trend: "+41.8%" },
+      { title: "Win Rate", value: "74%", icon: TrendingUp, color: "text-amber-500", bg: "bg-amber-50 dark:bg-amber-500/10", trend: "+6.0%" },
+    ]
+  },
+  "allTime": {
+    revenue: [
+      { name: '2023', current: 0, previous: 0 },
+      { name: '2024', current: 1800000, previous: 0 },
+      { name: '2025', current: 4500000, previous: 1800000 },
+      { name: '2026', current: 8200000, previous: 4500000 },
+    ],
+    installations: [
+      { name: '2023', installs: 0 },
+      { name: '2024', installs: 120 },
+      { name: '2025', installs: 340 },
+      { name: '2026', installs: 680 },
+    ],
+    conversion: [
+      { name: 'Won', value: 62 },
+      { name: 'Lost', value: 38 },
+    ],
+    kpis: [
+      { title: "Total Revenue", value: "₹145M", icon: IndianRupee, color: "text-blue-500", bg: "bg-blue-50 dark:bg-blue-500/10", trend: "+182%" },
+      { title: "Active Projects", value: "1,140", icon: Zap, color: "text-emerald-500", bg: "bg-emerald-50 dark:bg-emerald-500/10", trend: "+45%" },
+      { title: "Total Leads", value: "12,850", icon: Users, color: "text-purple-500", bg: "bg-purple-50 dark:bg-purple-500/10", trend: "+210%" },
+      { title: "Win Rate", value: "62%", icon: TrendingUp, color: "text-amber-500", bg: "bg-amber-50 dark:bg-amber-500/10", trend: "+12%" },
+    ]
+  }
+};
 
-const installationsData = [
-  { name: 'Jan', installs: 12 },
-  { name: 'Feb', installs: 19 },
-  { name: 'Mar', installs: 24 },
-  { name: 'Apr', installs: 20 },
-  { name: 'May', installs: 28 },
-  { name: 'Jun', installs: 35 },
-];
-
-const conversionData = [
-  { name: 'Won', value: 68 },
-  { name: 'Lost', value: 32 },
-];
 const COLORS = ['#1C64F2', '#e2e8f0']; // Blue and Slate-200
 
 export default function InsightsPage() {
+  const [timeRange, setTimeRange] = React.useState<"6months" | "thisYear" | "allTime">("6months");
+  const [isExporting, setIsExporting] = React.useState(false);
+
+  const currentData = MOCK_DATA[timeRange];
+
+  const handleExport = () => {
+    setIsExporting(true);
+    setTimeout(() => {
+      setIsExporting(false);
+      alert("Report successfully exported and downloaded as PDF!");
+    }, 2000);
+  };
+
   const container = {
     hidden: { opacity: 0 },
     show: {
@@ -67,13 +138,21 @@ export default function InsightsPage() {
             </p>
           </div>
           <div className="flex gap-3">
-            <select className="px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-medium text-slate-700 dark:text-slate-300 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50">
-              <option>Last 6 Months</option>
-              <option>This Year</option>
-              <option>All Time</option>
+            <select 
+              value={timeRange} 
+              onChange={(e) => setTimeRange(e.target.value as any)} 
+              className="px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-medium text-slate-700 dark:text-slate-300 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 cursor-pointer"
+            >
+              <option value="6months">Last 6 Months</option>
+              <option value="thisYear">This Year</option>
+              <option value="allTime">All Time</option>
             </select>
-            <button className="px-4 py-2 rounded-xl bg-[#1C64F2] hover:bg-blue-700 text-white text-sm font-bold shadow-lg shadow-blue-500/25 transition-all">
-              Export Report
+            <button 
+              onClick={handleExport}
+              disabled={isExporting}
+              className="flex items-center justify-center min-w-[130px] gap-2 px-4 py-2 rounded-xl bg-[#1C64F2] hover:bg-blue-700 disabled:bg-blue-400 text-white text-sm font-bold shadow-lg shadow-blue-500/25 transition-all"
+            >
+              {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Export Report'}
             </button>
           </div>
         </motion.header>
@@ -85,12 +164,7 @@ export default function InsightsPage() {
           animate="show"
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
         >
-          {[
-            { title: "Total Revenue", value: "₹14.9M", icon: IndianRupee, color: "text-blue-500", bg: "bg-blue-50 dark:bg-blue-500/10", trend: "+12.5%" },
-            { title: "Active Projects", value: "42", icon: Zap, color: "text-emerald-500", bg: "bg-emerald-50 dark:bg-emerald-500/10", trend: "+8.2%" },
-            { title: "Total Leads", value: "1,280", icon: Users, color: "text-purple-500", bg: "bg-purple-50 dark:bg-purple-500/10", trend: "+24.1%" },
-            { title: "Win Rate", value: "68%", icon: TrendingUp, color: "text-amber-500", bg: "bg-amber-50 dark:bg-amber-500/10", trend: "+2.4%" },
-          ].map((stat, i) => (
+          {currentData.kpis.map((stat, i) => (
             <motion.div key={i} variants={item} className="bg-white dark:bg-slate-900 rounded-[24px] p-6 border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden group">
               <div className="flex justify-between items-start mb-4">
                 <div className={`w-12 h-12 rounded-2xl ${stat.bg} flex items-center justify-center`}>
@@ -123,7 +197,7 @@ export default function InsightsPage() {
               <ResponsiveContainer width="100%" height={220}>
                 <PieChart>
                   <Pie
-                    data={conversionData}
+                    data={currentData.conversion}
                     cx="50%"
                     cy="50%"
                     innerRadius={70}
@@ -132,7 +206,7 @@ export default function InsightsPage() {
                     dataKey="value"
                     stroke="none"
                   >
-                    {conversionData.map((entry, index) => (
+                    {currentData.conversion.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                     ))}
                   </Pie>
@@ -143,7 +217,7 @@ export default function InsightsPage() {
                 </PieChart>
               </ResponsiveContainer>
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none mt-2">
-                <span className="text-3xl font-black text-slate-900 dark:text-white">68%</span>
+                <span className="text-3xl font-black text-slate-900 dark:text-white">{currentData.conversion[0].value}%</span>
                 <span className="text-xs text-slate-500 font-medium uppercase tracking-wider">Won</span>
               </div>
             </div>
@@ -151,10 +225,10 @@ export default function InsightsPage() {
 
           {/* Installations by Month */}
           <motion.div variants={item} className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-[24px] p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-6">Installations by Month</h3>
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-6">Installations</h3>
             <div className="h-[220px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={installationsData} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
+                <BarChart data={currentData.installations} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#334155" opacity={0.2} />
                   <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} dy={10} />
                   <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} />
@@ -178,24 +252,24 @@ export default function InsightsPage() {
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
             <div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white">Revenue Forecast</h3>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Comparing current year vs previous year revenue trajectory.</p>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">Revenue</h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Comparing current trajectory against previous period.</p>
             </div>
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full bg-[#1C64F2]" />
-                <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">2026 (Current)</span>
+                <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Current</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full bg-slate-300 dark:bg-slate-700" />
-                <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">2025 (Previous)</span>
+                <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Previous</span>
               </div>
             </div>
           </div>
           
           <div className="h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={revenueData} margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
+              <AreaChart data={currentData.revenue} margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorCurrent" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#1C64F2" stopOpacity={0.3}/>
