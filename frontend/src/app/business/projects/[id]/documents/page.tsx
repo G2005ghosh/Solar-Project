@@ -1,15 +1,41 @@
 "use client";
 
-import React from "react";
-import { FileText, Download, Upload, MoreVertical, FileSignature, FolderArchive } from "lucide-react";
+import React, { useRef, useState } from "react";
+import { FileText, Download, Upload, MoreVertical, FileSignature, FolderArchive, Loader2 } from "lucide-react";
 
 export default function DocumentsPage() {
-  const docs = [
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [docs, setDocs] = useState([
     { id: 1, name: "Installation_Contract_Signed.pdf", type: "Contract", date: "Oct 12, 2026", size: "2.4 MB", icon: FileSignature, color: "text-blue-500" },
     { id: 2, name: "HOA_Approval_Letter.pdf", type: "Permitting", date: "Oct 14, 2026", size: "1.1 MB", icon: FileText, color: "text-emerald-500" },
     { id: 3, name: "City_Permit_Application.pdf", type: "Permitting", date: "Oct 15, 2026", size: "3.2 MB", icon: FileText, color: "text-amber-500" },
     { id: 4, name: "Site_Survey_Photos.zip", type: "Media", date: "Oct 10, 2026", size: "45.0 MB", icon: FolderArchive, color: "text-purple-500" },
-  ];
+  ]);
+
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    // Simulate upload delay
+    setTimeout(() => {
+      setIsUploading(false);
+      setDocs([{
+        id: Date.now(),
+        name: file.name,
+        type: "Upload",
+        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        size: (file.size / (1024 * 1024)).toFixed(1) + " MB",
+        icon: FileText,
+        color: "text-blue-500"
+      }, ...docs]);
+    }, 1500);
+  };
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pt-4">
@@ -20,9 +46,16 @@ export default function DocumentsPage() {
             <h3 className="text-xl font-bold text-slate-900 dark:text-white">Project Documents</h3>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Manage contracts, permits, and files for this installation.</p>
           </div>
-          <button className="px-5 py-2.5 rounded-xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 font-bold transition-colors hover:bg-blue-100 dark:hover:bg-blue-500/20 flex items-center gap-2">
-            <Upload className="w-4 h-4" /> Upload File
-          </button>
+          <div>
+            <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
+            <button 
+              onClick={handleUploadClick}
+              disabled={isUploading}
+              className="px-5 py-2.5 rounded-xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 font-bold transition-colors hover:bg-blue-100 dark:hover:bg-blue-500/20 disabled:opacity-70 disabled:cursor-not-allowed flex items-center gap-2"
+            >
+              {isUploading ? <><Loader2 className="w-4 h-4 animate-spin" /> Uploading...</> : <><Upload className="w-4 h-4" /> Upload File</>}
+            </button>
+          </div>
         </div>
 
         <div className="overflow-hidden">

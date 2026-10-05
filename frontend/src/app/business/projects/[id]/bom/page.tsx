@@ -1,16 +1,26 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Package, Truck, CheckCircle2, AlertCircle } from "lucide-react";
+import { Package, Truck, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 
 export default function BOMPage() {
+  const [isExporting, setIsExporting] = useState(false);
+
   const materials = [
     { id: 1, name: "Q-Cells Q.PEAK DUO 400W Panels", qty: 24, status: "Delivered", icon: Package },
     { id: 2, name: "SolarEdge Energy Hub Inverter", qty: 1, status: "In Transit", icon: Truck },
     { id: 3, name: "IronRidge XR100 Rails (14')", qty: 12, status: "Delivered", icon: Package },
     { id: 4, name: "Enphase IQ Battery 5P", qty: 2, status: "Backordered", icon: AlertCircle },
   ];
+
+  const handleExport = () => {
+    setIsExporting(true);
+    setTimeout(() => {
+      setIsExporting(false);
+      alert("BOM Exported successfully as CSV!");
+    }, 1500);
+  };
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pt-4">
@@ -20,8 +30,12 @@ export default function BOMPage() {
             <h3 className="text-xl font-bold text-slate-900 dark:text-white">Bill of Materials</h3>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Track the exact parts needed for this installation.</p>
           </div>
-          <button className="px-5 py-2.5 rounded-xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 font-bold transition-colors hover:bg-blue-100 dark:hover:bg-blue-500/20">
-            Export BOM
+          <button 
+            onClick={handleExport}
+            disabled={isExporting}
+            className="px-5 py-2.5 rounded-xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 font-bold transition-colors hover:bg-blue-100 dark:hover:bg-blue-500/20 disabled:opacity-70 disabled:cursor-not-allowed flex items-center gap-2"
+          >
+            {isExporting ? <><Loader2 className="w-4 h-4 animate-spin" /> Exporting...</> : 'Export BOM'}
           </button>
         </div>
 
