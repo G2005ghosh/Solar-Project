@@ -1,14 +1,38 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion } from "framer-motion";
+import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
 import { 
   Building2, Users, Bell, Shield, Wallet, Mail, 
-  Save, Plus, MoreVertical, CheckCircle2, AlertCircle, Settings, Sparkles
+  Save, Plus, MoreVertical, CheckCircle2, AlertCircle, Settings, Sparkles, X, Loader2, CreditCard
 } from "lucide-react";
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState("company");
+  const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleInvite = (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setTimeout(() => {
+      setIsSubmitting(false);
+      setIsInviteModalOpen(false);
+      alert("Invitation sent successfully!");
+    }, 1500);
+  };
+
+  const handlePaymentSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setTimeout(() => {
+      setIsSubmitting(false);
+      setIsPaymentModalOpen(false);
+      alert("Payment method updated successfully!");
+    }, 1500);
+  };
 
   const tabs = [
     { id: "company", label: "Company Profile", icon: Building2 },
@@ -124,7 +148,7 @@ export default function SettingsPage() {
                   <h2 className="text-xl font-bold text-slate-800 dark:text-white">Team Members</h2>
                   <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Manage who has access to your portal.</p>
                 </div>
-                <button onClick={() => alert('Opening user invitation modal...')} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium shadow-lg shadow-blue-500/25 transition-all">
+                <button onClick={() => setIsInviteModalOpen(true)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium shadow-lg shadow-blue-500/25 transition-all">
                   <Plus className="w-4 h-4" /> Invite User
                 </button>
               </div>
@@ -179,9 +203,11 @@ export default function SettingsPage() {
                   </div>
                   <div className="flex flex-col md:items-end">
                     <p className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">₹14,999<span className="text-base text-slate-500 font-medium">/mo</span></p>
-                    <button onClick={() => alert('Redirecting to Stripe billing portal...')} className="mt-3 px-6 py-2.5 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white text-sm font-bold shadow-lg shadow-blue-500/25 transition-all">
-                      Manage Subscription
-                    </button>
+                    <Link href="/business/settings/subscription">
+                      <button className="mt-3 px-6 py-2.5 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white text-sm font-bold shadow-lg shadow-blue-500/25 transition-all">
+                        Manage Subscription
+                      </button>
+                    </Link>
                   </div>
                 </div>
               </div>
@@ -200,9 +226,9 @@ export default function SettingsPage() {
                       <p className="text-xs text-slate-500 dark:text-slate-400">Expires 12/28</p>
                     </div>
                   </div>
-                  <button onClick={() => alert('Opening payment method editor...')} className="text-sm font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700">Edit</button>
+                  <button onClick={() => setIsPaymentModalOpen(true)} className="text-sm font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700">Edit</button>
                 </div>
-                <button onClick={() => alert('Opening Add Card modal...')} className="mt-4 text-sm font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-2">
+                <button onClick={() => setIsPaymentModalOpen(true)} className="mt-4 text-sm font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-2">
                   <Plus className="w-4 h-4" /> Add Payment Method
                 </button>
               </div>
@@ -314,6 +340,117 @@ export default function SettingsPage() {
 
         </motion.div>
       </div>
+
+      <AnimatePresence>
+        {isInviteModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+              onClick={() => setIsInviteModalOpen(false)}
+            />
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-[24px] shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800"
+            >
+              <div className="flex items-center justify-between p-6 border-b border-slate-100 dark:border-slate-800">
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white">Invite Team Member</h3>
+                <button onClick={() => setIsInviteModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              
+              <form onSubmit={handleInvite} className="p-6 space-y-5">
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Email Address</label>
+                  <input required type="email" placeholder="colleague@solar-ai.com" className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all dark:text-white" />
+                </div>
+                
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Assign Role</label>
+                  <select required className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all dark:text-white appearance-none cursor-pointer">
+                    <option value="admin">Administrator (Full Access)</option>
+                    <option value="sales">Sales Rep (Leads & Quotes)</option>
+                    <option value="installer">Installer (Field Tasks Only)</option>
+                  </select>
+                </div>
+                
+                <div className="pt-4 flex items-center justify-end gap-3">
+                  <button type="button" onClick={() => setIsInviteModalOpen(false)} className="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    Cancel
+                  </button>
+                  <button disabled={isSubmitting} type="submit" className="flex items-center justify-center min-w-[120px] gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 disabled:cursor-not-allowed text-white text-sm font-medium shadow-lg shadow-blue-500/25 transition-all">
+                    {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Send Invite'}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+
+        {isPaymentModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+              onClick={() => setIsPaymentModalOpen(false)}
+            />
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-[24px] shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800"
+            >
+              <div className="flex items-center justify-between p-6 border-b border-slate-100 dark:border-slate-800">
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <CreditCard className="w-5 h-5 text-blue-600" /> Payment Method
+                </h3>
+                <button onClick={() => setIsPaymentModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              
+              <form onSubmit={handlePaymentSubmit} className="p-6 space-y-5">
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Cardholder Name</label>
+                  <input required type="text" placeholder="John Doe" className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all dark:text-white" />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Card Number</label>
+                  <input required type="text" placeholder="0000 0000 0000 0000" maxLength={19} className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all dark:text-white font-mono" />
+                </div>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Expiry (MM/YY)</label>
+                    <input required type="text" placeholder="MM/YY" maxLength={5} className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all dark:text-white" />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">CVC</label>
+                    <input required type="text" placeholder="123" maxLength={4} className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all dark:text-white" />
+                  </div>
+                </div>
+                
+                <div className="pt-4 flex items-center justify-end gap-3">
+                  <button type="button" onClick={() => setIsPaymentModalOpen(false)} className="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    Cancel
+                  </button>
+                  <button disabled={isSubmitting} type="submit" className="flex items-center justify-center min-w-[120px] gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 disabled:cursor-not-allowed text-white text-sm font-medium shadow-lg shadow-blue-500/25 transition-all">
+                    {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Card'}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
