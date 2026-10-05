@@ -34,6 +34,21 @@ export default function SettingsPage() {
     }, 1500);
   };
 
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+
+  const handlePasswordUpdate = (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsUpdatingPassword(true);
+    setTimeout(() => {
+      setIsUpdatingPassword(false);
+      setCurrentPassword("");
+      setNewPassword("");
+      alert("Password updated securely!");
+    }, 1500);
+  };
+
   const tabs = [
     { id: "company", label: "Company Profile", icon: Building2 },
     { id: "team", label: "Team & Roles", icon: Users },
@@ -286,13 +301,31 @@ export default function SettingsPage() {
                 
                 <div className="mb-8">
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-4">Change Password</h3>
-                  <div className="space-y-4 max-w-md">
-                    <input type="password" placeholder="Current Password" className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-sm" />
-                    <input type="password" placeholder="New Password" className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-sm" />
-                    <button onClick={() => alert('Password updated securely!')} className="px-6 py-2.5 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-bold hover:bg-slate-800 transition-all">
-                      Update Password
+                  <form onSubmit={handlePasswordUpdate} className="space-y-4 max-w-md">
+                    <input 
+                      required
+                      type="password" 
+                      placeholder="Current Password" 
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-sm" 
+                    />
+                    <input 
+                      required
+                      type="password" 
+                      placeholder="New Password" 
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-sm" 
+                    />
+                    <button 
+                      type="submit"
+                      disabled={isUpdatingPassword}
+                      className="flex items-center justify-center min-w-[160px] gap-2 px-6 py-2.5 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-bold hover:bg-slate-800 transition-all disabled:opacity-70 disabled:cursor-not-allowed"
+                    >
+                      {isUpdatingPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Update Password'}
                     </button>
-                  </div>
+                  </form>
                 </div>
 
                 <div className="pt-8 border-t border-slate-100 dark:border-slate-800">
