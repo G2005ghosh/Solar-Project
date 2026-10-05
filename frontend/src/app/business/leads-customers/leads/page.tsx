@@ -6,10 +6,13 @@ import {
   Search, Plus, Phone, Mail, MapPin, 
   Download, ChevronDown, UserPlus, Zap
 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 type LeadStatus = "New inquiry" | "Contacted" | "Qualified" | "On hold" | "Lost" | "Converted";
 
 export default function LeadsPage() {
+  const router = useRouter();
   const [viewMode, setViewMode] = useState<'pipeline' | 'list'>('pipeline');
   const [topTab, setTopTab] = useState<'Pipeline' | 'All customers'>('Pipeline');
   const [searchQuery, setSearchQuery] = useState("");
@@ -158,6 +161,12 @@ export default function LeadsPage() {
         >
           All customers
         </button>
+        <Link 
+          href="/business/leads-customers/sources"
+          className="px-4 py-1.5 rounded-full text-sm font-semibold transition-all shadow-sm text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-200/50"
+        >
+          Sources Analytics
+        </Link>
       </div>
 
       <div className="space-y-4">
@@ -173,9 +182,9 @@ export default function LeadsPage() {
               <button className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-blue-400 flex items-center justify-center hover:bg-blue-100 transition-colors">
                 <UserPlus className="w-5 h-5" />
               </button>
-              <button onClick={handleImport} disabled={isImporting} className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-all font-semibold text-sm border border-slate-200 dark:border-slate-700 disabled:opacity-50">
-                <Download className="w-4 h-4" /> {isImporting ? 'Importing...' : 'Import PM workbook'}
-              </button>
+              <Link href="/business/leads-customers/import" className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-all font-semibold text-sm border border-slate-200 dark:border-slate-700">
+                <Download className="w-4 h-4" /> Import PM workbook
+              </Link>
               <button onClick={() => setIsAddModalOpen(true)} className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg shadow-blue-500/25 transition-all font-semibold text-sm">
                 <Plus className="w-4 h-4" /> Add lead
               </button>
@@ -318,6 +327,7 @@ export default function LeadsPage() {
                           draggable
                           onDragStart={(e) => handleDragStart(e as unknown as React.DragEvent, lead.id)}
                           onDragEnd={(e) => handleDragEnd(e as unknown as React.DragEvent, lead.id)}
+                          onClick={() => router.push(lead.status === 'Converted' ? `/business/leads-customers/customers/${lead.id}` : `/business/leads-customers/leads/${lead.id}`)}
                           className="bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-700 cursor-grab active:cursor-grabbing hover:shadow-md transition-shadow group relative z-10"
                         >
                           <div className="flex justify-between items-start mb-2">
@@ -333,7 +343,13 @@ export default function LeadsPage() {
                             </div>
                           </div>
                           <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-700">
-                            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{lead.source}</span>
+                            <Link 
+                              href="/business/leads-customers/sources"
+                              onClick={(e) => e.stopPropagation()}
+                              className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 hover:text-blue-500 transition-colors"
+                            >
+                              {lead.source}
+                            </Link>
                             <span className="text-xs font-medium text-slate-500">{lead.date}</span>
                           </div>
                         </motion.div>
@@ -384,7 +400,9 @@ export default function LeadsPage() {
                       <td className="p-5 text-slate-600 dark:text-slate-300 font-medium text-xs">{lead.source}</td>
                       <td className="p-5 text-slate-500 text-xs">{lead.date}</td>
                       <td className="p-5 text-right">
-                        <button className="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline">View Profile</button>
+                        <Link href={lead.status === 'Converted' ? `/business/leads-customers/customers/${lead.id}` : `/business/leads-customers/leads/${lead.id}`} className="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                          View Profile
+                        </Link>
                       </td>
                     </tr>
                   ))}
