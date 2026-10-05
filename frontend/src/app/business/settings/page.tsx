@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { 
   Building2, Users, Bell, Shield, Wallet, Mail, 
-  Save, Plus, MoreVertical, CheckCircle2, AlertCircle, Settings
+  Save, Plus, MoreVertical, CheckCircle2, AlertCircle, Settings, Sparkles
 } from "lucide-react";
 
 export default function SettingsPage() {
@@ -80,7 +80,7 @@ export default function SettingsPage() {
                     SA
                   </div>
                   <div>
-                    <button className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-lg text-sm font-medium hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                    <button onClick={() => alert('Opening file picker to upload logo...')} className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-lg text-sm font-medium hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
                       Upload Logo
                     </button>
                     <p className="text-xs text-slate-400 mt-2">Recommended size: 256x256px (PNG or SVG)</p>
@@ -110,7 +110,7 @@ export default function SettingsPage() {
                 <button className="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors">
                   Cancel
                 </button>
-                <button className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium shadow-lg shadow-blue-500/25 transition-all">
+                <button onClick={() => alert('Company profile settings saved successfully!')} className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium shadow-lg shadow-blue-500/25 transition-all">
                   <Save className="w-4 h-4" /> Save Changes
                 </button>
               </div>
@@ -124,7 +124,7 @@ export default function SettingsPage() {
                   <h2 className="text-xl font-bold text-slate-800 dark:text-white">Team Members</h2>
                   <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Manage who has access to your portal.</p>
                 </div>
-                <button className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium shadow-lg shadow-blue-500/25 transition-all">
+                <button onClick={() => alert('Opening user invitation modal...')} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium shadow-lg shadow-blue-500/25 transition-all">
                   <Plus className="w-4 h-4" /> Invite User
                 </button>
               </div>
@@ -164,15 +164,152 @@ export default function SettingsPage() {
             </div>
           )}
 
-          {/* Dummy placeholders for other tabs to keep UI intact */}
-          {["billing", "notifications", "security"].includes(activeTab) && (
-            <div className="bg-white dark:bg-slate-900 p-12 rounded-[24px] border border-slate-200 dark:border-slate-800 shadow-sm text-center">
-              <div className="w-16 h-16 mx-auto mb-5 rounded-full bg-blue-50 dark:bg-blue-500/10 text-blue-600 flex items-center justify-center">
-                <Settings className="w-8 h-8" />
+          {/* Billing & Plans */}
+          {activeTab === "billing" && (
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
+              <div className="bg-white dark:bg-slate-900 p-8 rounded-[24px] border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-blue-500/10 to-purple-500/10 blur-3xl rounded-full" />
+                <div className="relative z-10 flex flex-col md:flex-row justify-between md:items-center gap-6">
+                  <div>
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-bold mb-3 border border-blue-100 dark:border-blue-800/50">
+                      <Sparkles className="w-3.5 h-3.5" /> Current Plan
+                    </div>
+                    <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white mb-1">Enterprise Operations</h2>
+                    <p className="text-slate-500 dark:text-slate-400 text-sm">Billed annually. Next cycle on Dec 1, 2026.</p>
+                  </div>
+                  <div className="flex flex-col md:items-end">
+                    <p className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">₹14,999<span className="text-base text-slate-500 font-medium">/mo</span></p>
+                    <button onClick={() => alert('Redirecting to Stripe billing portal...')} className="mt-3 px-6 py-2.5 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white text-sm font-bold shadow-lg shadow-blue-500/25 transition-all">
+                      Manage Subscription
+                    </button>
+                  </div>
+                </div>
               </div>
-              <h3 className="text-xl font-bold text-slate-800 dark:text-white mb-2">This module is under construction</h3>
-              <p className="text-slate-500 dark:text-slate-400 text-sm">We are rolling out advanced settings soon.</p>
-            </div>
+
+              <div className="bg-white dark:bg-slate-900 p-8 rounded-[24px] border border-slate-200 dark:border-slate-800 shadow-sm">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-2">
+                  <Wallet className="w-5 h-5 text-slate-400" /> Payment Methods
+                </h3>
+                <div className="flex items-center justify-between p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-8 bg-white dark:bg-slate-700 rounded shadow-sm border border-slate-200 dark:border-slate-600 flex items-center justify-center font-black italic text-blue-800 dark:text-blue-400 text-xs">
+                      VISA
+                    </div>
+                    <div>
+                      <p className="font-bold text-slate-900 dark:text-white text-sm">Visa ending in 4242</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">Expires 12/28</p>
+                    </div>
+                  </div>
+                  <button onClick={() => alert('Opening payment method editor...')} className="text-sm font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700">Edit</button>
+                </div>
+                <button onClick={() => alert('Opening Add Card modal...')} className="mt-4 text-sm font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-2">
+                  <Plus className="w-4 h-4" /> Add Payment Method
+                </button>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Notifications */}
+          {activeTab === "notifications" && (
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
+              <div className="bg-white dark:bg-slate-900 p-8 rounded-[24px] border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div className="mb-8">
+                  <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white mb-2">Notification Preferences</h2>
+                  <p className="text-slate-500 dark:text-slate-400 text-sm">Control how you and your team receive alerts.</p>
+                </div>
+
+                <div className="space-y-6">
+                  {[
+                    { title: "New Lead Alerts", desc: "Notify when a new customer submits a quote request.", email: true, push: true },
+                    { title: "Project Milestones", desc: "Alerts for when a project moves to a new stage (e.g. Design -> Installation).", email: true, push: false },
+                    { title: "Field Team Updates", desc: "Live location check-ins and job completion pings.", email: false, push: true },
+                    { title: "Billing & Invoices", desc: "Payment receipts and upcoming renewal reminders.", email: true, push: false },
+                  ].map((notif, i) => (
+                    <div key={i} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100 dark:border-slate-800 last:border-0 last:pb-0">
+                      <div className="flex-1">
+                        <h4 className="font-bold text-slate-900 dark:text-white text-sm">{notif.title}</h4>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{notif.desc}</p>
+                      </div>
+                      <div className="flex items-center gap-6">
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input type="checkbox" defaultChecked={notif.email} className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600" />
+                          <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">Email</span>
+                        </label>
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input type="checkbox" defaultChecked={notif.push} className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600" />
+                          <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">Push</span>
+                        </label>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+                  <button onClick={() => alert('Notification preferences saved successfully!')} className="px-6 py-2.5 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white text-sm font-bold shadow-lg shadow-blue-500/25 transition-all">
+                    Save Preferences
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Security */}
+          {activeTab === "security" && (
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
+              <div className="bg-white dark:bg-slate-900 p-8 rounded-[24px] border border-slate-200 dark:border-slate-800 shadow-sm">
+                <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white mb-6">Security Settings</h2>
+                
+                <div className="mb-8">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-4">Change Password</h3>
+                  <div className="space-y-4 max-w-md">
+                    <input type="password" placeholder="Current Password" className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-sm" />
+                    <input type="password" placeholder="New Password" className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-sm" />
+                    <button onClick={() => alert('Password updated securely!')} className="px-6 py-2.5 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-bold hover:bg-slate-800 transition-all">
+                      Update Password
+                    </button>
+                  </div>
+                </div>
+
+                <div className="pt-8 border-t border-slate-100 dark:border-slate-800">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        Two-Factor Authentication (2FA)
+                        <span className="bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400 text-[10px] uppercase tracking-wider font-black px-2 py-0.5 rounded-full">Recommended</span>
+                      </h3>
+                      <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 max-w-xl">
+                        Add an extra layer of security to your account. We will require an SMS code or authenticator app code when you sign in.
+                      </p>
+                    </div>
+                    <button onClick={() => alert('Starting 2FA setup process...')} className="px-5 py-2 rounded-full border-2 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-sm font-bold hover:border-[#1C64F2] hover:text-[#1C64F2] transition-colors">
+                      Enable 2FA
+                    </button>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="bg-white dark:bg-slate-900 p-8 rounded-[24px] border border-slate-200 dark:border-slate-800 shadow-sm">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-6">Active Sessions</h3>
+                <div className="space-y-4">
+                  {[
+                    { device: "MacBook Pro - Chrome", ip: "192.168.1.104", time: "Active now", current: true },
+                    { device: "iPhone 13 - Safari", ip: "10.0.0.45", time: "Last active 2 hours ago", current: false },
+                  ].map((session, i) => (
+                    <div key={i} className="flex items-center justify-between p-4 rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
+                      <div>
+                        <p className="font-bold text-slate-900 dark:text-white text-sm flex items-center gap-2">
+                          {session.device}
+                          {session.current && <span className="w-2 h-2 rounded-full bg-emerald-500"></span>}
+                        </p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{session.ip} • {session.time}</p>
+                      </div>
+                      {!session.current && (
+                        <button onClick={() => alert('Session revoked and logged out remotely.')} className="text-xs font-bold text-red-500 hover:text-red-600">Revoke</button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
           )}
 
         </motion.div>
