@@ -3,7 +3,6 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { 
-import { 
   TrendingUp, Users, Zap, IndianRupee, ArrowUpRight, Loader2
 } from "lucide-react";
 import { 
