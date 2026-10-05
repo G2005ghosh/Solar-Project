@@ -40,6 +40,17 @@ export default function SettingsPage() {
 
   const handlePasswordUpdate = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!currentPassword.trim() || !newPassword.trim()) {
+      alert("Please fill out both the current and new password fields.");
+      return;
+    }
+    
+    if (newPassword.length < 6) {
+      alert("New password must be at least 6 characters long.");
+      return;
+    }
+
     setIsUpdatingPassword(true);
     setTimeout(() => {
       setIsUpdatingPassword(false);
