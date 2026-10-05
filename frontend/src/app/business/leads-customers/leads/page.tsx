@@ -316,8 +316,8 @@ export default function LeadsPage() {
                           key={lead.id} 
                           id={lead.id}
                           draggable
-                          onDragStart={(e: any) => handleDragStart(e, lead.id)}
-                          onDragEnd={(e: any) => handleDragEnd(e, lead.id)}
+                          onDragStart={(e) => handleDragStart(e as unknown as React.DragEvent, lead.id)}
+                          onDragEnd={(e) => handleDragEnd(e as unknown as React.DragEvent, lead.id)}
                           className="bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-700 cursor-grab active:cursor-grabbing hover:shadow-md transition-shadow group relative z-10"
                         >
                           <div className="flex justify-between items-start mb-2">
