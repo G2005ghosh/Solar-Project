@@ -99,10 +99,39 @@ export default function InsightsPage() {
 
   const handleExport = () => {
     setIsExporting(true);
+    
+    // Simulate generation time
     setTimeout(() => {
       setIsExporting(false);
-      alert("Report successfully exported and downloaded as PDF!");
-    }, 2000);
+      
+      // Build a real CSV file from the currently viewed data
+      const csvRows = [
+        ["Period", "Current Revenue (INR)", "Previous Revenue (INR)", "Installations"]
+      ];
+      
+      currentData.revenue.forEach((rev, idx) => {
+        const inst = currentData.installations[idx];
+        csvRows.push([
+          rev.name, 
+          rev.current.toString(), 
+          rev.previous.toString(), 
+          inst ? inst.installs.toString() : "0"
+        ]);
+      });
+      
+      const csvString = csvRows.map(row => row.join(",")).join("\n");
+      const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      
+      // Trigger actual file download
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `SolarX_Insights_Report_${timeRange}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+    }, 1500);
   };
 
   const container = {
