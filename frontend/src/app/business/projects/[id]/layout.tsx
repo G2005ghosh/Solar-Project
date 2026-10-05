@@ -24,7 +24,7 @@ export default function ProjectLayout({
   };
 
   const tabs = [
-    { name: "Overview", path: `/business/projects/${projectId}` },
+    { name: "Overview", path: `/business/projects/${projectId}/overview` },
     { name: "Assign", path: `/business/projects/${projectId}/assign` },
     { name: "Survey", path: `/business/projects/${projectId}/survey` },
     { name: "Design", path: `/business/projects/${projectId}/design` },
