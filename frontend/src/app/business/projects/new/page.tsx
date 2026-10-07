@@ -77,11 +77,8 @@ export default function NewProjectPage() {
             {/* Step 1 */}
             <div className="flex flex-col items-center gap-3">
               <motion.div 
-                animate={{ 
-                  scale: step === 1 ? 1.1 : 1,
-                  backgroundColor: step >= 1 ? "#2563EB" : "#E2E8F0"
-                }}
-                className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold shadow-[0_0_20px_rgba(37,99,235,0.3)] ring-4 ring-white dark:ring-[#0B1120] transition-colors relative z-10"
+                animate={{ scale: step === 1 ? 1.1 : 1 }}
+                className={`w-12 h-12 rounded-full flex items-center justify-center font-bold shadow-[0_0_20px_rgba(37,99,235,0.3)] ring-4 ring-slate-50 dark:ring-[#0B1120] transition-colors duration-300 relative z-10 ${step >= 1 ? 'bg-blue-600 text-white border-transparent' : 'bg-slate-200 dark:bg-slate-800 text-slate-500 border-slate-200 dark:border-slate-700'}`}
               >
                 {step > 1 ? <CheckCircle2 className="w-6 h-6 text-white" /> : "1"}
               </motion.div>
@@ -91,12 +88,8 @@ export default function NewProjectPage() {
             {/* Step 2 */}
             <div className="flex flex-col items-center gap-3">
               <motion.div 
-                animate={{ 
-                  scale: step === 2 ? 1.1 : 1,
-                  backgroundColor: step === 2 ? "#2563EB" : (document.documentElement?.classList.contains("dark") ? "#1E293B" : "#FFFFFF"),
-                  borderColor: step === 2 ? "transparent" : (document.documentElement?.classList.contains("dark") ? "#334155" : "#E2E8F0")
-                }}
-                className={`w-12 h-12 rounded-full flex items-center justify-center font-bold border-2 ring-4 ring-slate-50 dark:ring-[#0B1120] transition-colors relative z-10 ${step === 2 ? "text-white shadow-[0_0_20px_rgba(37,99,235,0.3)] border-none" : "text-slate-400 bg-white"}`}
+                animate={{ scale: step === 2 ? 1.1 : 1 }}
+                className={`w-12 h-12 rounded-full flex items-center justify-center font-bold border-2 ring-4 ring-slate-50 dark:ring-[#0B1120] transition-colors duration-300 relative z-10 ${step >= 2 ? "text-white shadow-[0_0_20px_rgba(37,99,235,0.3)] border-transparent bg-blue-600" : "text-slate-400 bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700"}`}
               >
                 2
               </motion.div>
