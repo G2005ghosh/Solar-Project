@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { 
   ArrowUpRight, 
   Users, 
@@ -9,11 +9,8 @@ import {
   IndianRupee, 
   TrendingUp, 
   Clock, 
-  CheckCircle2, 
   Plus, 
   Download,
-  Calendar,
-  Layers,
   ArrowRight,
   HardHat,
   Sparkles
@@ -21,20 +18,31 @@ import {
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
+interface TeamMember {
+  name: string;
+  role: string;
+  location: string;
+  status: string;
+  color: string;
+}
+
 export default function BusinessDashboard() {
-  const [activeTeams, setActiveTeams] = useState<any[]>([]);
+  const [activeTeams, setActiveTeams] = useState<TeamMember[]>([]);
 
   useEffect(() => {
-    const saved = localStorage.getItem("solarx_field_team");
-    if (saved) {
-      setActiveTeams(JSON.parse(saved));
-    } else {
-      setActiveTeams([
-        { name: "Rajesh Kumar", role: "Certified Surveyor Lead", location: "Sector 8 (John Doe Site)", status: "On Site Survey", color: "text-blue-500 bg-blue-500/10 border-blue-500/20" },
-        { name: "Aakash Verma", role: "Master Solar Electrician", location: "Apex Agro Mill (Phase 2)", status: "In Transit", color: "text-amber-500 bg-amber-500/10 border-amber-500/20" },
-        { name: "Sunil Rawat", role: "Structure Specialist", location: "Central Warehouse (Noida)", status: "Available", color: "text-emerald-500 bg-emerald-500/10 border-emerald-500/20" },
-      ]);
-    }
+    // Execute asynchronously to prevent 'cascading render' synchronous setState warnings
+    Promise.resolve().then(() => {
+      const saved = localStorage.getItem("solarx_field_team");
+      if (saved) {
+        setActiveTeams(JSON.parse(saved));
+      } else {
+        setActiveTeams([
+          { name: "Rajesh Kumar", role: "Certified Surveyor Lead", location: "Sector 8 (John Doe Site)", status: "On Site Survey", color: "text-blue-500 bg-blue-500/10 border-blue-500/20" },
+          { name: "Aakash Verma", role: "Master Solar Electrician", location: "Apex Agro Mill (Phase 2)", status: "In Transit", color: "text-amber-500 bg-amber-500/10 border-amber-500/20" },
+          { name: "Sunil Rawat", role: "Structure Specialist", location: "Central Warehouse (Noida)", status: "Available", color: "text-emerald-500 bg-emerald-500/10 border-emerald-500/20" },
+        ]);
+      }
+    });
   }, []);
 
   return (
