@@ -174,7 +174,7 @@ export default function BusinessDashboard() {
                     </td>
                     <td className="px-4 py-3.5 font-bold text-slate-900">{row.val}</td>
                     <td className="px-4 py-3.5 text-right">
-                      <Link href="/business/projects">
+                      <Link href={`/business/projects/PRJ-00${i + 1}`}>
                         <Button variant="outline" size="sm" className="h-7 text-xs rounded-lg border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200">
                           Manage
                         </Button>
