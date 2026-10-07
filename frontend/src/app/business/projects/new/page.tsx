@@ -21,7 +21,32 @@ export default function NewProjectPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    // Simulate API call
+    
+    // Create new project object
+    const newProject = {
+      id: `PRJ-${Math.floor(Math.random() * 900) + 100}`,
+      name: formData.name,
+      size: `${formData.size} kW`,
+      type: formData.type,
+      address: formData.address,
+      status: "Site Survey",
+      progress: 0,
+      daysLeft: 30,
+      team: ["UN"]
+    };
+
+    // Save to localStorage so the Projects page can render it
+    const saved = localStorage.getItem("solarx_projects");
+    const existingProjects = saved ? JSON.parse(saved) : null;
+    
+    if (existingProjects) {
+      localStorage.setItem("solarx_projects", JSON.stringify([newProject, ...existingProjects]));
+    } else {
+      // We'll let the main page initialize the dummies if it's completely empty, but just in case:
+      localStorage.setItem("solarx_projects", JSON.stringify([newProject]));
+    }
+
+    // Simulate API call delay
     setTimeout(() => {
       router.push("/business/projects");
     }, 1500);

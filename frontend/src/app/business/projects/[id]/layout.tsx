@@ -31,12 +31,33 @@ export default function ProjectLayout({
   }, []);
 
   const [projectStatus, setProjectStatus] = useState("Installation");
-
-  const project = {
+  const [project, setProject] = useState({
     id: projectId,
-    name: "Smith Residence",
+    name: "Loading...",
     dueDate: "Oct 25, 2026"
-  };
+  });
+
+  useEffect(() => {
+    // Read projects from localStorage safely
+    Promise.resolve().then(() => {
+      const saved = localStorage.getItem("solarx_projects");
+      if (saved) {
+        const allProjects = JSON.parse(saved);
+        const found = allProjects.find((p: any) => p.id === projectId);
+        if (found) {
+          setProject({
+            id: found.id,
+            name: found.name,
+            dueDate: "Oct 25, 2026" // Keeping static for design purposes
+          });
+          setProjectStatus(found.status.toUpperCase());
+        } else {
+          // Fallback if not found
+          setProject({ id: projectId, name: "Smith Residence", dueDate: "Oct 25, 2026" });
+        }
+      }
+    });
+  }, [projectId]);
 
   const tabs = [
     { name: "Overview", path: `/business/projects/${projectId}/overview` },

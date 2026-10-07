@@ -8,16 +8,32 @@ export default function OverviewPage({ params }: { params: Promise<{ id: string 
   const resolvedParams = use(params);
   const projectId = resolvedParams.id;
 
-  const project = {
+  const [project, setProject] = useState({
     id: projectId,
-    name: "Smith Residence",
-    type: "Residential",
-    address: "123 Sunny Lane, Austin, TX",
-    size: "8.4 kW",
-    status: "Installation",
-    progress: 65,
+    name: "Loading...",
+    type: "...",
+    address: "...",
+    size: "...",
+    status: "...",
+    progress: 0,
     dueDate: "Oct 25, 2026"
-  };
+  });
+
+  React.useEffect(() => {
+    Promise.resolve().then(() => {
+      const saved = localStorage.getItem("solarx_projects");
+      if (saved) {
+        const allProjects = JSON.parse(saved);
+        const found = allProjects.find((p: any) => p.id === projectId);
+        if (found) {
+          setProject({
+            ...found,
+            dueDate: "Oct 25, 2026"
+          });
+        }
+      }
+    });
+  }, [projectId]);
 
   const tasks = [
     { id: 1, text: "Site Survey Completed", done: true },

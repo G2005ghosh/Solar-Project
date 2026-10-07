@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   MapPin, Clock, Battery, Calendar, CheckSquare, Plus, 
@@ -42,6 +42,19 @@ export default function ProjectsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [projects, setProjects] = useState<Project[]>(DUMMY_PROJECTS);
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  useEffect(() => {
+    // Execute asynchronously to prevent 'cascading render' synchronous setState warnings
+    Promise.resolve().then(() => {
+      const saved = localStorage.getItem("solarx_projects");
+      if (saved) {
+        setProjects(JSON.parse(saved));
+      } else {
+        // Initialize localStorage with our dummy data if empty
+        localStorage.setItem("solarx_projects", JSON.stringify(DUMMY_PROJECTS));
+      }
+    });
+  }, []);
 
   const filteredProjects = projects.filter(p => 
     p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -259,7 +272,7 @@ export default function ProjectsPage() {
               <form onSubmit={(e) => {
                 e.preventDefault();
                 const newProject: Project = {
-                  id: `PRJ-00${projects.length + 1}`,
+                  id: `PRJ-${Math.floor(Math.random() * 900) + 100}`,
                   name: "New Client Site",
                   size: "10 kW",
                   type: "Residential",
@@ -269,7 +282,9 @@ export default function ProjectsPage() {
                   daysLeft: 30,
                   team: ["UN"]
                 };
-                setProjects([newProject, ...projects]);
+                const updatedProjects = [newProject, ...projects];
+                setProjects(updatedProjects);
+                localStorage.setItem("solarx_projects", JSON.stringify(updatedProjects));
                 setIsModalOpen(false);
               }} className="p-6 space-y-4">
                 <div className="space-y-2">
