@@ -5,9 +5,36 @@ import { usePathname } from "next/navigation";
 import { Sun, Calendar, LayoutDashboard, ClipboardList, LogOut, Wrench, Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
+function getUnreadCount(): number {
+  const savedState: Record<string, { read: boolean; deleted: boolean }> = JSON.parse(
+    localStorage.getItem("solarx_notif_state") || "{}"
+  );
+  const savedTeam = localStorage.getItem("solarx_field_team");
+  const savedProjects = localStorage.getItem("solarx_projects");
+
+  let total = 0;
+
+  // Count dynamic notifications that aren't read/deleted
+  if (savedTeam) {
+    const team = JSON.parse(savedTeam);
+    const me = team[0];
+    if (me?.assignedProjectId) {
+      const id = `assign-${me.assignedProjectId}`;
+      if (!savedState[id]?.read && !savedState[id]?.deleted) total++;
+    }
+    if (me?.task) {
+      const id = `task-${me.id}`;
+      if (!savedState[id]?.read && !savedState[id]?.deleted) total++;
+    }
+  }
+
+  return total;
+}
+
 export default function InstallerLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
     const savedTeam = localStorage.getItem("solarx_field_team");
@@ -15,6 +42,20 @@ export default function InstallerLayout({ children }: { children: React.ReactNod
       const team = JSON.parse(savedTeam);
       if (team.length > 0) setCurrentUser(team[0]);
     }
+    // Initial unread count
+    setUnreadCount(getUnreadCount());
+
+    // Re-compute whenever localStorage changes (e.g., after marking read on notifications page)
+    const handleStorage = () => setUnreadCount(getUnreadCount());
+    window.addEventListener("storage", handleStorage);
+
+    // Also poll every 2s to catch same-tab localStorage changes (storage event doesn't fire in same tab)
+    const interval = setInterval(() => setUnreadCount(getUnreadCount()), 2000);
+
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      clearInterval(interval);
+    };
   }, []);
 
   const navLinks = [
@@ -54,10 +95,10 @@ export default function InstallerLayout({ children }: { children: React.ReactNod
                   >
                     <Icon className={`w-5 h-5 ${isActive ? "text-white" : "text-slate-500"}`} />
                     <span className="flex-1">{link.name}</span>
-                    {link.name === "Notifications" && (
-                       <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${isActive ? "bg-white text-blue-600" : "bg-blue-100 text-blue-600"}`}>
-                         1
-                       </span>
+                    {link.name === "Notifications" && unreadCount > 0 && (
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${isActive ? "bg-white text-blue-600" : "bg-blue-100 text-blue-600"}`}>
+                        {unreadCount}
+                      </span>
                     )}
                   </Link>
                 );
@@ -93,3 +134,4 @@ export default function InstallerLayout({ children }: { children: React.ReactNod
     </div>
   );
 }
+

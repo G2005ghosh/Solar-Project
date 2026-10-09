@@ -19,6 +19,11 @@ export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
 
   useEffect(() => {
+    // Load persisted read/deleted state from localStorage
+    const savedState: Record<string, { read: boolean; deleted: boolean }> = JSON.parse(
+      localStorage.getItem("solarx_notif_state") || "{}"
+    );
+
     // Build dynamic notifications from localStorage
     const built: Notification[] = [];
 
@@ -78,18 +83,47 @@ export default function NotificationsPage() {
       }
     );
 
-    setNotifications(built);
+    // Apply persisted read/deleted state — filter out deleted, apply read flag
+    const merged = built
+      .filter(n => !savedState[n.id]?.deleted)
+      .map(n => ({
+        ...n,
+        read: savedState[n.id]?.read ?? n.read,
+      }));
+
+    setNotifications(merged);
   }, []);
 
+  const saveState = (updated: Notification[]) => {
+    // Persist the current read/deleted state keyed by notification ID
+    const existing: Record<string, { read: boolean; deleted: boolean }> = JSON.parse(
+      localStorage.getItem("solarx_notif_state") || "{}"
+    );
+    updated.forEach(n => {
+      existing[n.id] = { read: n.read, deleted: false };
+    });
+    localStorage.setItem("solarx_notif_state", JSON.stringify(existing));
+  };
+
   const markAllRead = () => {
-    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    const updated = notifications.map(n => ({ ...n, read: true }));
+    setNotifications(updated);
+    saveState(updated);
   };
 
   const markRead = (id: string) => {
-    setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
+    const updated = notifications.map(n => n.id === id ? { ...n, read: true } : n);
+    setNotifications(updated);
+    saveState(updated);
   };
 
   const deleteNotif = (id: string) => {
+    // Mark as deleted in persisted state
+    const existing: Record<string, { read: boolean; deleted: boolean }> = JSON.parse(
+      localStorage.getItem("solarx_notif_state") || "{}"
+    );
+    existing[id] = { read: true, deleted: true };
+    localStorage.setItem("solarx_notif_state", JSON.stringify(existing));
     setNotifications(prev => prev.filter(n => n.id !== id));
   };
 
