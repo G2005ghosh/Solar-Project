@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   ChevronLeft, Plus, Receipt, Search, Clock, PieChart, 
-  IndianRupee, X, Calendar, Upload, CheckCircle2, Trash2, Filter
+  IndianRupee, X, Calendar, Upload, Trash2
 } from "lucide-react";
 import Link from "next/link";
 
