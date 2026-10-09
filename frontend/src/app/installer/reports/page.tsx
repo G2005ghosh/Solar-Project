@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { AlertCircle, Camera, UploadCloud, CheckCircle2, Loader2, Sparkles, XCircle } from "lucide-react";
+import { AlertCircle, Camera, UploadCloud, CheckCircle2, Loader2, Sparkles, XCircle, X } from "lucide-react";
 import Link from "next/link";
 
 interface StoredProject {
@@ -14,16 +14,20 @@ interface StoredProject {
 
 export default function ReportsPage() {
   const [project, setProject] = useState<StoredProject | null>(null);
-  // Store the actual image URL instead of a boolean
   const [uploads, setUploads] = useState<Record<number, string | null>>({ 1: null, 2: null, 3: null, 4: null });
-  const [uploading, setUploading] = useState<number | null>(null);
   const [notes, setNotes] = useState("");
   const [signed, setSigned] = useState(false);
   const [saving, setSaving] = useState(false);
   const [pushed, setPushed] = useState(false);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  // Camera State
   const [activeUploadId, setActiveUploadId] = useState<number | null>(null);
+  const [showCamera, setShowCamera] = useState(false);
+  const [cameraError, setCameraError] = useState("");
+  
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
 
   useEffect(() => {
     Promise.resolve().then(() => {
@@ -46,29 +50,58 @@ export default function ReportsPage() {
     });
   }, []);
 
-  const triggerCamera = (id: number) => {
-    if (uploads[id]) return; // Already uploaded
+  // Stop camera when unmounting or closing
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+    }
+    setShowCamera(false);
+    setActiveUploadId(null);
+  };
+
+  useEffect(() => {
+    return () => stopCamera();
+  }, []);
+
+  const openCamera = async (id: number) => {
+    if (uploads[id]) return;
     setActiveUploadId(id);
-    if (fileInputRef.current) {
-      fileInputRef.current.click();
+    setShowCamera(true);
+    setCameraError("");
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        video: { facingMode: 'environment' } 
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+    } catch (err) {
+      console.error("Camera access denied or unavailable", err);
+      setCameraError("Camera access denied or unavailable.");
     }
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file && activeUploadId !== null) {
-      const targetId = activeUploadId;
-      setUploading(targetId);
+  const capturePhoto = () => {
+    if (videoRef.current && canvasRef.current && activeUploadId !== null) {
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+      const context = canvas.getContext('2d');
       
-      // Simulate slight processing delay for realism
-      setTimeout(() => {
-        const imageUrl = URL.createObjectURL(file);
-        setUploads(prev => ({ ...prev, [targetId]: imageUrl }));
-        setUploading(null);
-        setActiveUploadId(null);
-      }, 1200);
-    } else {
-      setActiveUploadId(null);
+      if (context) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        // Get base64 image data
+        const imageDataUrl = canvas.toDataURL('image/jpeg');
+        
+        // Save to state
+        setUploads(prev => ({ ...prev, [activeUploadId]: imageDataUrl }));
+        stopCamera();
+      }
     }
   };
 
@@ -80,7 +113,6 @@ export default function ReportsPage() {
     setSaving(true);
     setTimeout(() => {
       if (project) {
-        // Save notes back to project
         const savedProjects = localStorage.getItem("solarx_projects");
         if (savedProjects) {
           const projects = JSON.parse(savedProjects);
@@ -120,16 +152,53 @@ export default function ReportsPage() {
   }
 
   return (
-    <div className="space-y-8 max-w-6xl mx-auto pb-24">
-      {/* Hidden file input for capturing images */}
-      <input 
-        type="file" 
-        accept="image/*" 
-        capture="environment" 
-        ref={fileInputRef} 
-        onChange={handleFileChange} 
-        className="hidden" 
-      />
+    <div className="space-y-8 max-w-6xl mx-auto pb-24 relative">
+      
+      {/* Live Camera Modal Overlay */}
+      {showCamera && (
+        <div className="fixed inset-0 z-[100] bg-black/95 flex flex-col items-center justify-center p-4 backdrop-blur-md">
+          <div className="relative w-full max-w-2xl bg-black rounded-3xl overflow-hidden shadow-2xl border border-slate-800 flex flex-col items-center justify-center min-h-[50vh]">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="absolute top-4 right-4 z-10 text-white bg-black/50 hover:bg-black/70 rounded-full"
+              onClick={stopCamera}
+            >
+              <X className="w-6 h-6" />
+            </Button>
+            
+            {cameraError ? (
+              <div className="text-white text-center p-8">
+                <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
+                <p className="font-bold text-lg">{cameraError}</p>
+                <p className="text-slate-400 mt-2 text-sm">Please ensure camera permissions are granted.</p>
+              </div>
+            ) : (
+              <video 
+                ref={videoRef} 
+                autoPlay 
+                playsInline 
+                muted
+                className="w-full h-auto object-cover max-h-[70vh] rounded-3xl"
+              />
+            )}
+            
+            {/* Hidden canvas for capturing the frame */}
+            <canvas ref={canvasRef} className="hidden" />
+
+            {!cameraError && (
+              <div className="absolute bottom-6 inset-x-0 flex justify-center">
+                <button 
+                  onClick={capturePhoto}
+                  className="w-20 h-20 bg-white/20 rounded-full p-2 flex items-center justify-center hover:bg-white/30 transition-colors backdrop-blur-sm"
+                >
+                  <div className="w-full h-full bg-white rounded-full shadow-lg" />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
@@ -174,7 +243,7 @@ export default function ReportsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               
               {/* Asset 1 */}
-              <motion.div variants={item} onClick={() => triggerCamera(1)} className={`group relative aspect-[4/3] rounded-[24px] overflow-hidden shadow-sm transition-all cursor-pointer ${uploads[1] ? 'border border-emerald-200 bg-emerald-50' : 'border-2 border-dashed border-blue-300 bg-blue-50/30 hover:bg-blue-50 flex flex-col items-center justify-center'}`}>
+              <motion.div variants={item} onClick={() => openCamera(1)} className={`group relative aspect-[4/3] rounded-[24px] overflow-hidden shadow-sm transition-all cursor-pointer ${uploads[1] ? 'border border-emerald-200 bg-emerald-50' : 'border-2 border-dashed border-blue-300 bg-blue-50/30 hover:bg-blue-50 flex flex-col items-center justify-center'}`}>
                 {uploads[1] ? (
                   <>
                     <img src={uploads[1]!} alt="Racking" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
@@ -188,17 +257,17 @@ export default function ReportsPage() {
                   </>
                 ) : (
                   <>
-                    <div className="p-4 bg-white rounded-full shadow-md mb-4 group-hover:scale-110 transition-all duration-300 text-blue-600">
-                      {uploading === 1 ? <Loader2 className="w-8 h-8 animate-spin" /> : <Camera className="w-8 h-8" />}
+                    <div className="p-4 bg-white rounded-full shadow-md mb-4 group-hover:scale-110 transition-all duration-300 text-blue-600 flex items-center justify-center">
+                      <Camera className="w-8 h-8" />
                     </div>
                     <span className="font-extrabold text-blue-900 text-lg">1. Racking Torques</span>
-                    <span className="text-sm font-semibold bg-blue-100 text-blue-700 px-3 py-1 rounded-full mt-3">Tap to Camera</span>
+                    <span className="text-sm font-semibold bg-blue-100 text-blue-700 px-3 py-1 rounded-full mt-3">Open Camera</span>
                   </>
                 )}
               </motion.div>
 
               {/* Asset 2 */}
-              <motion.div variants={item} onClick={() => triggerCamera(2)} className={`group relative aspect-[4/3] rounded-[24px] overflow-hidden shadow-sm transition-all cursor-pointer ${uploads[2] ? 'border border-emerald-200 bg-emerald-50' : 'border-2 border-dashed border-slate-300 bg-slate-50/50 hover:bg-slate-100 flex flex-col items-center justify-center'}`}>
+              <motion.div variants={item} onClick={() => openCamera(2)} className={`group relative aspect-[4/3] rounded-[24px] overflow-hidden shadow-sm transition-all cursor-pointer ${uploads[2] ? 'border border-emerald-200 bg-emerald-50' : 'border-2 border-dashed border-slate-300 bg-slate-50/50 hover:bg-slate-100 flex flex-col items-center justify-center'}`}>
                 {uploads[2] ? (
                   <>
                     <img src={uploads[2]!} alt="Inverter" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
@@ -212,17 +281,17 @@ export default function ReportsPage() {
                   </>
                 ) : (
                   <>
-                    <div className="p-4 bg-white rounded-full shadow-sm mb-4 group-hover:scale-110 transition-all duration-300 border border-slate-100 text-slate-400 group-hover:text-slate-600">
-                      {uploading === 2 ? <Loader2 className="w-8 h-8 animate-spin" /> : <Camera className="w-8 h-8" />}
+                    <div className="p-4 bg-white rounded-full shadow-sm mb-4 group-hover:scale-110 transition-all duration-300 border border-slate-100 text-slate-400 group-hover:text-slate-600 flex items-center justify-center">
+                      <Camera className="w-8 h-8" />
                     </div>
                     <span className="font-extrabold text-slate-700 text-lg">2. Inverter Plumb</span>
-                    <span className="text-sm font-medium text-slate-400 mt-2">Tap to Camera</span>
+                    <span className="text-sm font-medium text-slate-400 mt-2">Open Camera</span>
                   </>
                 )}
               </motion.div>
               
               {/* Asset 3 */}
-              <motion.div variants={item} onClick={() => triggerCamera(3)} className={`group relative aspect-[4/3] rounded-[24px] overflow-hidden shadow-sm transition-all cursor-pointer ${uploads[3] ? 'border border-emerald-200 bg-emerald-50' : 'border-2 border-dashed border-slate-300 bg-slate-50/50 hover:bg-slate-100 flex flex-col items-center justify-center'}`}>
+              <motion.div variants={item} onClick={() => openCamera(3)} className={`group relative aspect-[4/3] rounded-[24px] overflow-hidden shadow-sm transition-all cursor-pointer ${uploads[3] ? 'border border-emerald-200 bg-emerald-50' : 'border-2 border-dashed border-slate-300 bg-slate-50/50 hover:bg-slate-100 flex flex-col items-center justify-center'}`}>
                 {uploads[3] ? (
                   <>
                     <img src={uploads[3]!} alt="Disconnect" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
@@ -236,17 +305,17 @@ export default function ReportsPage() {
                   </>
                 ) : (
                   <>
-                    <div className="p-4 bg-white rounded-full shadow-sm mb-4 group-hover:scale-110 transition-all duration-300 border border-slate-100 text-slate-400 group-hover:text-slate-600">
-                      {uploading === 3 ? <Loader2 className="w-8 h-8 animate-spin" /> : <Camera className="w-8 h-8" />}
+                    <div className="p-4 bg-white rounded-full shadow-sm mb-4 group-hover:scale-110 transition-all duration-300 border border-slate-100 text-slate-400 group-hover:text-slate-600 flex items-center justify-center">
+                      <Camera className="w-8 h-8" />
                     </div>
                     <span className="font-extrabold text-slate-700 text-lg">3. AC Disconnect</span>
-                    <span className="text-sm font-medium text-slate-400 mt-2">Tap to Camera</span>
+                    <span className="text-sm font-medium text-slate-400 mt-2">Open Camera</span>
                   </>
                 )}
               </motion.div>
 
               {/* Asset 4 */}
-              <motion.div variants={item} onClick={() => triggerCamera(4)} className={`group relative aspect-[4/3] rounded-[24px] overflow-hidden shadow-sm transition-all cursor-pointer ${uploads[4] ? 'border border-emerald-200 bg-emerald-50' : 'border-2 border-dashed border-slate-300 bg-slate-50/50 hover:bg-slate-100 flex flex-col items-center justify-center'}`}>
+              <motion.div variants={item} onClick={() => openCamera(4)} className={`group relative aspect-[4/3] rounded-[24px] overflow-hidden shadow-sm transition-all cursor-pointer ${uploads[4] ? 'border border-emerald-200 bg-emerald-50' : 'border-2 border-dashed border-slate-300 bg-slate-50/50 hover:bg-slate-100 flex flex-col items-center justify-center'}`}>
                 {uploads[4] ? (
                   <>
                     <img src={uploads[4]!} alt="Array" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
@@ -260,11 +329,11 @@ export default function ReportsPage() {
                   </>
                 ) : (
                   <>
-                    <div className="p-4 bg-white rounded-full shadow-sm mb-4 group-hover:scale-110 transition-all duration-300 border border-slate-100 text-slate-400 group-hover:text-slate-600">
-                      {uploading === 4 ? <Loader2 className="w-8 h-8 animate-spin" /> : <Camera className="w-8 h-8" />}
+                    <div className="p-4 bg-white rounded-full shadow-sm mb-4 group-hover:scale-110 transition-all duration-300 border border-slate-100 text-slate-400 group-hover:text-slate-600 flex items-center justify-center">
+                      <Camera className="w-8 h-8" />
                     </div>
                     <span className="font-extrabold text-slate-700 text-lg">4. Array Wide Angle</span>
-                    <span className="text-sm font-medium text-slate-400 mt-2">Tap to Camera</span>
+                    <span className="text-sm font-medium text-slate-400 mt-2">Open Camera</span>
                   </>
                 )}
               </motion.div>
