@@ -10,13 +10,11 @@ function getUnreadCount(): number {
     localStorage.getItem("solarx_notif_state") || "{}"
   );
   const savedTeam = localStorage.getItem("solarx_field_team");
-  const savedProjects = localStorage.getItem("solarx_projects");
 
   let total = 0;
 
-  // Count dynamic notifications that aren't read/deleted
   if (savedTeam) {
-    const team = JSON.parse(savedTeam);
+    const team: { id: string; assignedProjectId?: string; task?: string }[] = JSON.parse(savedTeam);
     const me = team[0];
     if (me?.assignedProjectId) {
       const id = `assign-${me.assignedProjectId}`;
@@ -33,23 +31,21 @@ function getUnreadCount(): number {
 
 export default function InstallerLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<{ name: string; role: string } | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
-    const savedTeam = localStorage.getItem("solarx_field_team");
-    if (savedTeam) {
-      const team = JSON.parse(savedTeam);
-      if (team.length > 0) setCurrentUser(team[0]);
-    }
-    // Initial unread count
-    setUnreadCount(getUnreadCount());
+    Promise.resolve().then(() => {
+      const savedTeam = localStorage.getItem("solarx_field_team");
+      if (savedTeam) {
+        const team: { name: string; role: string }[] = JSON.parse(savedTeam);
+        if (team.length > 0) setCurrentUser(team[0]);
+      }
+      setUnreadCount(getUnreadCount());
+    });
 
-    // Re-compute whenever localStorage changes (e.g., after marking read on notifications page)
     const handleStorage = () => setUnreadCount(getUnreadCount());
     window.addEventListener("storage", handleStorage);
-
-    // Also poll every 2s to catch same-tab localStorage changes (storage event doesn't fire in same tab)
     const interval = setInterval(() => setUnreadCount(getUnreadCount()), 2000);
 
     return () => {

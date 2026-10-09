@@ -53,8 +53,32 @@ const STATUS_TO_PHASE_INDEX: Record<string, number> = {
   "Completed": 4,
 };
 
+interface StoredProject {
+  id: string;
+  name: string;
+  size: string;
+  type: string;
+  address: string;
+  status: string;
+  progress: number;
+  daysLeft: number;
+  team: string[];
+  assignedTechIds?: string[];
+  notes?: string;
+}
+
+interface StoredTechMember {
+  id: string;
+  name: string;
+  role: string;
+  assignedProjectId?: string;
+  task?: string;
+  status?: string;
+  location?: string;
+}
+
 export default function JobsPage() {
-  const [assignedProject, setAssignedProject] = useState<any>(null);
+  const [assignedProject, setAssignedProject] = useState<StoredProject | null>(null);
   const [tasks, setTasks] = useState([false, false, false]);
   const [phaseMarked, setPhaseMarked] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
@@ -64,18 +88,20 @@ export default function JobsPage() {
   const [issueSent, setIssueSent] = useState(false);
 
   useEffect(() => {
-    const savedTeam = localStorage.getItem("solarx_field_team");
-    if (savedTeam) {
-      const team = JSON.parse(savedTeam);
-      if (team.length > 0 && team[0].assignedProjectId) {
-        const savedProjects = localStorage.getItem("solarx_projects");
-        if (savedProjects) {
-          const projects = JSON.parse(savedProjects);
-          const project = projects.find((p: any) => p.id === team[0].assignedProjectId);
-          if (project) setAssignedProject(project);
+    Promise.resolve().then(() => {
+      const savedTeam = localStorage.getItem("solarx_field_team");
+      if (savedTeam) {
+        const team: StoredTechMember[] = JSON.parse(savedTeam);
+        if (team.length > 0 && team[0].assignedProjectId) {
+          const savedProjects = localStorage.getItem("solarx_projects");
+          if (savedProjects) {
+            const projects: StoredProject[] = JSON.parse(savedProjects);
+            const project = projects.find(p => p.id === team[0].assignedProjectId);
+            if (project) setAssignedProject(project);
+          }
         }
       }
-    }
+    });
   }, []);
 
   const toggleTask = (index: number) => {
@@ -95,8 +121,8 @@ export default function JobsPage() {
     // Update project in localStorage
     const savedProjects = localStorage.getItem("solarx_projects");
     if (savedProjects) {
-      const projects = JSON.parse(savedProjects);
-      const updated = projects.map((p: any) => {
+      const projects: StoredProject[] = JSON.parse(savedProjects);
+      const updated = projects.map((p: StoredProject) => {
         if (p.id === assignedProject.id) {
           return { ...p, status: nextStatus, progress: Math.round(nextProgress) };
         }
