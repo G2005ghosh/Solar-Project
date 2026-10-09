@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Sun, Calendar, LayoutDashboard, ClipboardList, LogOut, Wrench, Bell } from "lucide-react";
+import { Sun, Calendar, LayoutDashboard, ClipboardList, LogOut, Wrench, Bell, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 function getUnreadCount(): number {
@@ -60,6 +60,7 @@ export default function InstallerLayout({ children }: { children: React.ReactNod
     { name: "Active Jobs", href: "/installer/jobs", icon: Wrench },
     { name: "Reports", href: "/installer/reports", icon: ClipboardList },
     { name: "Notifications", href: "/installer/notifications", icon: Bell },
+    { name: "Profile", href: "/installer/profile", icon: User },
   ];
 
   return (
@@ -104,15 +105,16 @@ export default function InstallerLayout({ children }: { children: React.ReactNod
         </div>
 
         <div className="p-4 border-t border-slate-100 mb-4">
-          <div className="flex items-center gap-3 px-4 py-3 mb-4 bg-slate-50 rounded-xl overflow-hidden">
-             <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold shrink-0">
+          <Link href="/installer/profile" className="flex items-center gap-3 px-4 py-3 mb-4 bg-slate-50 hover:bg-blue-50 rounded-xl overflow-hidden transition-colors group">
+             <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold shrink-0 group-hover:bg-blue-600 group-hover:text-white transition-colors">
                {currentUser ? currentUser.name.charAt(0) : "M"}
              </div>
-             <div className="min-w-0">
-               <div className="text-sm font-bold text-slate-900 truncate">{currentUser ? currentUser.name : "Mike Tech"}</div>
+             <div className="min-w-0 flex-1">
+               <div className="text-sm font-bold text-slate-900 truncate group-hover:text-blue-700 transition-colors">{currentUser ? currentUser.name : "Mike Tech"}</div>
                <div className="text-xs text-slate-500 truncate">{currentUser ? currentUser.role : "Lead Installer"}</div>
              </div>
-          </div>
+             <User className="w-4 h-4 text-slate-400 group-hover:text-blue-600 transition-colors shrink-0" />
+          </Link>
           <Link href="/login">
             <Button variant="ghost" className="w-full justify-start text-slate-600 hover:text-slate-900 hover:bg-black/5 rounded-xl h-12">
               <LogOut className="w-5 h-5 mr-2" /> Sign Out
