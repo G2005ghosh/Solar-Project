@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,7 +45,7 @@ interface RequestMessage {
   timestamp: string;
 }
 
-/* ─── Defaults ─── */
+/* ─── Constants ─── */
 const STORAGE_KEY = "solarx_support_requests";
 
 const CATEGORIES = [
@@ -66,18 +66,39 @@ const PRIORITY_STYLES: Record<string, string> = {
   Critical: "bg-red-50 text-red-700 border-red-200",
 };
 
-const STATUS_STYLES: Record<string, { color: string; icon: React.ReactNode }> = {
-  Open: { color: "bg-blue-50 text-blue-700 border-blue-200", icon: <AlertCircle className="w-3 h-3" /> },
-  "In Progress": { color: "bg-indigo-50 text-indigo-700 border-indigo-200", icon: <Loader2 className="w-3 h-3" /> },
-  "Awaiting Reply": { color: "bg-amber-50 text-amber-700 border-amber-200", icon: <Clock className="w-3 h-3" /> },
-  Resolved: { color: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: <CheckCircle2 className="w-3 h-3" /> },
-  Closed: { color: "bg-slate-100 text-slate-500 border-slate-200", icon: <CheckCircle2 className="w-3 h-3" /> },
+const STATUS_COLORS: Record<string, string> = {
+  Open: "bg-blue-50 text-blue-700 border-blue-200",
+  "In Progress": "bg-indigo-50 text-indigo-700 border-indigo-200",
+  "Awaiting Reply": "bg-amber-50 text-amber-700 border-amber-200",
+  Resolved: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  Closed: "bg-slate-100 text-slate-500 border-slate-200",
 };
 
 const STATUS_OPTIONS = ["All requests", "Open", "In Progress", "Awaiting Reply", "Resolved", "Closed"];
 
 function genId() {
   return `SR-${Date.now().toString(36).toUpperCase()}`;
+}
+
+function StatusIcon({ status }: { status: string }) {
+  switch (status) {
+    case "Open": return <AlertCircle className="w-3 h-3" />;
+    case "In Progress": return <Loader2 className="w-3 h-3" />;
+    case "Awaiting Reply": return <Clock className="w-3 h-3" />;
+    case "Resolved":
+    case "Closed": return <CheckCircle2 className="w-3 h-3" />;
+    default: return <Clock className="w-3 h-3" />;
+  }
+}
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 export default function HelpSupportPage() {
@@ -98,6 +119,10 @@ export default function HelpSupportPage() {
 
   // Conversation reply
   const [replyText, setReplyText] = useState("");
+
+  // Ref to always access latest requests
+  const requestsRef = useRef(requests);
+  requestsRef.current = requests;
 
   const persist = useCallback((updated: SupportRequest[]) => {
     setRequests(updated);
@@ -127,7 +152,7 @@ export default function HelpSupportPage() {
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
   const paginated = filtered.slice((page - 1) * perPage, page * perPage);
 
-  // Handlers
+  // Create new request
   const handleCreateRequest = () => {
     if (!newSubject.trim() || !newDescription.trim()) return;
     setIsSubmitting(true);
@@ -152,7 +177,7 @@ export default function HelpSupportPage() {
           },
         ],
       };
-      persist([newReq, ...requests]);
+      persist([newReq, ...requestsRef.current]);
       setNewSubject("");
       setNewCategory(CATEGORIES[0]);
       setNewPriority("Medium");
@@ -162,30 +187,37 @@ export default function HelpSupportPage() {
     }, 600);
   };
 
+  // Send reply in conversation
   const handleSendReply = () => {
     if (!replyText.trim() || !selectedRequest) return;
+    const reqId = selectedRequest.id;
+    const msgText = replyText.trim();
+    setReplyText("");
 
     const now = new Date().toISOString();
     const newMsg: RequestMessage = {
       id: `msg-${Date.now()}`,
       sender: "user",
-      text: replyText.trim(),
+      text: msgText,
       timestamp: now,
     };
-    const updated = requests.map((r) =>
-      r.id === selectedRequest.id
-        ? { ...r, messages: [...r.messages, newMsg], updatedAt: now, status: r.status === "Awaiting Reply" ? "Open" as const : r.status }
+
+    const updated = requestsRef.current.map((r) =>
+      r.id === reqId
+        ? {
+            ...r,
+            messages: [...r.messages, newMsg],
+            updatedAt: now,
+            status: (r.status === "Awaiting Reply" ? "Open" : r.status) as SupportRequest["status"],
+          }
         : r
     );
     persist(updated);
-    setSelectedRequest({
-      ...selectedRequest,
-      messages: [...selectedRequest.messages, newMsg],
-      updatedAt: now,
-    });
-    setReplyText("");
 
-    // Simulate support auto-reply after 2s
+    const updatedReq = updated.find((r) => r.id === reqId);
+    if (updatedReq) setSelectedRequest(updatedReq);
+
+    // Simulate auto-reply after 2s
     setTimeout(() => {
       const autoReply: RequestMessage = {
         id: `msg-${Date.now()}-auto`,
@@ -193,35 +225,43 @@ export default function HelpSupportPage() {
         text: "Thank you for your message. Our support team has been notified and will respond shortly. Typical response time is within 2 business hours.",
         timestamp: new Date().toISOString(),
       };
-      const autoUpdated = requests.map((r) =>
-        r.id === selectedRequest.id
-          ? { ...r, messages: [...r.messages, newMsg, autoReply], updatedAt: new Date().toISOString(), status: "In Progress" as const }
+
+      const latest = requestsRef.current.map((r) =>
+        r.id === reqId
+          ? {
+              ...r,
+              messages: [...r.messages, autoReply],
+              updatedAt: new Date().toISOString(),
+              status: "In Progress" as const,
+            }
           : r
       );
-      persist(autoUpdated);
+      persist(latest);
+
       setSelectedRequest((prev) =>
-        prev ? { ...prev, messages: [...prev.messages, autoReply], status: "In Progress" } : prev
+        prev && prev.id === reqId
+          ? { ...prev, messages: [...prev.messages, autoReply], status: "In Progress" }
+          : prev
       );
     }, 2000);
   };
 
+  // Close request
   const handleCloseRequest = (req: SupportRequest) => {
-    const updated = requests.map((r) =>
-      r.id === req.id ? { ...r, status: "Closed" as const, updatedAt: new Date().toISOString() } : r
+    const now = new Date().toISOString();
+    const updated = requestsRef.current.map((r) =>
+      r.id === req.id ? { ...r, status: "Closed" as const, updatedAt: now } : r
     );
     persist(updated);
     if (selectedRequest?.id === req.id) {
-      setSelectedRequest({ ...req, status: "Closed" });
+      setSelectedRequest({ ...req, status: "Closed", updatedAt: now });
     }
   };
 
+  // Refresh
   const handleRefresh = () => {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) setRequests(JSON.parse(saved));
-  };
-
-  const formatDate = (iso: string) => {
-    return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   };
 
   return (
@@ -243,6 +283,7 @@ export default function HelpSupportPage() {
             size="sm"
             onClick={handleRefresh}
             className="rounded-xl border-slate-200 text-slate-600 hover:bg-slate-50 h-9 w-9 p-0"
+            title="Refresh"
           >
             <RefreshCw className="w-4 h-4" />
           </Button>
@@ -312,7 +353,7 @@ export default function HelpSupportPage() {
       {/* ─── Request Count ─── */}
       <p className="text-sm text-slate-500 font-semibold">{filtered.length} request{filtered.length !== 1 ? "s" : ""}</p>
 
-      {/* ─── Requests Table ─── */}
+      {/* ─── Requests List ─── */}
       {filtered.length === 0 ? (
         <Card className="bg-slate-50/80 border-slate-200/80 rounded-2xl p-6 text-center">
           <div className="flex flex-col items-center gap-3 py-8">
@@ -339,12 +380,12 @@ export default function HelpSupportPage() {
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
+                  <div className="flex items-center gap-2 mb-1 flex-wrap">
                     <span className="text-[11px] font-mono font-bold text-slate-400">{req.id}</span>
-                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${STATUS_STYLES[req.status]?.color || ""}`}>
-                      {STATUS_STYLES[req.status]?.icon} {req.status}
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${STATUS_COLORS[req.status] || "bg-slate-100 text-slate-500 border-slate-200"}`}>
+                      <StatusIcon status={req.status} /> {req.status}
                     </span>
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border ${PRIORITY_STYLES[req.priority]}`}>
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border ${PRIORITY_STYLES[req.priority] || ""}`}>
                       {req.priority}
                     </span>
                   </div>
@@ -381,7 +422,9 @@ export default function HelpSupportPage() {
         >
           <ChevronLeft className="w-3.5 h-3.5" /> Previous
         </Button>
-        <span className="text-xs text-slate-500 font-semibold">{filtered.length > 0 ? `${(page - 1) * perPage + 1}–${Math.min(page * perPage, filtered.length)}` : "0"} of {filtered.length}</span>
+        <span className="text-xs text-slate-500 font-semibold">
+          {filtered.length > 0 ? `${(page - 1) * perPage + 1}–${Math.min(page * perPage, filtered.length)}` : "0"} of {filtered.length}
+        </span>
         <Button
           variant="outline"
           size="sm"
@@ -517,12 +560,12 @@ export default function HelpSupportPage() {
             {/* Detail Header */}
             <div className="flex items-center justify-between p-6 pb-4 border-b border-slate-100 shrink-0">
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
+                <div className="flex items-center gap-2 mb-1 flex-wrap">
                   <span className="text-[11px] font-mono font-bold text-slate-400">{selectedRequest.id}</span>
-                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${STATUS_STYLES[selectedRequest.status]?.color || ""}`}>
-                    {STATUS_STYLES[selectedRequest.status]?.icon} {selectedRequest.status}
+                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${STATUS_COLORS[selectedRequest.status] || ""}`}>
+                    <StatusIcon status={selectedRequest.status} /> {selectedRequest.status}
                   </span>
-                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border ${PRIORITY_STYLES[selectedRequest.priority]}`}>
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border ${PRIORITY_STYLES[selectedRequest.priority] || ""}`}>
                     {selectedRequest.priority}
                   </span>
                 </div>
@@ -556,7 +599,7 @@ export default function HelpSupportPage() {
             <div className="p-6 pt-4 border-t border-slate-100 shrink-0">
               {selectedRequest.status !== "Closed" ? (
                 <div className="flex items-end gap-3">
-                  <div className="flex-1 relative">
+                  <div className="flex-1">
                     <textarea
                       value={replyText}
                       onChange={(e) => setReplyText(e.target.value)}

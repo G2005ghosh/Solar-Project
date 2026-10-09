@@ -24,28 +24,28 @@ export const businessNavSections = [
   {
     title: null,
     items: [
-      { name: 'Dashboard', href: '/business/dashboard', icon: Home },
-      { name: 'Leads & customers', href: '/business/leads-customers', icon: Table },
-      { name: 'Projects', href: '/business/projects', icon: Folder },
-      { name: 'Field team', href: '/business/field-team', icon: HardHat },
-      { name: 'Service requests', href: '/business/service-requests', icon: Wrench },
+      { name: 'Dashboard', href: '/business/dashboard', icon: Home, tourId: 'tour-dashboard' },
+      { name: 'Leads & customers', href: '/business/leads-customers', icon: Table, tourId: 'tour-leads' },
+      { name: 'Projects', href: '/business/projects', icon: Folder, tourId: 'tour-projects' },
+      { name: 'Field team', href: '/business/field-team', icon: HardHat, tourId: 'tour-field' },
+      { name: 'Service requests', href: '/business/service-requests', icon: Wrench, tourId: 'tour-service' },
     ]
   },
   {
     title: 'COMMERCIAL & DESIGN',
     items: [
-      { name: 'Quotations', href: '/business/quotations', icon: Presentation },
-      { name: 'Finance & accounts', href: '/business/finance-accounts', icon: IndianRupee },
-      { name: 'Site Designer', href: '/business/site-designer', icon: Scan },
-      { name: 'All tools', href: '/business/all-tools', icon: Layers },
+      { name: 'Quotations', href: '/business/quotations', icon: Presentation, tourId: 'tour-quotes' },
+      { name: 'Finance & accounts', href: '/business/finance-accounts', icon: IndianRupee, tourId: 'tour-finance' },
+      { name: 'Site Designer', href: '/business/site-designer', icon: Scan, tourId: 'tour-design' },
+      { name: 'All tools', href: '/business/all-tools', icon: Layers, tourId: 'tour-tools' },
     ]
   },
   {
     title: 'WORKSPACE',
     items: [
-      { name: 'Solar AI', href: '/business/solar-ai', icon: Radio },
-      { name: 'Insights', href: '/business/insights', icon: TrendingUp },
-      { name: 'Team & settings', href: '/business/team-settings', icon: Layers },
+      { name: 'Solar AI', href: '/business/solar-ai', icon: Radio, tourId: 'tour-ai' },
+      { name: 'Insights', href: '/business/insights', icon: TrendingUp, tourId: 'tour-insights' },
+      { name: 'Team & settings', href: '/business/team-settings', icon: Layers, tourId: 'tour-settings' },
     ]
   }
 ];
@@ -86,6 +86,7 @@ export default function BusinessSidebar() {
                   <Link
                     key={item.name}
                     href={item.href}
+                    data-tour={item.tourId}
                     className={`flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-semibold transition-all duration-200 ${
                       isActive
                         ? 'bg-[#1864ff] text-white shadow-md shadow-blue-500/20 translate-x-0.5'

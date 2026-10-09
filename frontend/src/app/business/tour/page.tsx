@@ -1,10 +1,23 @@
-import React from 'react';
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
 
 export default function TourPage() {
+  const router = useRouter();
+
+  useEffect(() => {
+    // Set tour state and redirect to dashboard to start
+    localStorage.setItem("solarx_tour_active", "true");
+    localStorage.setItem("solarx_tour_step", "0");
+    router.replace("/business/dashboard");
+  }, [router]);
+
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold">Tour</h1>
-      <p>Auto-generated page route.</p>
+    <div className="flex flex-col items-center justify-center h-full min-h-[60vh] text-slate-500">
+      <Loader2 className="w-8 h-8 animate-spin mb-4 text-blue-600" />
+      <p className="font-semibold text-sm">Starting workspace tour...</p>
     </div>
   );
 }
