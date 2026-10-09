@@ -1,17 +1,28 @@
 "use client";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Sun, Calendar, LayoutDashboard, ClipboardList, LogOut, Wrench } from "lucide-react";
+import { Sun, Calendar, LayoutDashboard, ClipboardList, LogOut, Wrench, Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function InstallerLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const [currentUser, setCurrentUser] = useState<any>(null);
+
+  useEffect(() => {
+    const savedTeam = localStorage.getItem("solarx_field_team");
+    if (savedTeam) {
+      const team = JSON.parse(savedTeam);
+      if (team.length > 0) setCurrentUser(team[0]);
+    }
+  }, []);
 
   const navLinks = [
     { name: "Dashboard", href: "/installer", icon: LayoutDashboard },
     { name: "Schedule", href: "/installer/schedule", icon: Calendar },
     { name: "Active Jobs", href: "/installer/jobs", icon: Wrench },
     { name: "Reports", href: "/installer/reports", icon: ClipboardList },
+    { name: "Notifications", href: "/installer/notifications", icon: Bell },
   ];
 
   return (
@@ -42,7 +53,12 @@ export default function InstallerLayout({ children }: { children: React.ReactNod
                     }`}
                   >
                     <Icon className={`w-5 h-5 ${isActive ? "text-white" : "text-slate-500"}`} />
-                    {link.name}
+                    <span className="flex-1">{link.name}</span>
+                    {link.name === "Notifications" && (
+                       <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${isActive ? "bg-white text-blue-600" : "bg-blue-100 text-blue-600"}`}>
+                         1
+                       </span>
+                    )}
                   </Link>
                 );
               })}
@@ -51,11 +67,13 @@ export default function InstallerLayout({ children }: { children: React.ReactNod
         </div>
 
         <div className="p-4 border-t border-slate-100 mb-4">
-          <div className="flex items-center gap-3 px-4 py-3 mb-4 bg-slate-50 rounded-xl">
-             <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold">M</div>
-             <div>
-               <div className="text-sm font-bold text-slate-900">Mike Tech</div>
-               <div className="text-xs text-slate-500">Lead Installer</div>
+          <div className="flex items-center gap-3 px-4 py-3 mb-4 bg-slate-50 rounded-xl overflow-hidden">
+             <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold shrink-0">
+               {currentUser ? currentUser.name.charAt(0) : "M"}
+             </div>
+             <div className="min-w-0">
+               <div className="text-sm font-bold text-slate-900 truncate">{currentUser ? currentUser.name : "Mike Tech"}</div>
+               <div className="text-xs text-slate-500 truncate">{currentUser ? currentUser.role : "Lead Installer"}</div>
              </div>
           </div>
           <Link href="/login">
