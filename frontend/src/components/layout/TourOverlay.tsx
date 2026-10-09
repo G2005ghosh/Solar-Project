@@ -205,66 +205,65 @@ export default function TourOverlay() {
       {/* Tour Popover Modal */}
       {targetRect && (
         <div 
-          className="absolute bg-white rounded-3xl shadow-2xl p-6 w-80 pointer-events-auto transition-all duration-500 ease-in-out"
+          className="absolute bg-white rounded-[28px] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.15)] p-7 w-[340px] pointer-events-auto transition-all duration-500 ease-in-out border border-slate-100"
           style={{
             left: targetRect.right + 24, // Place to the right of the sidebar
             top: Math.max(20, targetRect.top - 40), // Align roughly with the item
           }}
         >
-          <div className="flex justify-between items-start mb-2">
-            <h3 className="text-lg font-bold text-slate-900 leading-tight pr-4">
+          <div className="flex justify-between items-start mb-4">
+            <h3 className="text-xl font-extrabold text-slate-900 tracking-tight">
               {currentStep.title}
             </h3>
             <button 
               onClick={handleEndTour}
-              className="text-slate-400 hover:text-slate-600 transition-colors p-1 -mr-2 -mt-2 rounded-full hover:bg-slate-100"
+              className="text-slate-400 hover:text-slate-700 transition-colors p-1.5 -mr-3 -mt-3 rounded-full hover:bg-slate-100"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
           
-          <p className="text-sm text-slate-600 mb-4 leading-relaxed">
+          <p className="text-[15px] text-slate-600 mb-5 leading-relaxed font-medium">
             {currentStep.desc}
           </p>
           
-          <div className="text-[11px] font-bold text-blue-600 mb-4">
+          <div className="text-sm font-bold text-[#1C64F2] mb-5 tracking-wide">
             Workspace tour · {stepIndex + 1} of {TOUR_STEPS.length}
           </div>
           
-          <div className="bg-slate-50 border border-slate-100 rounded-xl p-3 mb-6 text-xs text-slate-500">
+          <div className="bg-slate-50/80 border border-slate-100 rounded-2xl p-4 mb-8 text-[13.5px] text-slate-500 font-medium leading-relaxed">
             Use this view to decide what needs attention today.
           </div>
           
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between mb-2">
             <button 
               onClick={handleEndTour}
-              className="text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors"
+              className="text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors"
             >
               Skip tour
             </button>
             <div className="flex items-center gap-3">
-              <button 
-                onClick={() => {
-                  if (stepIndex > 0) {
+              {stepIndex > 0 && (
+                <button 
+                  onClick={() => {
                     localStorage.setItem("solarx_tour_step", (stepIndex - 1).toString());
                     setStepIndex(stepIndex - 1);
-                  }
-                }}
-                disabled={stepIndex === 0}
-                className="text-sm font-semibold text-slate-400 hover:text-slate-600 transition-colors disabled:opacity-0"
-              >
-                Back
-              </button>
+                  }}
+                  className="text-sm font-bold text-slate-400 hover:text-slate-600 transition-colors mr-1"
+                >
+                  Back
+                </button>
+              )}
               <Button 
                 onClick={handleNext}
-                className="bg-[#00514a] hover:bg-[#00403a] text-white rounded-full px-5 py-2 h-auto text-sm font-semibold"
+                className="bg-[#00514a] hover:bg-[#003a35] text-white rounded-full px-7 py-5 h-auto text-[15px] font-bold shadow-md shadow-[#00514a]/20 transition-all hover:-translate-y-0.5"
               >
                 {stepIndex === TOUR_STEPS.length - 1 ? "Finish" : "Next"}
               </Button>
             </div>
           </div>
           
-          <div className="mt-4 pt-4 border-t border-slate-100 text-[10px] text-slate-400 text-center">
+          <div className="mt-6 pt-5 border-t border-slate-100 text-[11px] font-medium text-slate-400 text-center">
             You can restart this tour from the navigation menu anytime.
           </div>
         </div>
