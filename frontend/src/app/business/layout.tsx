@@ -2,6 +2,7 @@
 
 import BusinessSidebar from '@/components/layout/BusinessSidebar';
 import TourOverlay from '@/components/layout/TourOverlay';
+import BusinessHeader from '@/components/layout/BusinessHeader';
 
 export default function BusinessLayout({
   children,
@@ -9,16 +10,16 @@ export default function BusinessLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-slate-50 flex font-sans">
-      {/* Exact Sidebar from Screenshot */}
+    <div className="min-h-screen bg-slate-50 flex font-sans overflow-hidden">
       <BusinessSidebar />
       
-      {/* Main Business / Admin Content */}
-      <main className="flex-1 overflow-y-auto bg-slate-50">
-        {children}
+      <main className="flex-1 flex flex-col h-screen min-w-0 bg-slate-50">
+        <BusinessHeader />
+        <div className="flex-1 overflow-y-auto relative">
+          {children}
+        </div>
       </main>
 
-      {/* Global Interactive Tour Overlay */}
       <TourOverlay />
     </div>
   );
