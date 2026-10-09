@@ -256,7 +256,7 @@ export default function TourOverlay() {
               )}
               <Button 
                 onClick={handleNext}
-                className="bg-[#00514a] hover:bg-[#003a35] text-white rounded-full px-7 py-5 h-auto text-[15px] font-bold shadow-md shadow-[#00514a]/20 transition-all hover:-translate-y-0.5"
+                className="bg-[#1C64F2] hover:bg-blue-700 text-white rounded-full px-7 py-5 h-auto text-[15px] font-bold shadow-md shadow-blue-500/20 transition-all hover:-translate-y-0.5"
               >
                 {stepIndex === TOUR_STEPS.length - 1 ? "Finish" : "Next"}
               </Button>

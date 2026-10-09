@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { ShieldAlert, FileText, CheckCircle2, Wrench, Lock } from "lucide-react";
 
 export default function JobsPage() {
-  const [activeStep, setActiveStep] = useState(3);
   const [tasks, setTasks] = useState([false, false, false]);
 
   const toggleTask = (index: number) => {
