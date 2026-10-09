@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { User, Phone, Mail, MapPin, Shield, Star, CheckCircle2, Wrench, Clock, TrendingUp, Edit3, Save, X, Activity, Zap } from "lucide-react";
+import { MapPin, Star, CheckCircle2, Clock, TrendingUp, Edit3, Save, Activity } from "lucide-react";
 
 interface TechMember {
   id: string;
@@ -14,6 +14,13 @@ interface TechMember {
   status?: string;
   task?: string;
   assignedProjectId?: string;
+}
+
+interface StoredProject {
+  id: string;
+  assignedTechIds?: string[];
+  status?: string;
+  [key: string]: unknown;
 }
 
 export default function ProfilePage() {
@@ -42,10 +49,10 @@ export default function ProfilePage() {
       // Calculate dynamic stats from real projects
       const savedProjects = localStorage.getItem("solarx_projects");
       if (savedProjects && currentUser) {
-        const projects = JSON.parse(savedProjects);
-        const myProjects = projects.filter((p: any) => p.assignedTechIds?.includes(currentUser?.id) || p.id === currentUser?.assignedProjectId);
+        const projects: StoredProject[] = JSON.parse(savedProjects);
+        const myProjects = projects.filter((p) => p.assignedTechIds?.includes(currentUser?.id) || p.id === currentUser?.assignedProjectId);
         
-        const completed = myProjects.filter((p: any) => p.status === "Completed").length;
+        const completed = myProjects.filter((p) => p.status === "Completed").length;
         // Pseudo-dynamic stats based on project count
         setStats({
           jobs: completed || 12,
