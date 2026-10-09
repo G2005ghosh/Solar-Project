@@ -26,11 +26,12 @@ const METRICS = [
 export default function FieldTeamPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [team, setTeam] = useState<any[]>(DUMMY_TEAM);
+  const [projects, setProjects] = useState<any[]>([]);
   
   // Modal State
   const [assigningTech, setAssigningTech] = useState<any | null>(null);
   const [dispatchForm, setDispatchForm] = useState({
-    location: "Sector 9 (Solar Array)",
+    projectId: "",
     task: "Complete Panel Installation",
     status: "In Transit"
   });
@@ -42,17 +43,26 @@ export default function FieldTeamPage() {
     } else {
       localStorage.setItem("solarx_field_team", JSON.stringify(DUMMY_TEAM));
     }
+
+    const savedProjects = localStorage.getItem("solarx_projects");
+    if (savedProjects) {
+      setProjects(JSON.parse(savedProjects));
+    }
   }, []);
 
   const handleDispatch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!assigningTech) return;
 
+    const project = projects.find(p => p.id === dispatchForm.projectId);
+    const locationName = project ? project.name : dispatchForm.projectId;
+
     const updatedTeam = team.map(t => {
       if (t.id === assigningTech.id) {
         return { 
           ...t, 
-          location: dispatchForm.location, 
+          location: locationName,
+          assignedProjectId: dispatchForm.projectId,
           task: dispatchForm.task, 
           status: dispatchForm.status 
         };
@@ -62,6 +72,26 @@ export default function FieldTeamPage() {
 
     setTeam(updatedTeam);
     localStorage.setItem("solarx_field_team", JSON.stringify(updatedTeam));
+
+    if (project) {
+      const initials = assigningTech.name.split(' ').map((n: string) => n[0]).join('').toUpperCase().substring(0, 2);
+      const updatedProjects = projects.map(p => {
+        if (p.id === dispatchForm.projectId) {
+          const currentTeam = p.team?.includes("UN") ? [] : (p.team || []);
+          if (!currentTeam.includes(initials)) {
+            return { 
+              ...p, 
+              team: [...currentTeam, initials], 
+              assignedTechIds: [...(p.assignedTechIds || []), assigningTech.id] 
+            };
+          }
+        }
+        return p;
+      });
+      localStorage.setItem("solarx_projects", JSON.stringify(updatedProjects));
+      setProjects(updatedProjects);
+    }
+
     setAssigningTech(null);
   };
 
@@ -225,15 +255,14 @@ export default function FieldTeamPage() {
                     <label className="text-sm font-bold text-slate-700 dark:text-slate-300">Project / Site Location</label>
                     <select 
                       required
-                      value={dispatchForm.location}
-                      onChange={(e) => setDispatchForm({...dispatchForm, location: e.target.value})}
+                      value={dispatchForm.projectId}
+                      onChange={(e) => setDispatchForm({...dispatchForm, projectId: e.target.value})}
                       className="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-medium appearance-none"
                     >
-                      <option>Sector 9 (Solar Array)</option>
-                      <option>Apex Agro Mill (Phase 3)</option>
-                      <option>TechCorp HQ (Austin)</option>
-                      <option>Residential Client (Doe)</option>
-                      <option>City Central Warehouse</option>
+                      <option value="" disabled>Select a Project</option>
+                      {projects.map((p: any) => (
+                        <option key={p.id} value={p.id}>{p.name} - {p.status}</option>
+                      ))}
                     </select>
                   </div>
 
@@ -267,7 +296,7 @@ export default function FieldTeamPage() {
                     <button type="button" onClick={() => setAssigningTech(null)} className="flex-1 px-6 py-3.5 rounded-full font-bold text-slate-600 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors">
                       Cancel
                     </button>
-                    <button type="submit" className="flex-1 px-6 py-3.5 rounded-full font-bold text-white bg-[#1C64F2] hover:bg-blue-700 shadow-lg shadow-blue-500/25 transition-all transform hover:scale-105">
+                    <button type="submit" disabled={!dispatchForm.projectId} className="flex-1 px-6 py-3.5 rounded-full font-bold text-white bg-[#1C64F2] hover:bg-blue-700 shadow-lg shadow-blue-500/25 transition-all transform hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 disabled:cursor-not-allowed">
                       Confirm Dispatch
                     </button>
                   </div>

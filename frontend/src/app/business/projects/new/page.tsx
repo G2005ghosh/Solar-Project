@@ -10,21 +10,56 @@ export default function NewProjectPage() {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [step, setStep] = useState(1);
+  const [fieldTeam, setFieldTeam] = useState<any[]>([]);
   const [formData, setFormData] = useState({
     name: "",
     type: "Residential",
     size: "",
     address: "",
-    notes: ""
+    notes: "",
+    assignedTechId: ""
   });
+
+  React.useEffect(() => {
+    const saved = localStorage.getItem("solarx_field_team");
+    if (saved) {
+      setFieldTeam(JSON.parse(saved));
+    }
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
     
+    const projectId = `PRJ-${Math.floor(Math.random() * 900) + 100}`;
+    let initialTeam = ["UN"];
+    let assignedTechIds: string[] = [];
+
+    if (formData.assignedTechId) {
+      const tech = fieldTeam.find(t => t.id === formData.assignedTechId);
+      if (tech) {
+        initialTeam = [tech.name.split(' ').map((n: string) => n[0]).join('').toUpperCase().substring(0, 2)];
+        assignedTechIds = [tech.id];
+
+        const updatedTeam = fieldTeam.map(t => {
+          if (t.id === tech.id) {
+            return {
+              ...t,
+              location: formData.name,
+              assignedProjectId: projectId,
+              task: `Initial assignment for ${formData.type} project`,
+              status: "In Transit"
+            };
+          }
+          return t;
+        });
+        localStorage.setItem("solarx_field_team", JSON.stringify(updatedTeam));
+      }
+    }
+
     // Create new project object
     const newProject = {
-      id: `PRJ-${Math.floor(Math.random() * 900) + 100}`,
+      id: projectId,
       name: formData.name,
       size: `${formData.size} kW`,
       type: formData.type,
@@ -32,7 +67,8 @@ export default function NewProjectPage() {
       status: "Site Survey",
       progress: 0,
       daysLeft: 30,
-      team: ["UN"]
+      team: initialTeam,
+      assignedTechIds: assignedTechIds
     };
 
     // Save to localStorage so the Projects page can render it
@@ -42,7 +78,6 @@ export default function NewProjectPage() {
     if (existingProjects) {
       localStorage.setItem("solarx_projects", JSON.stringify([newProject, ...existingProjects]));
     } else {
-      // We'll let the main page initialize the dummies if it's completely empty, but just in case:
       localStorage.setItem("solarx_projects", JSON.stringify([newProject]));
     }
 
@@ -223,6 +258,22 @@ export default function NewProjectPage() {
                           className="w-full pl-14 pr-6 py-4 rounded-2xl border-2 border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50 focus:border-blue-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-blue-500/10 outline-none text-slate-900 dark:text-white transition-all text-lg font-medium placeholder:text-slate-400 shadow-sm"
                         />
                       </div>
+                    </div>
+                    
+                    <div className="space-y-3">
+                      <label className="text-sm font-bold text-slate-700 dark:text-slate-300 ml-1">Assign Initial Technician (Optional)</label>
+                      <select 
+                        value={formData.assignedTechId}
+                        onChange={e => setFormData({...formData, assignedTechId: e.target.value})}
+                        className="w-full px-6 py-4 rounded-2xl border-2 border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50 focus:border-blue-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-blue-500/10 outline-none text-slate-900 dark:text-white transition-all text-lg font-medium shadow-sm appearance-none cursor-pointer"
+                      >
+                        <option value="">-- Leave Unassigned --</option>
+                        {fieldTeam.map(t => (
+                          <option key={t.id} value={t.id}>
+                            {t.name} ({t.role}) - {t.status}
+                          </option>
+                        ))}
+                      </select>
                     </div>
 
                     <div className="space-y-3">

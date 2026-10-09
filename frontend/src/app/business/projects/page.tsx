@@ -42,6 +42,11 @@ export default function ProjectsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [projects, setProjects] = useState<Project[]>(DUMMY_PROJECTS);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  
+  // Assign Tech Modal State
+  const [fieldTeam, setFieldTeam] = useState<any[]>([]);
+  const [assigningProject, setAssigningProject] = useState<Project | null>(null);
+  const [assignTechId, setAssignTechId] = useState<string>("");
 
   useEffect(() => {
     // Execute asynchronously to prevent 'cascading render' synchronous setState warnings
@@ -50,11 +55,63 @@ export default function ProjectsPage() {
       if (saved) {
         setProjects(JSON.parse(saved));
       } else {
-        // Initialize localStorage with our dummy data if empty
         localStorage.setItem("solarx_projects", JSON.stringify(DUMMY_PROJECTS));
+      }
+
+      const savedTeam = localStorage.getItem("solarx_field_team");
+      if (savedTeam) {
+        setFieldTeam(JSON.parse(savedTeam));
       }
     });
   }, []);
+
+  const handleAssignSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!assigningProject || !assignTechId) return;
+
+    const tech = fieldTeam.find(t => t.id === assignTechId);
+    if (!tech) return;
+
+    const initials = tech.name.split(' ').map((n: string) => n[0]).join('').toUpperCase().substring(0, 2);
+
+    // Update Projects
+    const updatedProjects = projects.map(p => {
+      if (p.id === assigningProject.id) {
+        // @ts-ignore - assignedTechIds might not be in type yet
+        const currentTeam = p.team?.includes("UN") ? [] : (p.team || []);
+        if (!currentTeam.includes(initials)) {
+          return {
+            ...p,
+            team: [...currentTeam, initials],
+            // @ts-ignore
+            assignedTechIds: [...(p.assignedTechIds || []), tech.id]
+          };
+        }
+      }
+      return p;
+    });
+
+    // Update Field Team
+    const updatedTeam = fieldTeam.map(t => {
+      if (t.id === tech.id) {
+        return {
+          ...t,
+          location: assigningProject.name,
+          assignedProjectId: assigningProject.id,
+          task: `Assigned to ${assigningProject.type} project`,
+          status: "In Transit"
+        };
+      }
+      return t;
+    });
+
+    setProjects(updatedProjects);
+    setFieldTeam(updatedTeam);
+    localStorage.setItem("solarx_projects", JSON.stringify(updatedProjects));
+    localStorage.setItem("solarx_field_team", JSON.stringify(updatedTeam));
+    setAssigningProject(null);
+    setAssignTechId("");
+  };
 
   const filteredProjects = projects.filter(p => 
     p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -229,7 +286,10 @@ export default function ProjectsPage() {
                       {initials}
                     </div>
                   ))}
-                  <div className="w-7 h-7 rounded-full bg-slate-50 dark:bg-slate-800 border-2 border-white dark:border-slate-900 flex items-center justify-center text-[10px] font-medium text-slate-500 cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700">
+                  <div 
+                    onClick={() => setAssigningProject(project)}
+                    className="w-7 h-7 rounded-full bg-slate-50 dark:bg-slate-800 border-2 border-white dark:border-slate-900 flex items-center justify-center text-[10px] font-medium text-slate-500 cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                  >
                     <Plus className="w-3 h-3" />
                   </div>
                 </div>
@@ -245,7 +305,66 @@ export default function ProjectsPage() {
         ))}
       </motion.div>
 
-      {/* New Project Modal */}
+      {/* Assign Technician Modal */}
+      <AnimatePresence>
+        {assigningProject && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+              onClick={() => setAssigningProject(null)}
+            />
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-[32px] shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800"
+            >
+              <div className="flex justify-between items-center p-6 border-b border-slate-100 dark:border-slate-800">
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white">Assign Technician</h3>
+                <button onClick={() => setAssigningProject(null)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 p-2 rounded-full">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleAssignSubmit} className="p-6 space-y-5">
+                <div>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
+                    Assign a field team member to <strong className="text-slate-900 dark:text-white">{assigningProject.name}</strong>.
+                  </p>
+                  <label className="text-sm font-bold text-slate-700 dark:text-slate-300">Select Available Technician</label>
+                  <select 
+                    required 
+                    value={assignTechId}
+                    onChange={(e) => setAssignTechId(e.target.value)}
+                    className="mt-2 w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:ring-2 focus:ring-blue-500/50 outline-none dark:text-white appearance-none cursor-pointer font-medium text-sm"
+                  >
+                    <option value="" disabled>-- Select a technician --</option>
+                    {fieldTeam.map(t => (
+                      <option key={t.id} value={t.id}>
+                        {t.name} ({t.role}) - {t.status}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                
+                <div className="pt-2 flex gap-3">
+                  <button type="button" onClick={() => setAssigningProject(null)} className="flex-1 px-4 py-3 rounded-xl font-bold text-slate-600 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors">
+                    Cancel
+                  </button>
+                  <button type="submit" disabled={!assignTechId} className="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                    Assign to Project
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* New Project Modal (Legacy) */}
       <AnimatePresence>
         {isModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">

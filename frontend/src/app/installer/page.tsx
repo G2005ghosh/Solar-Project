@@ -1,7 +1,36 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CheckCircle2, Clock, Wrench, MapPin, TrendingUp, Star, ArrowUpRight } from "lucide-react";
+import Link from "next/link";
 
 export default function InstallerDashboard() {
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [assignedProject, setAssignedProject] = useState<any>(null);
+
+  useEffect(() => {
+    // Simulate finding the logged-in tech (We'll just use the first technician in the list)
+    const savedTeam = localStorage.getItem("solarx_field_team");
+    if (savedTeam) {
+      const team = JSON.parse(savedTeam);
+      if (team.length > 0) {
+        setCurrentUser(team[0]); // Pretend Rajesh Kumar is logged in
+        
+        if (team[0].assignedProjectId) {
+          const savedProjects = localStorage.getItem("solarx_projects");
+          if (savedProjects) {
+            const projects = JSON.parse(savedProjects);
+            const project = projects.find((p: any) => p.id === team[0].assignedProjectId);
+            if (project) {
+              setAssignedProject(project);
+            }
+          }
+        }
+      }
+    }
+  }, []);
+
   // Mock data for the performance chart
   const weeklyData = [
     { day: "Mon", hours: 6, jobs: 1 },
@@ -17,7 +46,9 @@ export default function InstallerDashboard() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Good Morning, Mike!</h1>
+        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
+          Good Morning, {currentUser ? currentUser.name.split(' ')[0] : "Mike"}!
+        </h1>
         <p className="text-slate-500 mt-1">Here is your field performance and schedule overview.</p>
       </div>
 
@@ -102,27 +133,42 @@ export default function InstallerDashboard() {
 
         {/* Action / Next Assignment */}
         <div className="space-y-8">
-          <Card className="bg-[#2563eb] border-transparent shadow-md text-white overflow-hidden relative">
-            <div className="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-white/10 rounded-full blur-xl pointer-events-none" />
-            <CardHeader>
-              <CardTitle className="text-blue-50 text-sm uppercase tracking-wider font-semibold">Next Assignment</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <h3 className="font-bold text-2xl mb-2">Smith Residence</h3>
-              <p className="text-blue-100 font-medium">8.4 kW Installation</p>
-              <div className="space-y-3 mt-6">
-                <div className="flex items-center text-blue-100 text-sm">
-                  <Clock className="w-4 h-4 mr-3" /> 01:00 PM (In 2 hours)
+          {assignedProject ? (
+            <Card className="bg-[#2563eb] border-transparent shadow-md text-white overflow-hidden relative">
+              <div className="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-white/10 rounded-full blur-xl pointer-events-none" />
+              <CardHeader>
+                <CardTitle className="text-blue-50 text-sm uppercase tracking-wider font-semibold">Next Assignment</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <h3 className="font-bold text-2xl mb-2">{assignedProject.name}</h3>
+                <p className="text-blue-100 font-medium">{assignedProject.size} {assignedProject.type}</p>
+                <div className="space-y-3 mt-6">
+                  <div className="flex items-center text-blue-100 text-sm">
+                    <Clock className="w-4 h-4 mr-3" /> Due in {assignedProject.daysLeft} days
+                  </div>
+                  <div className="flex items-center text-blue-100 text-sm">
+                    <MapPin className="w-4 h-4 mr-3 flex-shrink-0" /> <span className="truncate">{assignedProject.address}</span>
+                  </div>
                 </div>
-                <div className="flex items-center text-blue-100 text-sm">
-                  <MapPin className="w-4 h-4 mr-3" /> 123 Sunny Lane, Austin, TX
-                </div>
-              </div>
-              <button className="mt-8 w-full bg-white text-[#2563eb] hover:bg-blue-50 py-3 rounded-xl font-bold transition-colors shadow-sm">
-                Start Navigation
-              </button>
-            </CardContent>
-          </Card>
+                <Link href="/installer/jobs">
+                  <button className="mt-8 w-full bg-white text-[#2563eb] hover:bg-blue-50 py-3 rounded-xl font-bold transition-colors shadow-sm">
+                    Start Navigation
+                  </button>
+                </Link>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card className="bg-slate-100 border-dashed border-2 border-slate-300 shadow-none relative">
+              <CardHeader>
+                <CardTitle className="text-slate-500 text-sm uppercase tracking-wider font-semibold">Next Assignment</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col items-center text-center py-6">
+                <CheckCircle2 className="w-12 h-12 text-slate-300 mb-4" />
+                <h3 className="font-bold text-lg text-slate-600 mb-1">No Active Jobs</h3>
+                <p className="text-slate-400 text-sm">You are currently unassigned. Waiting for dispatch...</p>
+              </CardContent>
+            </Card>
+          )}
 
           <Card className="bg-white border-slate-200 shadow-sm">
             <CardHeader className="pb-3">
