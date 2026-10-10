@@ -1,5 +1,5 @@
-import { useRouter } from "next/navigation";
 "use client";
+import { useRouter } from "next/navigation";
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -97,7 +97,7 @@ export function JobPhaseRenderer({ projectId, currentPath }: { projectId: string
           const savedProjects = localStorage.getItem("solarx_projects");
           if (savedProjects) {
             const projects: StoredProject[] = JSON.parse(savedProjects);
-            const project = projects.find(p => p.id === team[0].assignedProjectId);
+            const project = projects.find(p => p.id === projectId);
             
             // Migration for old buggy state
             if (project && project.status === "Completed" && project.progress < 100) {
@@ -122,7 +122,8 @@ export function JobPhaseRenderer({ projectId, currentPath }: { projectId: string
         }
       }
     });
-  }, []);
+  },
+   [projectId]);
 
   const toggleTask = (index: number) => {
     const newTasks = [...tasks];
@@ -178,7 +179,6 @@ export function JobPhaseRenderer({ projectId, currentPath }: { projectId: string
   const PATH_TO_INDEX: Record<string, number> = { survey: 0, permitting: 1, installation: 2, inspection: 3, commissioning: 4, completed: 5 };
   const currentPhaseIdx = PATH_TO_INDEX[currentPath] ?? 0;
   const progress = isFullyDone ? 100 : Math.round((currentPhaseIdx / PHASES.length) * 100);
-  const originalPhaseIdx = STATUS_TO_PHASE_INDEX[assignedProject.status] ?? 0;
   const activePhase = isFullyDone ? PHASES[4] : PHASES[currentPhaseIdx];
 
   return (
