@@ -37,7 +37,7 @@ const PHASES = [
     icon: Wrench,
   },
   {
-    key: "Completed",
+    key: "Commissioning",
     label: "Commissioning & Handover",
     desc: "Final inspection, monitoring setup, and customer walkthrough.",
     tasks: ["Pass AHJ final inspection", "Configure monitoring portal", "Customer walkthrough & sign-off"],
@@ -50,7 +50,7 @@ const STATUS_TO_PHASE_INDEX: Record<string, number> = {
   "Permitting": 1,
   "Installation": 2,
   "Inspection": 3,
-  "Completed": 4,
+  "Commissioning": 4,
 };
 
 interface StoredProject {
@@ -96,8 +96,27 @@ export default function JobsPage() {
           const savedProjects = localStorage.getItem("solarx_projects");
           if (savedProjects) {
             const projects: StoredProject[] = JSON.parse(savedProjects);
-            const project = projects.find(p => p.id === team[0].assignedProjectId);
-            if (project) setAssignedProject(project);
+            let project = projects.find(p => p.id === team[0].assignedProjectId);
+            
+            // Migration for old buggy state
+            if (project && project.status === "Completed" && project.progress < 100) {
+              project.status = "Commissioning";
+              project.progress = 80;
+              const updated = projects.map(p => p.id === project!.id ? project : p);
+              localStorage.setItem("solarx_projects", JSON.stringify(updated));
+            }
+
+            // Reset back to Phase 1 if they were forced into Phase 3 (Installation) earlier
+            if (project && project.status === "Installation" && project.progress === 40) {
+              project.status = "Site Survey";
+              project.progress = 0;
+              const updated = projects.map(p => p.id === project!.id ? project : p);
+              localStorage.setItem("solarx_projects", JSON.stringify(updated));
+            }
+            
+            if (project) {
+              setAssignedProject(project);
+            }
           }
         }
       }
@@ -113,10 +132,10 @@ export default function JobsPage() {
   const handleMarkComplete = () => {
     if (!assignedProject) return;
 
-    const statusKeys = Object.keys(STATUS_TO_PHASE_INDEX);
+    const phaseKeys = PHASES.map(p => p.key);
     const currentIdx = STATUS_TO_PHASE_INDEX[assignedProject.status] ?? 0;
-    const nextStatus = statusKeys[currentIdx + 1] ?? "Completed";
-    const nextProgress = Math.min(100, ((currentIdx + 2) / PHASES.length) * 100);
+    const nextStatus = phaseKeys[currentIdx + 1] ?? "Completed";
+    const nextProgress = nextStatus === "Completed" ? 100 : Math.round(((currentIdx + 1) / PHASES.length) * 100);
 
     // Update project in localStorage
     const savedProjects = localStorage.getItem("solarx_projects");
@@ -124,12 +143,14 @@ export default function JobsPage() {
       const projects: StoredProject[] = JSON.parse(savedProjects);
       const updated = projects.map((p: StoredProject) => {
         if (p.id === assignedProject.id) {
-          return { ...p, status: nextStatus, progress: Math.round(nextProgress) };
+          return { ...p, status: nextStatus, progress: nextProgress };
         }
         return p;
       });
       localStorage.setItem("solarx_projects", JSON.stringify(updated));
-      setAssignedProject({ ...assignedProject, status: nextStatus, progress: Math.round(nextProgress) });
+      setAssignedProject({ ...assignedProject, status: nextStatus, progress: nextProgress });
+      
+      // Clear tasks for the new phase
       setTasks([false, false, false]);
       setPhaseMarked(true);
       setTimeout(() => setPhaseMarked(false), 2000);
@@ -149,9 +170,10 @@ export default function JobsPage() {
     );
   }
 
-  const currentPhaseIdx = STATUS_TO_PHASE_INDEX[assignedProject.status] ?? 0;
-  const progress = assignedProject.progress ?? Math.round(((currentPhaseIdx) / PHASES.length) * 100);
-  const activePhase = PHASES[currentPhaseIdx];
+  const isFullyDone = assignedProject.status === "Completed";
+  const currentPhaseIdx = isFullyDone ? 5 : (STATUS_TO_PHASE_INDEX[assignedProject.status] ?? 0);
+  const progress = isFullyDone ? 100 : Math.round((currentPhaseIdx / PHASES.length) * 100);
+  const activePhase = isFullyDone ? PHASES[4] : PHASES[currentPhaseIdx];
 
   return (
     <div className="space-y-8 max-w-4xl mx-auto pb-24">
@@ -247,7 +269,7 @@ export default function JobsPage() {
                     <div className="space-y-3 bg-white p-2 rounded-xl shadow-sm border border-slate-100">
                       {phase.tasks.map((task, tIdx) => (
                         <label key={tIdx} className="flex items-center gap-4 p-3 hover:bg-slate-50 rounded-lg cursor-pointer transition-colors group">
-                          <div onClick={() => toggleTask(tIdx)} className={`w-6 h-6 rounded-md border-2 flex items-center justify-center transition-colors ${tasks[tIdx] ? "bg-blue-600 border-blue-600 text-white" : "border-slate-300 group-hover:border-blue-400"}`}>
+                          <div onClick={() => !isFullyDone && toggleTask(tIdx)} className={`w-6 h-6 rounded-md border-2 flex items-center justify-center transition-colors ${tasks[tIdx] ? "bg-blue-600 border-blue-600 text-white" : "border-slate-300 group-hover:border-blue-400"}`}>
                             {tasks[tIdx] && <CheckCircle2 className="w-4 h-4" />}
                           </div>
                           <span className={`text-sm font-semibold transition-colors ${tasks[tIdx] ? "text-slate-400 line-through" : "text-slate-700"}`}>{task}</span>
@@ -255,8 +277,8 @@ export default function JobsPage() {
                       ))}
                     </div>
                     <div className="mt-8 flex justify-end">
-                      <Button onClick={handleMarkComplete} disabled={!tasks.every(t => t) || assignedProject.status === "Completed"} className={`rounded-xl px-8 py-6 text-base font-bold shadow-md transition-all ${tasks.every(t => t) && assignedProject.status !== "Completed" ? "bg-blue-600 hover:bg-blue-700 text-white hover:scale-105" : "bg-slate-200 text-slate-400 cursor-not-allowed"}`}>
-                        {phaseMarked ? "✓ Phase Marked!" : assignedProject.status === "Completed" ? "All Phases Complete" : "Mark Phase Complete"}
+                      <Button onClick={handleMarkComplete} disabled={!tasks.every(t => t) || isFullyDone} className={`rounded-xl px-8 py-6 text-base font-bold shadow-md transition-all ${tasks.every(t => t) && !isFullyDone ? "bg-blue-600 hover:bg-blue-700 text-white hover:scale-105" : "bg-slate-200 text-slate-400 cursor-not-allowed"}`}>
+                        {phaseMarked ? "✓ Phase Marked!" : isFullyDone ? "All Phases Complete" : "Mark Phase Complete"}
                       </Button>
                     </div>
                   </div>
