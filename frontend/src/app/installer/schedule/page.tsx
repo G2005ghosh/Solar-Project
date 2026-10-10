@@ -65,7 +65,6 @@ const AVATAR_COLORS = [
 ];
 
 export default function SchedulePage() {
-  const [me, setMe] = useState<StoredTechMember | null>(null);
   const [completed, setCompleted] = useState<StoredProject[]>([]);
   const [active, setActive] = useState<StoredProject | null>(null);
   const [upcoming, setUpcoming] = useState<StoredProject[]>([]);
@@ -79,7 +78,6 @@ export default function SchedulePage() {
       const team: StoredTechMember[] = JSON.parse(teamRaw);
       const allProjects: StoredProject[] = JSON.parse(projRaw);
       const tech = team[0];
-      setMe(tech);
 
       const mine = allProjects.filter(
         (p) => p.id === tech.assignedProjectId || p.assignedTechIds?.includes(tech.id)

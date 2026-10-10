@@ -1,10 +1,8 @@
-import React from 'react';
+"use client";
+import { JobPhaseRenderer } from "../JobPhaseRenderer";
+import { useParams } from "next/navigation";
 
 export default function SurveyPage() {
-  return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold">SurveyPage</h1>
-      <p>Auto-generated page route.</p>
-    </div>
-  );
+  const params = useParams();
+  return <JobPhaseRenderer projectId={params.id as string} currentPath="survey" />;
 }

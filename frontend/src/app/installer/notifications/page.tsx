@@ -36,7 +36,7 @@ export default function NotificationsPage() {
         const savedProjects = localStorage.getItem("solarx_projects");
         if (savedProjects) {
           const projects = JSON.parse(savedProjects);
-          const project = projects.find((p: any) => p.id === me.assignedProjectId);
+          const project = projects.find((p: { id: string; name: string; size: string; type: string; address: string }) => p.id === me.assignedProjectId);
           if (project) {
             built.push({
               id: `assign-${project.id}`,
@@ -91,7 +91,9 @@ export default function NotificationsPage() {
         read: savedState[n.id]?.read ?? n.read,
       }));
 
-    setNotifications(merged);
+    setTimeout(() => {
+      setNotifications(merged);
+    }, 0);
   }, []);
 
   const saveState = (updated: Notification[]) => {

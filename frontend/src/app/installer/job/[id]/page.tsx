@@ -1,10 +1,34 @@
-import React from 'react';
+"use client";
+import { useEffect } from "react";
+import { useRouter, useParams } from "next/navigation";
 
-export default function IdPage() {
-  return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold">IdPage</h1>
-      <p>Auto-generated page route.</p>
-    </div>
-  );
+const STATUS_TO_PATH: Record<string, string> = {
+  "Site Survey": "survey",
+  "Permitting": "permitting",
+  "Installation": "installation",
+  "Inspection": "inspection",
+  "Commissioning": "commissioning",
+  "Completed": "completed"
+};
+
+export default function JobIdRedirect() {
+  const router = useRouter();
+  const params = useParams();
+
+  useEffect(() => {
+    const savedProjects = localStorage.getItem("solarx_projects");
+    if (savedProjects) {
+      const projects = JSON.parse(savedProjects);
+      const project = projects.find((p: { id: string; status: string }) => p.id === params.id);
+      if (project) {
+        const path = STATUS_TO_PATH[project.status] || "survey";
+        router.replace(`/installer/job/${params.id}/${path}`);
+        return;
+      }
+    }
+    // Fallback if project not found
+    router.replace("/installer/schedule");
+  }, [router, params.id]);
+
+  return null;
 }

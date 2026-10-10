@@ -1,8 +1,9 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { AlertCircle, Camera, UploadCloud, CheckCircle2, Image as ImageIcon, Sparkles } from "lucide-react";
+import { AlertCircle, Camera, UploadCloud, CheckCircle2, Sparkles } from "lucide-react";
 
 export default function ReportsPage() {
   const container = {
