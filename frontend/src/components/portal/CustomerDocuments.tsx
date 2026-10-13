@@ -8,9 +8,6 @@ import {
   ShieldCheck, 
   FileCheck2, 
   FileSignature, 
-  Search, 
-  Filter, 
-  ExternalLink,
   Sparkles,
   Lock
 } from 'lucide-react';

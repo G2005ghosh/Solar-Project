@@ -77,7 +77,7 @@ export default function InstallerLayout({ children }: { children: React.ReactNod
           <nav className="space-y-2 mt-8 mb-8">
             <div className="flex flex-col">
               {navLinks.map((link) => {
-                const isActive = pathname === link.href;
+                const isActive = pathname === link.href || (link.name === "Active Jobs" && pathname.startsWith("/installer/job"));
                 const Icon = link.icon;
                 return (
                   <Link 

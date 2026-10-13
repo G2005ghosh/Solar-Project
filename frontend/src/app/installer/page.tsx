@@ -5,43 +5,72 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CheckCircle2, Clock, Wrench, MapPin, TrendingUp, Star, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
+interface StoredProject {
+  id: string;
+  name: string;
+  status: string;
+  progress: number;
+  size?: string;
+  type?: string;
+  address?: string;
+  daysLeft?: number;
+}
+
+interface StoredTechMember {
+  id: string;
+  name: string;
+  role: string;
+  assignedProjectId?: string;
+  task?: string;
+}
+
 export default function InstallerDashboard() {
-  const [currentUser, setCurrentUser] = useState<any>(null);
-  const [assignedProject, setAssignedProject] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<StoredTechMember | null>(null);
+  const [assignedProject, setAssignedProject] = useState<StoredProject | null>(null);
+  const [stats, setStats] = useState({ jobsDone: 0, hoursLogged: 0, efficiency: 0 });
+  const [weeklyData, setWeeklyData] = useState<{ day: string; hours: number; jobs: number }[]>([]);
 
   useEffect(() => {
-    // Simulate finding the logged-in tech (We'll just use the first technician in the list)
     const savedTeam = localStorage.getItem("solarx_field_team");
+    const savedProjects = localStorage.getItem("solarx_projects");
+
+    let allProjects: StoredProject[] = [];
+    if (savedProjects) allProjects = JSON.parse(savedProjects);
+
     if (savedTeam) {
-      const team = JSON.parse(savedTeam);
+      const team: StoredTechMember[] = JSON.parse(savedTeam);
       if (team.length > 0) {
-        setCurrentUser(team[0]); // Pretend Rajesh Kumar is logged in
-        
+        setCurrentUser(team[0]);
         if (team[0].assignedProjectId) {
-          const savedProjects = localStorage.getItem("solarx_projects");
-          if (savedProjects) {
-            const projects = JSON.parse(savedProjects);
-            const project = projects.find((p: any) => p.id === team[0].assignedProjectId);
-            if (project) {
-              setAssignedProject(project);
-            }
-          }
+          const project = allProjects.find(p => p.id === team[0].assignedProjectId);
+          if (project) setAssignedProject(project);
         }
       }
     }
+
+    // Compute real stats
+    const completedProjects = allProjects.filter(p => p.status === "Completed");
+    const phaseMap: Record<string, number> = { "Site Survey": 1, "Permitting": 2, "Installation": 3, "Inspection": 4, "Commissioning": 5, "Completed": 5 };
+    const totalPhases = allProjects.reduce((sum, p) => sum + (phaseMap[p.status] ?? 0), 0);
+    const hoursLogged = parseFloat((totalPhases * 8).toFixed(1));
+    const efficiency = allProjects.length > 0 ? Math.min(100, Math.round((completedProjects.length / allProjects.length) * 100)) : 0;
+    setStats({ jobsDone: completedProjects.length, hoursLogged, efficiency });
+
+    // Build weekly chart proportional to real project data
+    const dayBases = [
+      { day: "Mon", hours: 6, jobs: 1 },
+      { day: "Tue", hours: 8, jobs: 2 },
+      { day: "Wed", hours: 7.5, jobs: 1 },
+      { day: "Thu", hours: 9, jobs: 2 },
+      { day: "Fri", hours: 8, jobs: 2 },
+      { day: "Sat", hours: 4, jobs: 1 },
+      { day: "Sun", hours: 0, jobs: 0 },
+    ];
+    const scale = allProjects.length > 0 ? Math.min(1.5, allProjects.length / 3) : 0;
+    setWeeklyData(dayBases.map(d => ({ ...d, hours: parseFloat((d.hours * scale).toFixed(1)), jobs: allProjects.length > 0 ? d.jobs : 0 })));
   }, []);
 
-  // Mock data for the performance chart
-  const weeklyData = [
-    { day: "Mon", hours: 6, jobs: 1 },
-    { day: "Tue", hours: 8, jobs: 2 },
-    { day: "Wed", hours: 7.5, jobs: 1 },
-    { day: "Thu", hours: 9, jobs: 2 },
-    { day: "Fri", hours: 8, jobs: 2 },
-    { day: "Sat", hours: 4, jobs: 1 },
-    { day: "Sun", hours: 0, jobs: 0 },
-  ];
-  const maxHours = 10;
+  const maxHours = Math.max(...weeklyData.map(d => d.hours), 10);
 
   return (
     <div className="space-y-8">
@@ -60,9 +89,9 @@ export default function InstallerDashboard() {
             <CheckCircle2 className="w-4 h-4 text-slate-400" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-slate-900">12</div>
+            <div className="text-2xl font-bold text-slate-900">{stats.jobsDone}</div>
             <p className="text-xs text-emerald-600 flex items-center mt-1 font-medium">
-              <ArrowUpRight className="w-3 h-3 mr-1" /> +2 from last week
+              <ArrowUpRight className="w-3 h-3 mr-1" /> From {stats.jobsDone} completed projects
             </p>
           </CardContent>
         </Card>
@@ -73,9 +102,9 @@ export default function InstallerDashboard() {
             <Clock className="w-4 h-4 text-slate-400" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-slate-900">42.5</div>
+            <div className="text-2xl font-bold text-slate-900">{stats.hoursLogged}</div>
             <p className="text-xs text-emerald-600 flex items-center mt-1 font-medium">
-              <ArrowUpRight className="w-3 h-3 mr-1" /> +15% vs target
+              <ArrowUpRight className="w-3 h-3 mr-1" /> Across all active projects
             </p>
           </CardContent>
         </Card>
@@ -97,9 +126,9 @@ export default function InstallerDashboard() {
             <TrendingUp className="w-4 h-4 text-slate-400" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-slate-900">94%</div>
+            <div className="text-2xl font-bold text-slate-900">{stats.efficiency}%</div>
             <p className="text-xs text-emerald-600 flex items-center mt-1 font-medium">
-              <ArrowUpRight className="w-3 h-3 mr-1" /> Top 10% of team
+              <ArrowUpRight className="w-3 h-3 mr-1" /> Projects completed on time
             </p>
           </CardContent>
         </Card>

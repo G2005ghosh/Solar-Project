@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FolderKanban, Plus, Clock, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Plus, Clock, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react';
 import { CustomerFacingLabels } from '@shared/workflow/labels';
 import { ProjectStatus } from '@shared/workflow/statuses';
 

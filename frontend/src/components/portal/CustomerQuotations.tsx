@@ -1,10 +1,10 @@
 'use client';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FileSpreadsheet, Download, Check, ShieldCheck, ArrowRight } from 'lucide-react';
-import { CustomerFacingLabels } from '@shared/workflow/labels';
+import { FileSpreadsheet, Download, Check, ShieldCheck, Plus } from 'lucide-react';
 import { ProjectStatus } from '@shared/workflow/statuses';
+import Link from 'next/link';
 
 export const CustomerQuotations = () => {
   const quotations = [
@@ -23,11 +23,21 @@ export const CustomerQuotations = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-3xl font-bold text-slate-900 tracking-tight">Quotations & Pricing</h2>
-        <p className="text-slate-600 mt-1">Review official engineered quotes, subsidy breakdowns, and bill of materials (BOM).</p>
+
+      {/* Header + New Quote Button */}
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-3xl font-bold text-slate-900 tracking-tight">Quotations &amp; Pricing</h2>
+          <p className="text-slate-600 mt-1">Review official engineered quotes, subsidy breakdowns, and bill of materials (BOM).</p>
+        </div>
+        <Link href="/portal/quotations/new">
+          <Button className="bg-blue-600 hover:bg-blue-700 text-white font-semibold gap-2 shrink-0 rounded-xl px-5 shadow-md">
+            <Plus className="w-4 h-4" /> New Quote
+          </Button>
+        </Link>
       </div>
 
+      {/* Quotation Cards */}
       <div className="grid gap-6">
         {quotations.map((q) => (
           <Card key={q.id} className="bg-white border-slate-200 shadow-sm overflow-hidden">
@@ -75,7 +85,7 @@ export const CustomerQuotations = () => {
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-slate-100">
                 <div className="flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
                   <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Includes 25-Year Performance Warranty & DISCOM Net-Metering</span>
+                  <span>Includes 25-Year Performance Warranty &amp; DISCOM Net-Metering</span>
                 </div>
 
                 <div className="flex items-center gap-3 w-full sm:w-auto">
@@ -83,7 +93,7 @@ export const CustomerQuotations = () => {
                     <Download className="w-4 h-4" /> Download PDF Quote
                   </Button>
                   <Button className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5 font-bold shadow-sm w-full sm:w-auto">
-                    <Check className="w-4 h-4" /> Accept & Pay Advance
+                    <Check className="w-4 h-4" /> Accept &amp; Pay Advance
                   </Button>
                 </div>
               </div>

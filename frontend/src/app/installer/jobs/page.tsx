@@ -1,7 +1,7 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle } from "lucide-react";
+import { Wrench, AlertCircle } from "lucide-react";
 
 const STATUS_TO_PATH: Record<string, string> = {
   "Site Survey": "survey",
@@ -14,6 +14,7 @@ const STATUS_TO_PATH: Record<string, string> = {
 
 export default function JobsRedirect() {
   const router = useRouter();
+  const [noAssignment, setNoAssignment] = useState(false);
 
   useEffect(() => {
     const savedTeam = localStorage.getItem("solarx_field_team");
@@ -32,12 +33,40 @@ export default function JobsRedirect() {
         }
       }
     }
+    // No assignment found — show the no-assignment state
+    setTimeout(() => {
+      setNoAssignment(true);
+    }, 0);
   }, [router]);
 
+  if (!noAssignment) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
+          <p className="text-slate-500 font-medium">Loading workspace...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-8 max-w-4xl mx-auto pb-24 text-center mt-20">
-      <AlertCircle className="w-16 h-16 text-slate-300 mx-auto mb-4 animate-pulse" />
-      <h1 className="text-3xl font-extrabold text-slate-900">Loading Workspace...</h1>
+    <div className="max-w-2xl mx-auto mt-20 text-center space-y-6">
+      <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto">
+        <Wrench className="w-10 h-10 text-slate-400" />
+      </div>
+      <div>
+        <h1 className="text-2xl font-extrabold text-slate-900">No Active Assignment</h1>
+        <p className="text-slate-500 mt-2 text-base">
+          You have not been assigned to any project yet. Your team manager will dispatch you once a job is ready.
+        </p>
+      </div>
+      <div className="bg-amber-50 border border-amber-200 rounded-2xl px-6 py-4 flex items-start gap-3 text-left">
+        <AlertCircle className="w-5 h-5 text-amber-500 mt-0.5 shrink-0" />
+        <p className="text-amber-700 text-sm font-medium">
+          Once you are assigned by your business manager, your workspace will automatically appear here.
+        </p>
+      </div>
     </div>
   );
 }

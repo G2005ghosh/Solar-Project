@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { User, Mail, Phone, MapPin, Shield, Key } from 'lucide-react';
+import { Mail, Phone, MapPin } from 'lucide-react';
 
 export const CustomerProfile = () => {
   return (

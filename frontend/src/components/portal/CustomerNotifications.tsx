@@ -1,7 +1,7 @@
 'use client';
 
 import { Card, CardContent } from '@/components/ui/card';
-import { Bell, CheckCircle2, FileText, AlertCircle } from 'lucide-react';
+import { CheckCircle2, FileText, AlertCircle } from 'lucide-react';
 
 export const CustomerNotifications = () => {
   const notifications = [
