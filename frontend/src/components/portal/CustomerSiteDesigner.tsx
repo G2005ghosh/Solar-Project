@@ -4,10 +4,8 @@ import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PenTool, Plus, ArrowRight, Eye, Sparkles } from 'lucide-react';
-import { useDesignerStore } from '@/store/designerStore';
 
 export const CustomerSiteDesigner = () => {
-  const { design, calculations } = useDesignerStore();
 
   const savedDrafts = [
     {

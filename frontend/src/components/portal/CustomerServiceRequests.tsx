@@ -1,12 +1,10 @@
 'use client';
 
-import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Wrench, Plus, CheckCircle, Clock, AlertTriangle } from 'lucide-react';
+import { Wrench, Plus } from 'lucide-react';
 
 export const CustomerServiceRequests = () => {
-  const [showNewModal, setShowNewModal] = useState(false);
 
   const requests = [
     {
@@ -36,7 +34,7 @@ export const CustomerServiceRequests = () => {
           <h2 className="text-3xl font-bold text-slate-900 tracking-tight">Service Requests & Maintenance</h2>
           <p className="text-slate-600 mt-1">Submit warranty tickets, request technician visits, or schedule AMC cleaning.</p>
         </div>
-        <Button onClick={() => setShowNewModal(true)} className="bg-blue-600 hover:bg-blue-700 text-white gap-2 shadow-sm rounded-xl">
+        <Button className="bg-blue-600 hover:bg-blue-700 text-white gap-2 shadow-sm rounded-xl">
           <Plus className="w-4 h-4" /> Raise Service Ticket
         </Button>
       </div>
