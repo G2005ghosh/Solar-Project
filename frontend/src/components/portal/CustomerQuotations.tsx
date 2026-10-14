@@ -1,12 +1,15 @@
 'use client';
 
+import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { FileSpreadsheet, Download, Check, ShieldCheck, Plus } from 'lucide-react';
 import { ProjectStatus } from '@shared/workflow/statuses';
 import Link from 'next/link';
+import TemplateManager from './TemplateManager';
 
 export const CustomerQuotations = () => {
+  const [showTemplates, setShowTemplates] = useState(false);
   const quotations = [
     {
       id: 'QTN-2026-081',
@@ -30,11 +33,16 @@ export const CustomerQuotations = () => {
           <h2 className="text-3xl font-bold text-slate-900 tracking-tight">Quotations &amp; Pricing</h2>
           <p className="text-slate-600 mt-1">Review official engineered quotes, subsidy breakdowns, and bill of materials (BOM).</p>
         </div>
-        <Link href="/portal/quotations/new">
-          <Button className="bg-blue-600 hover:bg-blue-700 text-white font-semibold gap-2 shrink-0 rounded-xl px-5 shadow-md">
-            <Plus className="w-4 h-4" /> New Quote
+        <div className="flex items-center gap-3 shrink-0">
+          <Button variant="outline" onClick={() => setShowTemplates(true)} className="border-slate-300 text-slate-700 font-semibold rounded-xl px-5 shadow-sm hover:bg-slate-50">
+            Manage templates
           </Button>
-        </Link>
+          <Link href="/portal/quotations/new">
+            <Button className="bg-blue-600 hover:bg-blue-700 text-white font-semibold gap-2 rounded-xl px-5 shadow-md">
+              <Plus className="w-4 h-4" /> New Quote
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* Quotation Cards */}
@@ -101,6 +109,9 @@ export const CustomerQuotations = () => {
           </Card>
         ))}
       </div>
+
+      {/* Template Manager Modal */}
+      <TemplateManager open={showTemplates} onClose={() => setShowTemplates(false)} />
     </div>
   );
 };
