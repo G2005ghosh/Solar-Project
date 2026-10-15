@@ -1,30 +1,50 @@
-// Centralized API utility to connect the Frontend to the Express Backend
+// Centralized API client connecting Frontend to Express Backend & PostgreSQL
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
 export const api = {
-  async post(endpoint: string, body: any) {
-    const res = await fetch(`${API_URL}${endpoint}`, {
-      method: 'POST',
+  async get<T = any>(endpoint: string): Promise<T> {
+    const res = await fetch(`${API_BASE}${endpoint}`, {
+      method: 'GET',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(body),
     });
-    
+
     if (!res.ok) {
       const error = await res.json().catch(() => ({}));
-      throw new Error(error.message || `API Error: ${res.status}`);
+      throw new Error(error.error || error.message || `API GET Error: ${res.status}`);
     }
     return res.json();
   },
 
-  async get(endpoint: string) {
-    const res = await fetch(`${API_URL}${endpoint}`);
-    
+  async post<T = any>(endpoint: string, body?: any): Promise<T> {
+    const res = await fetch(`${API_BASE}${endpoint}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+
     if (!res.ok) {
       const error = await res.json().catch(() => ({}));
-      throw new Error(error.message || `API Error: ${res.status}`);
+      throw new Error(error.error || error.message || `API POST Error: ${res.status}`);
+    }
+    return res.json();
+  },
+
+  async delete<T = any>(endpoint: string): Promise<T> {
+    const res = await fetch(`${API_BASE}${endpoint}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!res.ok) {
+      const error = await res.json().catch(() => ({}));
+      throw new Error(error.error || error.message || `API DELETE Error: ${res.status}`);
     }
     return res.json();
   }

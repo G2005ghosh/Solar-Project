@@ -107,6 +107,20 @@ export default function QuotationPaymentPage() {
           existingProjects.unshift(newProject);
           localStorage.setItem("solarx_projects", JSON.stringify(existingProjects));
         }
+
+        // 3. Sync to PostgreSQL backend database
+        try {
+          await fetch(`http://localhost:5000/api/portal/quotations/${quote.id}/pay-advance`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              paymentMethod,
+              paymentRef: `TXN-${Date.now()}`
+            })
+          });
+        } catch (apiErr) {
+          console.warn('Backend DB payment sync skipped:', apiErr);
+        }
       } catch (e) {
         console.error(e);
       }

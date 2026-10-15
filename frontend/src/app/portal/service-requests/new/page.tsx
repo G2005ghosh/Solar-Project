@@ -62,12 +62,26 @@ export default function RaiseServiceTicketPage() {
       contactPhone,
     };
 
-    setTimeout(() => {
+    setTimeout(async () => {
       try {
         const raw = localStorage.getItem("solarx_service_tickets");
         const list = raw ? JSON.parse(raw) : [];
         list.unshift(newTicket);
         localStorage.setItem("solarx_service_tickets", JSON.stringify(list));
+
+        // Sync to PostgreSQL Backend
+        await fetch('http://localhost:5000/api/portal/service-tickets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: `${category} Ticket`,
+            category,
+            priority: priority.includes("High") ? "High" : priority,
+            description,
+            phone: contactPhone,
+            preferred_slot: preferredTimeSlot
+          })
+        }).catch(err => console.warn('Backend ticket sync skipped:', err));
       } catch (err) {
         console.error(err);
       }

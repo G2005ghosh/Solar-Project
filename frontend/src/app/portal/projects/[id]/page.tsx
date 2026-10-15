@@ -51,9 +51,24 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
   const [quoteDetails, setQuoteDetails] = useState<QuotationRecord | null>(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
+    let isMounted = true;
+    async function fetchProjectData() {
       try {
-        // 1. Find project from solarx_projects
+        // Try PostgreSQL Backend API first
+        const res = await fetch(`http://localhost:5000/api/portal/projects/${projectId}`);
+        if (res.ok) {
+          const dbProject = await res.json();
+          if (isMounted && dbProject) {
+            setProject(dbProject);
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('Backend project details fetch failed, falling back to local state:', err);
+      }
+
+      // Fallback to localStorage
+      try {
         const rawProjects = localStorage.getItem('solarx_projects');
         const projectsList: ProjectRecord[] = rawProjects ? JSON.parse(rawProjects) : [];
         const foundProject = projectsList.find(p => p.id === projectId) || {
@@ -67,11 +82,10 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
           estimatedSavings: '₹54,000 / yr',
           assignedTo: 'Rajesh Kumar (Lead Tech)',
         };
-        setProject(foundProject);
+        if (isMounted) setProject(foundProject);
 
-        // 2. Cross-reference quotation if exists
         const rawQuotes = localStorage.getItem('solarx_quotations');
-        if (rawQuotes) {
+        if (rawQuotes && isMounted) {
           const quotes: QuotationRecord[] = JSON.parse(rawQuotes);
           const foundQuote = quotes.find(q => 
             (foundProject.quoteRef && q.id === foundProject.quoteRef) ||
@@ -84,8 +98,10 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
       } catch (err) {
         console.error(err);
       }
-    }, 0);
-    return () => clearTimeout(timer);
+    }
+
+    fetchProjectData();
+    return () => { isMounted = false; };
   }, [projectId]);
 
   if (!project) return null;

@@ -114,7 +114,7 @@ export default function Monitoring() {
   };
 
   // Action: Pair Inverter
-  const handlePairInverter = (e: React.FormEvent) => {
+  const handlePairInverter = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputSerial.trim()) {
       alert('Please enter your Inverter Serial Number (found on the hardware barcode sticker).');
@@ -143,10 +143,26 @@ export default function Monitoring() {
     setInputSerial('');
     setInputDongleKey('');
     showToast(`Inverter ${connectedData.inverterSerial} paired & telemetry online!`);
+
+    // Sync to PostgreSQL Backend
+    try {
+      await fetch('http://localhost:5000/api/portal/monitoring/pair', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          inverter_serial: connectedData.inverterSerial,
+          inverter_model: selectedBrand,
+          max_capacity_kw: connectedData.maxCapacityKw,
+          total_optimizers: connectedData.totalOptimizers
+        })
+      });
+    } catch (err) {
+      console.warn('Backend telemetry pair sync skipped:', err);
+    }
   };
 
   // Action: Disconnect Inverter
-  const handleDisconnectHardware = () => {
+  const handleDisconnectHardware = async () => {
     if (confirm('Disconnect this inverter from the live monitoring feed?')) {
       const offlineData: TelemetryData = {
         ...DEFAULT_OFFLINE_TELEMETRY,
@@ -155,6 +171,16 @@ export default function Monitoring() {
       };
       saveTelemetry(offlineData);
       showToast('Hardware disconnected. Telemetry feed offline.');
+
+      // Sync to PostgreSQL Backend
+      try {
+        await fetch('http://localhost:5000/api/portal/monitoring/disconnect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+      } catch (err) {
+        console.warn('Backend disconnect sync skipped:', err);
+      }
     }
   };
 

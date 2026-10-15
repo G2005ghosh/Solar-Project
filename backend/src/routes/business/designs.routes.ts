@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { WorkflowService } from '../../../services/workflow.service';
+import { WorkflowService } from '../../services/workflow.service';
 import { ProjectStatus } from '../../../../shared/workflow/statuses';
 
 const router = Router();

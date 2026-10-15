@@ -20,6 +20,31 @@ interface Project {
   progress: number;
   daysLeft: number;
   team: string[];
+  assignedTechIds?: string[];
+}
+
+interface TeamMember {
+  id: string;
+  name: string;
+  location?: string;
+  assignedProjectId?: string;
+  task?: string;
+  status?: string;
+}
+
+interface RawStoredProject {
+  id?: string;
+  name?: string;
+  title?: string;
+  size?: string;
+  panels?: number | string;
+  type?: "Residential" | "Commercial" | "Agricultural";
+  address?: string;
+  status?: string;
+  progress?: number;
+  daysLeft?: number;
+  team?: string[];
+  assignedTechIds?: string[];
 }
 
 const DUMMY_PROJECTS: Project[] = [
@@ -44,7 +69,7 @@ export default function ProjectsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   
   // Assign Tech Modal State
-  const [fieldTeam, setFieldTeam] = useState<any[]>([]);
+  const [fieldTeam, setFieldTeam] = useState<TeamMember[]>([]);
   const [assigningProject, setAssigningProject] = useState<Project | null>(null);
   const [assignTechId, setAssignTechId] = useState<string>("");
 
@@ -53,14 +78,37 @@ export default function ProjectsPage() {
     Promise.resolve().then(() => {
       const saved = localStorage.getItem("solarx_projects");
       if (saved) {
-        setProjects(JSON.parse(saved));
+        try {
+          const parsed: RawStoredProject[] = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            const normalized: Project[] = parsed.map((p) => ({
+              id: p.id || `PRJ-${Math.floor(100 + Math.random() * 900)}`,
+              name: p.name || p.title || "Unnamed Project",
+              size: p.size || (p.panels ? `${(Number(p.panels) * 0.54).toFixed(1)} kW` : "6.5 kW"),
+              type: p.type || "Residential",
+              address: p.address || "Location Unspecified",
+              status: ((p.status === "SURVEY_SCHEDULED" ? "Site Survey" : p.status === "COMPLETED" ? "Completed" : p.status) || "Site Survey") as ProjectStatus,
+              progress: typeof p.progress === "number" ? p.progress : 25,
+              daysLeft: typeof p.daysLeft === "number" ? p.daysLeft : 14,
+              team: Array.isArray(p.team) ? p.team : ["RK"]
+            }));
+            setProjects(normalized);
+          }
+        } catch (err) {
+          console.error("Error parsing projects:", err);
+          setProjects(DUMMY_PROJECTS);
+        }
       } else {
         localStorage.setItem("solarx_projects", JSON.stringify(DUMMY_PROJECTS));
       }
 
       const savedTeam = localStorage.getItem("solarx_field_team");
       if (savedTeam) {
-        setFieldTeam(JSON.parse(savedTeam));
+        try {
+          setFieldTeam(JSON.parse(savedTeam));
+        } catch {
+          // ignore
+        }
       }
     });
   }, []);
@@ -77,13 +125,11 @@ export default function ProjectsPage() {
     // Update Projects
     const updatedProjects = projects.map(p => {
       if (p.id === assigningProject.id) {
-        // @ts-ignore - assignedTechIds might not be in type yet
         const currentTeam = p.team?.includes("UN") ? [] : (p.team || []);
         if (!currentTeam.includes(initials)) {
           return {
             ...p,
             team: [...currentTeam, initials],
-            // @ts-ignore
             assignedTechIds: [...(p.assignedTechIds || []), tech.id]
           };
         }
@@ -113,10 +159,12 @@ export default function ProjectsPage() {
     setAssignTechId("");
   };
 
-  const filteredProjects = projects.filter(p => 
-    p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-    p.address.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredProjects = projects.filter(p => {
+    const pName = (p.name || '').toLowerCase();
+    const pAddr = (p.address || '').toLowerCase();
+    const query = searchQuery.toLowerCase();
+    return pName.includes(query) || pAddr.includes(query);
+  });
 
   const getStatusColor = (status: ProjectStatus) => {
     switch (status) {

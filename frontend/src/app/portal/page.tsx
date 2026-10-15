@@ -60,27 +60,38 @@ export default function CustomerDashboard() {
   const [activeDayIdx, setActiveDayIdx] = useState<number | null>(6); // Default highlight Sunday (Today)
 
   useEffect(() => {
-    const timer = setTimeout(() => {
+    let isMounted = true;
+    const timer = setTimeout(async () => {
       try {
         // 1. Read profile
         const rawProfile = localStorage.getItem('solarx_customer_profile');
-        if (rawProfile) {
+        if (rawProfile && isMounted) {
           const profile = JSON.parse(rawProfile);
           if (profile.name) setUserName(profile.name);
         }
 
-        // 2. Read projects
-        const rawProjects = localStorage.getItem('solarx_projects');
-        if (rawProjects) {
-          const projects: ProjectRecord[] = JSON.parse(rawProjects);
-          if (projects.length > 0) {
-            setLatestProject(projects[0]);
+        // 2. Read projects from backend
+        try {
+          const pRes = await fetch('http://localhost:5000/api/portal/projects');
+          if (pRes.ok) {
+            const dbProjects = await pRes.json();
+            if (isMounted && Array.isArray(dbProjects) && dbProjects.length > 0) {
+              setLatestProject(dbProjects[0]);
+            }
+          }
+        } catch {
+          const rawProjects = localStorage.getItem('solarx_projects');
+          if (rawProjects && isMounted) {
+            const projects: ProjectRecord[] = JSON.parse(rawProjects);
+            if (projects.length > 0) {
+              setLatestProject(projects[0]);
+            }
           }
         }
 
         // 3. Read billing statements
         const rawBilling = localStorage.getItem('solarx_billing_statements');
-        if (rawBilling) {
+        if (rawBilling && isMounted) {
           const statements: StatementItem[] = JSON.parse(rawBilling);
           if (statements.length > 0) {
             const sumSavings = statements.reduce((acc, s) => acc + (s.solarSaved || 0), 0);
@@ -94,9 +105,27 @@ export default function CustomerDashboard() {
           }
         }
 
-        // 4. Read real daily energy generation logs
+        // 4. Read real daily energy generation logs from PostgreSQL backend
+        try {
+          const genRes = await fetch('http://localhost:5000/api/portal/monitoring/daily-generation');
+          if (genRes.ok) {
+            const dbGen = await genRes.json();
+            if (isMounted && Array.isArray(dbGen) && dbGen.length > 0) {
+              const mapped = dbGen.map(g => ({
+                day: g.day_label,
+                dateStr: g.date_str,
+                kwh: Number(g.kwh)
+              }));
+              setGenerationLogs(mapped);
+              return;
+            }
+          }
+        } catch {
+          // Fallback to localStorage
+        }
+
         const rawGen = localStorage.getItem('solarx_daily_generation');
-        if (rawGen) {
+        if (rawGen && isMounted) {
           const parsed = JSON.parse(rawGen);
           if (Array.isArray(parsed) && parsed.length > 0) {
             setGenerationLogs(parsed);
@@ -108,7 +137,10 @@ export default function CustomerDashboard() {
         console.error(err);
       }
     }, 0);
-    return () => clearTimeout(timer);
+    return () => {
+      isMounted = false;
+      clearTimeout(timer);
+    };
   }, []);
 
   // Today's generation is the latest day in generationLogs (Sun or last element)

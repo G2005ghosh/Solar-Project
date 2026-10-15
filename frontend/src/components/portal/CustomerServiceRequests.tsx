@@ -39,12 +39,38 @@ const DEFAULT_REQUESTS: ServiceTicket[] = [
 
 export const CustomerServiceRequests = () => {
   const [requests, setRequests] = useState<ServiceTicket[]>(DEFAULT_REQUESTS);
+  const [isDbSynced, setIsDbSynced] = useState(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
+    let isMounted = true;
+    async function loadTickets() {
+      try {
+        const res = await fetch('http://localhost:5000/api/portal/service-tickets');
+        if (res.ok) {
+          const dbTickets = await res.json();
+          if (isMounted && Array.isArray(dbTickets) && dbTickets.length > 0) {
+            const mapped = dbTickets.map(t => ({
+              id: t.id,
+              category: t.category,
+              description: t.description,
+              status: t.status || 'Under Review',
+              priority: t.priority || 'Medium',
+              createdAt: t.date_str || (t.created_at ? new Date(t.created_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : 'Today'),
+              assignedTech: t.assigned_tech || 'Rajesh Kumar (Lead Tech)'
+            }));
+            setRequests(mapped);
+            setIsDbSynced(true);
+            localStorage.setItem('solarx_service_tickets', JSON.stringify(mapped));
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('Backend tickets fetch failed, falling back to local state:', err);
+      }
+
       try {
         const raw = localStorage.getItem('solarx_service_tickets');
-        if (raw) {
+        if (raw && isMounted) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed) && parsed.length > 0) {
             setRequests([...parsed, ...DEFAULT_REQUESTS.filter(d => !parsed.some((p: ServiceTicket) => p.id === d.id))]);
@@ -54,9 +80,11 @@ export const CustomerServiceRequests = () => {
       } catch (err) {
         console.error(err);
       }
-      setRequests(DEFAULT_REQUESTS);
-    }, 0);
-    return () => clearTimeout(timer);
+      if (isMounted) setRequests(DEFAULT_REQUESTS);
+    }
+
+    loadTickets();
+    return () => { isMounted = false; };
   }, []);
 
   const handleDeleteTicket = (id: string) => {
@@ -73,7 +101,14 @@ export const CustomerServiceRequests = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-bold text-slate-900 tracking-tight">Service Requests &amp; Maintenance</h2>
+          <div className="flex items-center gap-2">
+            <h2 className="text-3xl font-bold text-slate-900 tracking-tight">Service Requests &amp; Maintenance</h2>
+            {isDbSynced && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                PostgreSQL Connected
+              </span>
+            )}
+          </div>
           <p className="text-slate-600 mt-1">Submit warranty tickets, request technician visits, or schedule AMC cleaning.</p>
         </div>
         <Link href="/portal/service-requests/new">

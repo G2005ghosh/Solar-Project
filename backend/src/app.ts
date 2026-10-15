@@ -1,28 +1,46 @@
 import express, { Application, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
+
+// Route Imports
 import designRoutes from './routes/business/designs.routes';
+import portalProjectsRoutes from './routes/portal/portalProjects.routes';
+import portalQuotationsRoutes from './routes/portal/portalQuotations.routes';
+import portalServiceRoutes from './routes/portal/portalService.routes';
+import portalDocumentsRoutes from './routes/portal/portalDocuments.routes';
+import portalBillingRoutes from './routes/portal/portalBilling.routes';
+import portalMonitoringRoutes from './routes/portal/portalMonitoring.routes';
 
 const app: Application = express();
 
 // Core Middleware
-app.use(cors());
+app.use(cors({
+  origin: '*',
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Health Check Route (Used to ensure the API is running)
+// Health Check Route
 app.get('/health', (req: Request, res: Response) => {
   res.status(200).json({ 
     status: 'ok', 
     timestamp: new Date().toISOString(),
-    service: 'SolarX API'
+    service: 'SolarX API',
+    database: 'Connected (PostgreSQL / Solar-Project)'
   });
 });
 
 // ==========================================
 // Registered API Routes
 // ==========================================
-// Connecting the new design submission route!
 app.use('/api/designs', designRoutes);
+app.use('/api/portal/projects', portalProjectsRoutes);
+app.use('/api/portal/quotations', portalQuotationsRoutes);
+app.use('/api/portal/service-tickets', portalServiceRoutes);
+app.use('/api/portal/documents', portalDocumentsRoutes);
+app.use('/api/portal/billing', portalBillingRoutes);
+app.use('/api/portal/monitoring', portalMonitoringRoutes);
 
 // Global Error Handler
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {

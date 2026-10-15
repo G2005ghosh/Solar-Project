@@ -36,12 +36,42 @@ const DEFAULT_QUOTES: QuotationItem[] = [
 export const CustomerQuotations = () => {
   const [showTemplates, setShowTemplates] = useState(false);
   const [quotations, setQuotations] = useState<QuotationItem[]>(DEFAULT_QUOTES);
+  const [isDbSynced, setIsDbSynced] = useState(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
+    let isMounted = true;
+    async function fetchQuotes() {
+      try {
+        const res = await fetch('http://localhost:5000/api/portal/quotations');
+        if (res.ok) {
+          const dbQuotes = await res.json();
+          if (isMounted && Array.isArray(dbQuotes) && dbQuotes.length > 0) {
+            const mapped = dbQuotes.map(q => ({
+              id: q.id,
+              date: q.created_at ? new Date(q.created_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : 'Oct 01, 2026',
+              project: q.title || 'Turnkey Rooftop Solar 6.5 kWp EPC',
+              validUntil: 'Nov 01, 2026',
+              status: q.status || 'SENT',
+              advancePaid: q.advance_paid || false,
+              totalAmount: q.gross_price ? `₹${Number(q.gross_price).toLocaleString('en-IN')}` : '₹3,45,000',
+              subsidyDeduction: q.subsidy ? `₹${Number(q.subsidy).toLocaleString('en-IN')}` : '₹78,000',
+              netPayable: q.net_payable ? `₹${Number(q.net_payable).toLocaleString('en-IN')}` : '₹2,67,000',
+              bomSummary: q.bom_summary || '12x 540W Modules, 6kW Hybrid Inverter, Elevated Structure',
+              warranty: q.warranty || 'Includes 25-Year Performance Warranty & DISCOM Net-Metering'
+            }));
+            setQuotations(mapped);
+            setIsDbSynced(true);
+            localStorage.setItem('solarx_quotations', JSON.stringify(mapped));
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('Backend quotations fetch failed, using local fallback:', err);
+      }
+
       try {
         const raw = localStorage.getItem('solarx_quotations');
-        if (raw) {
+        if (raw && isMounted) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed) && parsed.length > 0) {
             setQuotations([...parsed, ...DEFAULT_QUOTES.filter(d => !parsed.some(p => p.id === d.id))]);
@@ -51,9 +81,11 @@ export const CustomerQuotations = () => {
       } catch (e) {
         console.error(e);
       }
-      setQuotations(DEFAULT_QUOTES);
-    }, 0);
-    return () => clearTimeout(timer);
+      if (isMounted) setQuotations(DEFAULT_QUOTES);
+    }
+
+    fetchQuotes();
+    return () => { isMounted = false; };
   }, []);
 
   const [payingQuote, setPayingQuote] = useState<QuotationItem | null>(null);
@@ -172,7 +204,14 @@ export const CustomerQuotations = () => {
       {/* Header + New Quote Button */}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-bold text-slate-900 tracking-tight">Quotations &amp; Pricing</h2>
+          <div className="flex items-center gap-2">
+            <h2 className="text-3xl font-bold text-slate-900 tracking-tight">Quotations &amp; Pricing</h2>
+            {isDbSynced && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                PostgreSQL Connected
+              </span>
+            )}
+          </div>
           <p className="text-slate-600 mt-1">Review official engineered quotes, subsidy breakdowns, and bill of materials (BOM).</p>
         </div>
         <div className="flex items-center gap-3 shrink-0">
