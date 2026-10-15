@@ -5,55 +5,143 @@ import { useRouter } from 'next/navigation';
 import { useDesignerStore } from '../../store/designerStore';
 import ResultsSummary from './ResultsSummary';
 import Scene3D from './view3d/Scene3D';
-import MapView from './MapView';
+import CaptureButton from './view3d/CaptureButton';
+import SunControls from './view3d/SunControls';
+import ShadeLegend from './view3d/ShadeLegend';
+import KwpCounter from './KwpCounter';
+import ObstacleTools from './ObstacleTools';
+import PanelCatalogPicker, { PANEL_CATALOG, SolarPanelModel } from './PanelCatalogPicker';
+import StructurePicker, { STRUCTURE_OPTIONS, MountingStructure } from './StructurePicker';
+import RoofInput from './RoofInput';
+import RoofEditor from './RoofEditor';
+import PanelEditor from './PanelEditor';
+import LayoutPreview from './LayoutPreview';
+import { LOCATION_PRESETS, LocationPreset, searchGeocodeLocation, reverseGeocodeLocation } from './locationPresets';
+import dynamic from 'next/dynamic';
 import { 
   Search, 
-  Sun, 
-  SquareDashedBottomCode, 
-  Plus, 
-  ZoomIn, 
-  ZoomOut, 
   RotateCw, 
   Check, 
   MapPin,
-  Sparkles,
-  ArrowRight
+  ArrowRight,
+  Crosshair,
+  Map as MapIcon,
+  Box,
+  ZoomIn,
+  ZoomOut
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-const POPULAR_ADDRESSES = [
-  "Indiranagar, 100ft Road, Bengaluru, Karnataka",
-  "Sector 62, Electronic City, Noida, Uttar Pradesh",
-  "Bandra Kurla Complex, Mumbai, Maharashtra",
-  "Salt Lake Sector V, Kolkata, West Bengal"
-];
+// Dynamic import of MapView to prevent Leaflet SSR issues
+const MapView = dynamic(
+  () => import('./MapView').then((mod) => mod.MapView),
+  { 
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-full flex items-center justify-center bg-slate-950 text-slate-400">
+        <div className="flex items-center gap-2 text-sm">
+          <RotateCw className="w-4 h-4 animate-spin text-blue-500" />
+          <span>Loading Map View...</span>
+        </div>
+      </div>
+    )
+  }
+);
 
 export const DesignerWizard = () => {
   const router = useRouter();
   const [step, setStep] = useState(1);
-  const [viewMode, setViewMode] = useState<'2D' | '3D'>('3D');
-  const [searchQuery, setSearchQuery] = useState('Indiranagar, 100ft Road, Bengaluru');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isLocatingUser, setIsLocatingUser] = useState(false);
   const [activeDrawMode, setActiveDrawMode] = useState<'view' | 'draw-roof' | 'add-obstacle' | 'add-panels'>('view');
-  const [zoomLevel, setZoomLevel] = useState(19);
 
-  // Sun simulation controls for 3D
-  const [sunAzimuth, setSunAzimuth] = useState(180); // 180° = South
-  const [sunElevation, setSunElevation] = useState(52); // degrees
+  // Location-based state
+  const [selectedLocation, setSelectedLocation] = useState<LocationPreset>(LOCATION_PRESETS[0]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<LocationPreset[]>(LOCATION_PRESETS);
+  const [isSearching, setIsSearching] = useState(false);
+
+  // 3D Sun Simulation state tied to location noon elevation
+  const [sunAzimuth, setSunAzimuth] = useState(180);
+  const [sunElevation, setSunElevation] = useState(LOCATION_PRESETS[0].sunElevationNoon);
+
+  // Hardware pickers
+  const [selectedPanelModel, setSelectedPanelModel] = useState<SolarPanelModel>(PANEL_CATALOG[0]);
+  const [selectedStructure, setSelectedStructure] = useState<MountingStructure>(STRUCTURE_OPTIONS[0]);
+
+  // Roof slope & tilt
+  const [roofPitch, setRoofPitch] = useState(0);
+  const [roofAzimuth, setRoofAzimuth] = useState(180);
+
+  // View toggle: 3D solar model vs 2D satellite map
+  const [viewMode, setViewMode] = useState<'3d' | '2d'>('3d');
+  const [zoomLevel, setZoomLevel] = useState(18);
+
+  // Handle User Current Location (GPS / Browser Geolocation)
+  const handleUseCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      alert("Geolocation is not supported by your browser. Please search your address manually.");
+      return;
+    }
+
+    setIsLocatingUser(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude, longitude } = pos.coords;
+        const currentLoc = await reverseGeocodeLocation(latitude, longitude);
+        setSelectedLocation(currentLoc);
+        setSearchQuery(currentLoc.title);
+        setSunElevation(currentLoc.sunElevationNoon);
+        setIsLocatingUser(false);
+      },
+      (err) => {
+        console.warn("Geolocation lookup denied or failed:", err);
+        setIsLocatingUser(false);
+        alert("Location access was blocked. Please select from the location list or type your address.");
+      },
+      { timeout: 10000, enableHighAccuracy: true }
+    );
+  };
+
+  // Dynamic geocoding search effect
+  React.useEffect(() => {
+    let active = true;
+    const timer = setTimeout(async () => {
+      if (!searchQuery.trim()) {
+        setSearchResults(LOCATION_PRESETS);
+        return;
+      }
+      setIsSearching(true);
+      const results = await searchGeocodeLocation(searchQuery);
+      if (active) {
+        setSearchResults(results);
+        setIsSearching(false);
+      }
+    }, 300);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [searchQuery]);
 
   const {
     isEngineerMode,
     calculateResults,
     design,
-    calculations,
     addPanel,
     addObstacle,
     updateRoofPoints
   } = useDesignerStore();
 
+  const handleSelectLocation = (loc: LocationPreset) => {
+    setSelectedLocation(loc);
+    setSearchQuery(loc.address);
+    setSunElevation(loc.sunElevationNoon);
+  };
+
   const handleNext = () => {
     if (step === 1) {
-      // Initialize default realistic roof boundaries
       if (!design.points || design.points.length === 0) {
         updateRoofPoints([
           { x: -14, y: -10 },
@@ -63,25 +151,6 @@ export const DesignerWizard = () => {
         ]);
       }
     }
-    if (step === 2) {
-      // Auto-fit 15 Tier-1 monocrystalline panels
-      if (design.panels.length === 0) {
-        const rows = [-4, 1.5, 7];
-        const cols = [-6, -3.6, -1.2, 1.2, 3.6];
-        rows.forEach((r, rIdx) => {
-          cols.forEach((c, cIdx) => {
-            addPanel({
-              id: `p-${rIdx}-${cIdx}`,
-              x: c,
-              y: r,
-              orientation: 'portrait',
-              model: '540W Mono PERC',
-              wattage: 540
-            });
-          });
-        });
-      }
-    }
     if (step === 3) {
       calculateResults();
     }
@@ -89,28 +158,62 @@ export const DesignerWizard = () => {
   };
 
   const handleAutoPopulatePanels = () => {
-    const rows = [-5, 0, 5];
-    const cols = [-7, -4.5, -2, 0.5, 3, 5.5];
+    const rows = [-4, 1.5, 7];
+    const cols = [-6, -3.6, -1.2, 1.2, 3.6];
     rows.forEach((r, rIdx) => {
       cols.forEach((c, cIdx) => {
         addPanel({
-          id: `p-auto-${rIdx}-${cIdx}-${Date.now()}`,
+          id: `p-${rIdx}-${cIdx}-${Date.now()}`,
           x: c,
           y: r,
           orientation: 'portrait',
-          model: '540W Mono PERC',
-          wattage: 540
+          model: selectedPanelModel.model,
+          wattage: selectedPanelModel.wattage
         });
       });
     });
     calculateResults();
   };
 
+  const handleAddSinglePanel = () => {
+    addPanel({
+      id: `p-single-${Date.now()}`,
+      x: (Math.random() - 0.5) * 12,
+      y: (Math.random() - 0.5) * 8,
+      orientation: 'portrait',
+      model: selectedPanelModel.model,
+      wattage: selectedPanelModel.wattage
+    });
+    calculateResults();
+  };
+
+  const handleAddObstacleType = (type: 'tank' | 'stairwell' | 'chimney') => {
+    addObstacle({
+      id: `obs-${Date.now()}`,
+      type: type === 'chimney' ? 'other' : type,
+      points: [{ x: (Math.random() - 0.5) * 12, y: (Math.random() - 0.5) * 8 }],
+      heightMeters: type === 'tank' ? 2.2 : type === 'stairwell' ? 2.8 : 1.5
+    });
+  };
+
+  const handleRemoveObstacle = (id: string) => {
+    useDesignerStore.setState(s => ({
+      design: { ...s.design, obstacles: s.design.obstacles.filter(o => o.id !== id) }
+    }));
+  };
+
+  const handleClearPanels = () => {
+    useDesignerStore.setState(s => ({
+      design: { ...s.design, panels: [] },
+      calculations: { ...s.calculations, totalPanels: 0, systemCapacityKw: 0 }
+    }));
+  };
+
   const handleSubmitDesign = async () => {
     setIsSubmitting(true);
     try {
-      // 1. Calculate values
-      const capacity = calculations.systemCapacityKw || 7.5;
+      const panelCount = design.panels.length || 15;
+      const capacity = (panelCount * selectedPanelModel.wattage) / 1000;
       const totalAmount = Math.round(capacity * 1000 * 54);
       const subsidy = capacity >= 3 ? 78000 : capacity * 26000;
       const netPayable = Math.max(0, totalAmount - subsidy);
@@ -119,24 +222,22 @@ export const DesignerWizard = () => {
 
       const newQuotePayload = {
         id: quoteId,
-        project: `Rooftop Solar Array • ${capacity.toFixed(1)} kWp (${searchQuery.split(",")[0] || "Custom Site"})`,
+        project: `${selectedLocation.title} • ${capacity.toFixed(1)} kWp Solar Rooftop`,
         date: "Oct 15, 2026",
         validUntil: "Nov 15, 2026",
         totalAmount: `₹${totalAmount.toLocaleString("en-IN")}`,
         subsidyDeduction: `- ₹${subsidy.toLocaleString("en-IN")}`,
         netPayable: `₹${netPayable.toLocaleString("en-IN")}`,
-        bomSummary: `${design.panels.length || 15}x 540W Tier-1 Panels • ${capacity.toFixed(1)} kW Hybrid Inverter • HDG Mounting Structure`,
-        warranty: "25-Year Performance Warranty & DISCOM Net-Metering",
+        bomSummary: `${panelCount}x ${selectedPanelModel.brand} ${selectedPanelModel.wattage}W • ${selectedStructure.name} • ${capacity.toFixed(1)} kW Hybrid Inverter`,
+        warranty: `${selectedPanelModel.warranty} • ${selectedLocation.discom} Net-Metering Verified`,
         status: "SENT",
         advancePaid: false
       };
 
-      // 2. Persist in localStorage
       const raw = localStorage.getItem("solarx_quotations");
       const list = raw ? JSON.parse(raw) : [];
       localStorage.setItem("solarx_quotations", JSON.stringify([newQuotePayload, ...list]));
 
-      // 3. Post to backend DB
       await fetch("http://localhost:5000/api/portal/quotations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -144,9 +245,9 @@ export const DesignerWizard = () => {
           id: quoteId,
           title: newQuotePayload.project,
           system_size: `${capacity.toFixed(1)} kWp`,
-          panel_type: "540W Mono PERC",
+          panel_type: `${selectedPanelModel.brand} ${selectedPanelModel.wattage}W`,
           inverter_type: `${capacity.toFixed(1)} kW Hybrid Inverter`,
-          panel_count: design.panels.length || 15,
+          panel_count: panelCount,
           gross_price: totalAmount,
           subsidy,
           net_payable: netPayable,
@@ -158,7 +259,7 @@ export const DesignerWizard = () => {
       });
 
       window.dispatchEvent(new Event("storage"));
-      alert("Design & Quotation created successfully! Redirecting to Quotations & Pricing...");
+      alert("Design & Location Quotation created successfully! Redirecting to Quotations & Pricing...");
       router.push("/portal/quotations");
     } catch (error: unknown) {
       console.warn("Submit design error:", error);
@@ -169,25 +270,33 @@ export const DesignerWizard = () => {
     }
   };
 
+  const panelCount = design.panels.length || 15;
+
   return (
     <div className="flex h-screen bg-slate-900 font-sans overflow-hidden text-slate-100">
       {/* Sidebar Controls */}
-      <div className="w-[400px] bg-white text-slate-800 border-r border-slate-200 flex flex-col shadow-xl z-20 shrink-0">
-        <div className="p-6 border-b border-slate-100 bg-slate-50/50">
+      <div className="w-[430px] bg-white text-slate-800 border-r border-slate-200 flex flex-col shadow-xl z-20 shrink-0">
+        <div className="p-5 border-b border-slate-100 bg-slate-50/50">
           <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-              {isEngineerMode ? 'Engineer CAD Review' : 'Site Designer'}
-            </h2>
+            <div>
+              <h2 className="text-xl font-black text-slate-900 tracking-tight">
+                {isEngineerMode ? 'Engineer CAD Review' : 'Site Designer 3D'}
+              </h2>
+              <p className="text-[11px] text-slate-500 font-medium">
+                Location: <strong className="text-blue-600">{selectedLocation.title.split(',')[0]}</strong>
+              </p>
+            </div>
             <span className="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200">
-              {viewMode} Mode
+              3D Solar Engine
             </span>
           </div>
-          <div className="text-xs text-slate-500 font-semibold mt-1">
-            Step {step} of 4 • {step === 1 ? 'Locate Property' : step === 2 ? 'Draw & Obstacles' : step === 3 ? 'Place Solar Modules' : 'Review & Generate Quote'}
+
+          <div className="text-xs text-slate-500 font-semibold mt-2.5">
+            Step {step} of 4 • {step === 1 ? 'Locate Property' : step === 2 ? 'Roof & Obstacles' : step === 3 ? 'Panels & Structure' : 'Review & Submit'}
           </div>
 
           {/* Progress Bar */}
-          <div className="w-full bg-slate-200 h-1.5 rounded-full mt-3 overflow-hidden">
+          <div className="w-full bg-slate-200 h-1.5 rounded-full mt-2.5 overflow-hidden">
             <div 
               className="bg-blue-600 h-full rounded-full transition-all duration-300"
               style={{ width: `${(step / 4) * 100}%` }}
@@ -196,170 +305,163 @@ export const DesignerWizard = () => {
         </div>
         
         {/* Step Body */}
-        <div className="flex-1 p-6 overflow-y-auto space-y-5">
+        <div className="flex-1 p-5 overflow-y-auto space-y-4">
           {step === 1 && (
             <div className="space-y-4">
               <div>
                 <h3 className="font-bold text-base text-slate-900">1. Locate Your Roof</h3>
-                <p className="text-xs text-slate-500 mt-0.5">Enter your site address or select from nearby indexed properties to pull satellite imagery.</p>
+                <p className="text-xs text-slate-500 mt-0.5">Select your site address to calibrate satellite imagery, DISCOM tariffs, and solar zenith angles.</p>
               </div>
 
-              <div className="relative">
-                <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400" />
-                <input 
-                  type="text" 
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Enter address, city or pin code..." 
-                  className="w-full border border-slate-200 pl-10 pr-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-800 bg-slate-50/70 focus:bg-white focus:ring-2 focus:ring-blue-500/40 focus:border-blue-400 outline-none transition-all" 
-                />
+              <div className="space-y-2">
+                <div className="relative">
+                  <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400" />
+                  <input 
+                    type="text" 
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Enter address, city or pin code (e.g. Kharagpur)..." 
+                    className="w-full border border-slate-200 pl-10 pr-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-800 bg-slate-50/70 focus:bg-white focus:ring-2 focus:ring-blue-500/40 focus:border-blue-400 outline-none transition-all" 
+                  />
+                </div>
+
+                {/* GPS Current Location Button */}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleUseCurrentLocation}
+                  disabled={isLocatingUser}
+                  className="w-full rounded-xl border-blue-200 bg-blue-50/60 hover:bg-blue-100/70 text-blue-700 font-bold text-xs gap-2 h-10 shadow-xs"
+                >
+                  <Crosshair className={`w-4 h-4 text-blue-600 ${isLocatingUser ? 'animate-spin' : ''}`} />
+                  <span>{isLocatingUser ? 'Detecting your GPS location...' : 'Use My Current Location'}</span>
+                </Button>
               </div>
 
               <div>
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
-                  Suggested Locations
-                </label>
-                <div className="space-y-1.5">
-                  {POPULAR_ADDRESSES.map((addr) => (
-                    <button
-                      key={addr}
-                      onClick={() => setSearchQuery(addr)}
-                      className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-blue-50 hover:text-blue-700 transition-colors flex items-center gap-2 border border-slate-100 hover:border-blue-200"
-                    >
-                      <MapPin className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-                      <span className="truncate">{addr}</span>
-                    </button>
-                  ))}
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                    {searchQuery.trim() ? 'Matching Locations' : 'Location-Based Presets'}
+                  </label>
+                  {isSearching && (
+                    <span className="text-[10px] text-blue-600 font-semibold animate-pulse">
+                      Searching satellite map...
+                    </span>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  {searchResults.map((loc) => {
+                    const isSelected = loc.id === selectedLocation.id;
+                    return (
+                      <div
+                        key={loc.id}
+                        onClick={() => handleSelectLocation(loc)}
+                        className={`p-3 rounded-xl border cursor-pointer transition-all ${
+                          isSelected
+                            ? 'border-blue-500 bg-blue-50/60 ring-2 ring-blue-500/20 shadow-xs'
+                            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between">
+                          <div className="flex items-center gap-2">
+                            <MapPin className={`w-4 h-4 shrink-0 ${isSelected ? 'text-blue-600' : 'text-slate-400'}`} />
+                            <div>
+                              <p className="text-xs font-bold text-slate-900">{loc.title}</p>
+                              <p className="text-[10px] text-slate-500 truncate max-w-[260px]">{loc.address}</p>
+                            </div>
+                          </div>
+                          {isSelected && <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0 mt-1" />}
+                        </div>
+                        <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-500 font-mono">
+                          <span>{loc.discom}</span>
+                          <span className="font-bold text-emerald-700">₹{loc.tariffRate}/kWh • {loc.irradiance}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div className="bg-blue-50/60 border border-blue-200 rounded-xl p-3.5 flex items-start gap-2.5">
-                <Sparkles className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-                <div className="text-xs text-blue-800 leading-relaxed">
-                  <strong>3D Satellite Mesh Ready:</strong> High-resolution elevation coordinates are loaded for this location. Click <strong>Next Step</strong> to draw or trace boundaries.
-                </div>
-              </div>
+              {/* Live Capacity Counter */}
+              <KwpCounter panelCount={panelCount} wattagePerPanel={selectedPanelModel.wattage} />
             </div>
           )}
 
           {step === 2 && (
             <div className="space-y-4">
               <div>
-                <h3 className="font-bold text-base text-slate-900">2. Draw Boundaries & Obstacles</h3>
-                <p className="text-xs text-slate-500 mt-0.5">Trace the parapet perimeter of your roof and highlight obstacles like overhead water tanks.</p>
+                <h3 className="font-bold text-base text-slate-900">2. Roof &amp; Obstacles</h3>
+                <p className="text-xs text-slate-500 mt-0.5">Enclose your rooftop boundaries and mark overhead water tanks or vents.</p>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <Button
-                  variant={activeDrawMode === 'draw-roof' ? 'default' : 'outline'}
-                  onClick={() => setActiveDrawMode(activeDrawMode === 'draw-roof' ? 'view' : 'draw-roof')}
-                  className={`rounded-xl text-xs font-bold gap-2 ${
-                    activeDrawMode === 'draw-roof' ? 'bg-blue-600 text-white' : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  <SquareDashedBottomCode className="w-4 h-4" /> Draw Perimeter
-                </Button>
+              <RoofEditor
+                isDrawing={activeDrawMode === 'draw-roof'}
+                onToggleDrawing={() => setActiveDrawMode(m => m === 'draw-roof' ? 'view' : 'draw-roof')}
+                onClearPoints={() => updateRoofPoints([])}
+                onResetDefault={() => updateRoofPoints([
+                  { x: -14, y: -10 },
+                  { x: 14, y: -10 },
+                  { x: 14, y: 10 },
+                  { x: -14, y: 10 }
+                ])}
+                pointCount={design.points?.length || 4}
+              />
 
-                <Button
-                  variant={activeDrawMode === 'add-obstacle' ? 'default' : 'outline'}
-                  onClick={() => setActiveDrawMode(activeDrawMode === 'add-obstacle' ? 'view' : 'add-obstacle')}
-                  className={`rounded-xl text-xs font-bold gap-2 ${
-                    activeDrawMode === 'add-obstacle' ? 'bg-blue-600 text-white' : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  <Plus className="w-4 h-4" /> Add Water Tank
-                </Button>
-              </div>
+              <RoofInput
+                roofPoints={design.points}
+                pitch={roofPitch}
+                azimuth={roofAzimuth}
+                onPitchChange={setRoofPitch}
+                onAzimuthChange={setRoofAzimuth}
+              />
 
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-2">
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-500 font-medium">Usable Roof Area:</span>
-                  <span className="font-bold text-slate-800">560 sq. ft (~52 m²)</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-500 font-medium">Obstacle Shading Buffer:</span>
-                  <span className="font-bold text-amber-600">1.5m radial setback</span>
-                </div>
-              </div>
+              <ObstacleTools
+                obstacles={design.obstacles}
+                onAddObstacle={handleAddObstacleType}
+                onRemoveObstacle={handleRemoveObstacle}
+              />
             </div>
           )}
 
           {step === 3 && (
             <div className="space-y-4">
               <div>
-                <h3 className="font-bold text-base text-slate-900">3. Solar Panel Placement</h3>
-                <p className="text-xs text-slate-500 mt-0.5">Panels are oriented South at 18° optimal tilt for maximum annual irradiance.</p>
+                <h3 className="font-bold text-base text-slate-900">3. Solar Hardware &amp; Arrays</h3>
+                <p className="text-xs text-slate-500 mt-0.5">Select high-efficiency modules, mounting sub-structure, and optimize array density.</p>
               </div>
 
-              <div className="bg-blue-50 border border-blue-200 text-blue-900 p-4 rounded-xl flex items-center justify-between">
-                <div>
-                  <div className="text-xs uppercase tracking-wider font-bold text-blue-600">Array Capacity</div>
-                  <div className="text-2xl font-black text-blue-900 mt-0.5">
-                    {((design.panels.length || 15) * 0.54).toFixed(1)} kWp
-                  </div>
-                </div>
-                <span className="px-3 py-1 rounded-full bg-blue-600 text-white text-xs font-bold shadow-sm">
-                  {design.panels.length || 15} Modules
-                </span>
-              </div>
+              <PanelCatalogPicker
+                selectedId={selectedPanelModel.id}
+                onSelect={setSelectedPanelModel}
+              />
 
-              <div className="flex gap-2">
-                <Button
-                  onClick={handleAutoPopulatePanels}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold gap-2"
-                >
-                  <Sparkles className="w-4 h-4" /> Auto-Fill Roof Capacity
-                </Button>
-              </div>
+              <StructurePicker
+                selectedId={selectedStructure.id}
+                onSelect={setSelectedStructure}
+              />
 
-              {/* Sun Position Simulation Sliders for 3D */}
-              {viewMode === '3D' && (
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                      <Sun className="w-3.5 h-3.5 text-amber-500" /> Sun Shadow Simulation
-                    </span>
-                    <span className="text-[10px] font-mono text-slate-400">12:30 PM Solar Noon</span>
-                  </div>
+              <PanelEditor
+                panels={design.panels}
+                onAutoPlace={handleAutoPopulatePanels}
+                onClearPanels={handleClearPanels}
+                onAddSinglePanel={handleAddSinglePanel}
+                panelModelName={selectedPanelModel.model}
+                wattage={selectedPanelModel.wattage}
+              />
 
-                  <div>
-                    <div className="flex justify-between text-[11px] text-slate-500 font-semibold mb-1">
-                      <span>Sun Elevation:</span>
-                      <span>{sunElevation}°</span>
-                    </div>
-                    <input 
-                      type="range" 
-                      min="15" 
-                      max="75" 
-                      value={sunElevation} 
-                      onChange={(e) => setSunElevation(Number(e.target.value))}
-                      className="w-full accent-blue-600 h-1.5 bg-slate-200 rounded-lg cursor-pointer"
-                    />
-                  </div>
-
-                  <div>
-                    <div className="flex justify-between text-[11px] text-slate-500 font-semibold mb-1">
-                      <span>Azimuth (Direction):</span>
-                      <span>{sunAzimuth}° ({sunAzimuth === 180 ? 'South' : sunAzimuth < 180 ? 'South-East' : 'South-West'})</span>
-                    </div>
-                    <input 
-                      type="range" 
-                      min="90" 
-                      max="270" 
-                      value={sunAzimuth} 
-                      onChange={(e) => setSunAzimuth(Number(e.target.value))}
-                      className="w-full accent-blue-600 h-1.5 bg-slate-200 rounded-lg cursor-pointer"
-                    />
-                  </div>
-                </div>
-              )}
+              <LayoutPreview
+                panels={design.panels}
+                obstacles={design.obstacles}
+                systemCapacityKw={(panelCount * selectedPanelModel.wattage) / 1000}
+              />
             </div>
           )}
 
           {step === 4 && (
             <div className="space-y-4">
               <div>
-                <h3 className="font-bold text-base text-slate-900">4. Review &amp; Financial Summary</h3>
+                <h3 className="font-bold text-base text-slate-900">4. Review &amp; Quotation</h3>
                 <p className="text-xs text-slate-500 mt-0.5">Calculated generation output, DISCOM net-meter offsets, and estimated return on investment.</p>
               </div>
               <ResultsSummary />
@@ -368,7 +470,7 @@ export const DesignerWizard = () => {
         </div>
 
         {/* Footer Navigation */}
-        <div className="p-5 border-t border-slate-200 bg-slate-50/70 flex justify-between items-center">
+        <div className="p-4 border-t border-slate-200 bg-slate-50/70 flex justify-between items-center">
           <Button 
             variant="ghost"
             disabled={step === 1 || isSubmitting} 
@@ -401,74 +503,136 @@ export const DesignerWizard = () => {
       <div className="flex-1 relative overflow-hidden bg-slate-950 flex flex-col">
         {/* Top Control Bar */}
         <div className="absolute top-4 right-4 z-30 flex items-center gap-2">
-          {/* 2D / 3D Switcher */}
-          <div className="bg-slate-900/90 backdrop-blur-md p-1 rounded-xl border border-slate-700 shadow-xl flex gap-1">
-            <button 
-              onClick={() => setViewMode('2D')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                viewMode === '2D' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              2D Blueprint
-            </button>
-            <button 
-              onClick={() => setViewMode('3D')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                viewMode === '3D' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              3D Solar View
-            </button>
-          </div>
+          {/* Capture Snapshot Button */}
+          <CaptureButton />
 
-          {/* Quick Zoom Buttons */}
+          {/* 2D Satellite Map vs 3D Model Toggle */}
           <div className="bg-slate-900/90 backdrop-blur-md p-1 rounded-xl border border-slate-700 shadow-xl flex items-center gap-1">
             <button
-              onClick={() => setZoomLevel(z => Math.min(z + 1, 21))}
-              className="p-1.5 text-slate-300 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
-              title="Zoom In"
+              onClick={() => setViewMode('2d')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                viewMode === '2d'
+                  ? 'bg-blue-600 text-white shadow-md'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+              }`}
             >
-              <ZoomIn className="w-4 h-4" />
+              <MapIcon className="w-3.5 h-3.5" />
+              <span>2D Map View</span>
             </button>
             <button
-              onClick={() => setZoomLevel(z => Math.max(z - 1, 16))}
-              className="p-1.5 text-slate-300 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
-              title="Zoom Out"
+              onClick={() => setViewMode('3d')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                viewMode === '3d'
+                  ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+              }`}
             >
-              <ZoomOut className="w-4 h-4" />
+              <Box className="w-3.5 h-3.5" />
+              <span>3D Model</span>
             </button>
           </div>
+
+          {/* Quick Zoom Buttons (for 2D Map) */}
+          {viewMode === '2d' && (
+            <div className="bg-slate-900/90 backdrop-blur-md p-1 rounded-xl border border-slate-700 shadow-xl flex items-center gap-1">
+              <button
+                onClick={() => setZoomLevel(z => Math.min(z + 1, 20))}
+                className="p-1.5 text-slate-300 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
+                title="Zoom In"
+              >
+                <ZoomIn className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => setZoomLevel(z => Math.max(z - 1, 15))}
+                className="p-1.5 text-slate-300 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
+                title="Zoom Out"
+              >
+                <ZoomOut className="w-4 h-4" />
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Viewport Content */}
+        {/* Viewport Content - 3D Solar Model or 2D Satellite Map */}
         <div className="w-full h-full relative">
-          {viewMode === '3D' ? (
-            <div className="w-full h-full relative">
+          {viewMode === '3d' ? (
+            <>
               <Scene3D
+                location={selectedLocation}
                 roofPoints={design.points}
                 panels={design.panels}
                 obstacles={design.obstacles}
                 sunAzimuth={sunAzimuth}
                 sunElevation={sunElevation}
+                tiltAngle={selectedStructure.tiltAngle}
               />
-              {/* 3D Interaction Hint overlay */}
-              <div className="absolute top-4 left-4 z-20 bg-slate-900/80 backdrop-blur-md px-3.5 py-2 rounded-xl border border-slate-700 text-[11px] text-slate-300 pointer-events-none flex items-center gap-2">
-                <RotateCw className="w-3.5 h-3.5 text-blue-400 animate-spin" style={{ animationDuration: '6s' }} />
-                <span>Drag mouse to orbit 3D model • Scroll to zoom</span>
+
+              {/* Floating Sun Controls at Bottom-Right */}
+              <div className="absolute bottom-5 right-5 z-20 w-80">
+                <SunControls
+                  azimuth={sunAzimuth}
+                  elevation={sunElevation}
+                  onAzimuthChange={setSunAzimuth}
+                  onElevationChange={setSunElevation}
+                />
               </div>
-            </div>
+
+              {/* Floating Shade Legend at Bottom-Left */}
+              <div className="absolute bottom-5 left-5 z-20">
+                <ShadeLegend />
+              </div>
+
+              {/* 3D Location & Interaction Hint overlay */}
+              <div className="absolute top-4 left-4 z-20 bg-slate-900/85 backdrop-blur-md px-3.5 py-2.5 rounded-xl border border-slate-700/80 shadow-2xl flex items-center gap-2.5">
+                <RotateCw className="w-4 h-4 text-blue-400 animate-spin" style={{ animationDuration: '6s' }} />
+                <div>
+                  <p className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <span>3D Solar Mesh</span>
+                    <span className="text-[10px] text-emerald-400 font-mono">({selectedLocation.title.split(',')[0]})</span>
+                  </p>
+                  <p className="text-[10px] text-slate-400">Drag to orbit 360° • Scroll to zoom in/out</p>
+                </div>
+              </div>
+            </>
           ) : (
-            <MapView
-              address={searchQuery}
-              roofPoints={design.points}
-              panels={design.panels}
-              obstacles={design.obstacles}
-              onRoofPointsChange={updateRoofPoints}
-              onAddObstacle={addObstacle}
-              onAddPanel={addPanel}
-              activeMode={activeDrawMode}
-              zoomLevel={zoomLevel}
-            />
+            <>
+              <MapView
+                location={selectedLocation}
+                roofPoints={design.points}
+                panels={design.panels}
+                obstacles={design.obstacles}
+                onRoofPointsChange={updateRoofPoints}
+                onAddObstacle={addObstacle}
+                onAddPanel={addPanel}
+                activeMode={activeDrawMode}
+                zoomLevel={zoomLevel}
+                onZoomChange={setZoomLevel}
+              />
+
+              {/* 2D Satellite Map Info Badge & Interactive Instructions */}
+              <div className="absolute top-4 left-4 z-20 flex flex-col gap-2">
+                <div className="bg-slate-900/90 backdrop-blur-md px-3.5 py-2.5 rounded-xl border border-slate-700/80 shadow-2xl flex items-center gap-2.5">
+                  <MapPin className="w-4 h-4 text-emerald-400" />
+                  <div>
+                    <p className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <span>2D Satellite Rooftop Selector</span>
+                      <span className="text-[10px] text-blue-400 font-mono">({selectedLocation.title.split(',')[0]})</span>
+                    </p>
+                    <p className="text-[10px] text-slate-300">
+                      {activeDrawMode === 'draw-roof'
+                        ? '✏️ Click corners on your rooftop in satellite view to outline solar installation area'
+                        : 'Double-click or scroll wheel to zoom into your property • Click & drag to center'}
+                    </p>
+                  </div>
+                </div>
+
+                {activeDrawMode === 'draw-roof' && (
+                  <div className="bg-amber-950/90 backdrop-blur-md border border-amber-600/80 px-3 py-1.5 rounded-lg text-amber-200 text-xs font-medium flex items-center gap-2 animate-pulse">
+                    <span>Drawing Mode Active: Click on the roof corners. Vertices: {design.points?.length || 0}</span>
+                  </div>
+                )}
+              </div>
+            </>
           )}
         </div>
       </div>
