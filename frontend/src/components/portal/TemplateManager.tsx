@@ -42,6 +42,7 @@ interface QuoteTemplate {
   specifications: string;
   warrantyTerms?: WarrantyTerm[];
   sourceSubtitle?: string;
+  sourceTemplateId?: string;
 }
 
 const STORAGE_KEY = "solarx_quote_templates";
@@ -133,35 +134,35 @@ export default function TemplateManager({ open, onClose }: { open: boolean; onCl
     setEditing(null);
   };
 
-  const handleUseAsOrgTemplate = (base: QuoteTemplate) => {
-    const orgVariantName = base.name.includes("- organization variant")
-      ? base.name
-      : `${base.name} - organization variant - org`;
-
-    // If an organization draft variant already exists for this template, edit that one instead of creating another duplicate!
-    const existingDraft = templates.find(
-      t => t.status === "DRAFT" && (t.name === orgVariantName || t.name.startsWith(base.name))
-    );
-
-    if (existingDraft) {
-      setEditing(existingDraft);
+  const handleUseAsOrgTemplate = (target: QuoteTemplate) => {
+    // If it's already a draft, open it
+    if (target.status === "DRAFT") {
+      setEditing(target);
       return;
     }
 
-    const draftVariant: QuoteTemplate = {
-      ...base,
-      id: "TPL-" + Date.now().toString(36).toUpperCase(),
+    // Clean base name from any existing variant suffix
+    const cleanBaseName = target.name
+      .replace(/\s*-\s*organization variant.*$/i, "")
+      .trim();
+
+    const orgVariantName = `${cleanBaseName} - organization variant - org`;
+
+    // Transform this template in-place into an organization draft variant
+    const updatedTemplate: QuoteTemplate = {
+      ...target,
       name: orgVariantName,
       status: "DRAFT",
       isDefault: false,
       isOrgTemplate: true,
       sourceSubtitle: "Organization • v1 • frozen when used",
-      rules: base.scalingRules.length,
-      scalingRules: base.scalingRules.map(r => ({ ...r, id: "r-" + Math.random().toString(36).slice(2, 8) })),
-      warrantyTerms: base.warrantyTerms ? base.warrantyTerms.map(w => ({ ...w, id: "w-" + Math.random().toString(36).slice(2, 8) })) : [],
+      rules: target.scalingRules.length,
+      scalingRules: target.scalingRules.map(r => ({ ...r, id: "r-" + Math.random().toString(36).slice(2, 8) })),
+      warrantyTerms: target.warrantyTerms ? target.warrantyTerms.map(w => ({ ...w, id: "w-" + Math.random().toString(36).slice(2, 8) })) : [],
     };
-    save([draftVariant, ...templates]);
-    setEditing(draftVariant);
+
+    save(templates.map(t => t.id === target.id ? updatedTemplate : t));
+    setEditing(updatedTemplate);
   };
 
   const handlePublish = (id: string) => {
