@@ -26,6 +26,7 @@ interface Project {
 interface TeamMember {
   id: string;
   name: string;
+  role?: string;
   location?: string;
   assignedProjectId?: string;
   task?: string;

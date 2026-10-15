@@ -38,54 +38,62 @@ export const CustomerQuotations = () => {
   const [quotations, setQuotations] = useState<QuotationItem[]>(DEFAULT_QUOTES);
   const [isDbSynced, setIsDbSynced] = useState(false);
 
-  useEffect(() => {
-    let isMounted = true;
-    async function fetchQuotes() {
-      try {
-        const res = await fetch('http://localhost:5000/api/portal/quotations');
-        if (res.ok) {
-          const dbQuotes = await res.json();
-          if (isMounted && Array.isArray(dbQuotes) && dbQuotes.length > 0) {
-            const mapped = dbQuotes.map(q => ({
-              id: q.id,
-              date: q.created_at ? new Date(q.created_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : 'Oct 01, 2026',
-              project: q.title || 'Turnkey Rooftop Solar 6.5 kWp EPC',
-              validUntil: 'Nov 01, 2026',
-              status: q.status || 'SENT',
-              advancePaid: q.advance_paid || false,
-              totalAmount: q.gross_price ? `₹${Number(q.gross_price).toLocaleString('en-IN')}` : '₹3,45,000',
-              subsidyDeduction: q.subsidy ? `₹${Number(q.subsidy).toLocaleString('en-IN')}` : '₹78,000',
-              netPayable: q.net_payable ? `₹${Number(q.net_payable).toLocaleString('en-IN')}` : '₹2,67,000',
-              bomSummary: q.bom_summary || '12x 540W Modules, 6kW Hybrid Inverter, Elevated Structure',
-              warranty: q.warranty || 'Includes 25-Year Performance Warranty & DISCOM Net-Metering'
-            }));
-            setQuotations(mapped);
-            setIsDbSynced(true);
-            localStorage.setItem('solarx_quotations', JSON.stringify(mapped));
-            return;
-          }
+  const fetchQuotes = async () => {
+    try {
+      const res = await fetch('http://localhost:5000/api/portal/quotations');
+      if (res.ok) {
+        const dbQuotes = await res.json();
+        if (Array.isArray(dbQuotes) && dbQuotes.length > 0) {
+          const mapped = dbQuotes.map(q => ({
+            id: q.id,
+            date: q.created_at ? new Date(q.created_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : 'Oct 01, 2026',
+            project: q.title || 'Turnkey Rooftop Solar 6.5 kWp EPC',
+            validUntil: 'Nov 01, 2026',
+            status: q.status || 'SENT',
+            advancePaid: q.advance_paid || false,
+            totalAmount: q.gross_price ? `₹${Number(q.gross_price).toLocaleString('en-IN')}` : '₹3,45,000',
+            subsidyDeduction: q.subsidy ? `₹${Number(q.subsidy).toLocaleString('en-IN')}` : '₹78,000',
+            netPayable: q.net_payable ? `₹${Number(q.net_payable).toLocaleString('en-IN')}` : '₹2,67,000',
+            bomSummary: q.bom_summary || '12x 540W Modules, 6kW Hybrid Inverter, Elevated Structure',
+            warranty: q.warranty || 'Includes 25-Year Performance Warranty & DISCOM Net-Metering'
+          }));
+          setQuotations(mapped);
+          setIsDbSynced(true);
+          localStorage.setItem('solarx_quotations', JSON.stringify(mapped));
+          return;
         }
-      } catch (err) {
-        console.warn('Backend quotations fetch failed, using local fallback:', err);
       }
-
-      try {
-        const raw = localStorage.getItem('solarx_quotations');
-        if (raw && isMounted) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setQuotations([...parsed, ...DEFAULT_QUOTES.filter(d => !parsed.some(p => p.id === d.id))]);
-            return;
-          }
-        }
-      } catch (e) {
-        console.error(e);
-      }
-      if (isMounted) setQuotations(DEFAULT_QUOTES);
+    } catch (err) {
+      console.warn('Backend quotations fetch failed, using local fallback:', err);
     }
 
-    fetchQuotes();
-    return () => { isMounted = false; };
+    try {
+      const raw = localStorage.getItem('solarx_quotations');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setQuotations([...parsed, ...DEFAULT_QUOTES.filter(d => !parsed.some(p => p.id === d.id))]);
+          return;
+        }
+      }
+    } catch (e) {
+      console.error(e);
+    }
+    setQuotations(DEFAULT_QUOTES);
+  };
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchQuotes();
+    }, 0);
+    const handleStorage = () => {
+      fetchQuotes();
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('storage', handleStorage);
+    };
   }, []);
 
   const [payingQuote, setPayingQuote] = useState<QuotationItem | null>(null);
@@ -371,7 +379,11 @@ export const CustomerQuotations = () => {
       )}
 
       {/* Template Manager Modal */}
-      <TemplateManager open={showTemplates} onClose={() => setShowTemplates(false)} />
+      <TemplateManager
+        open={showTemplates}
+        onClose={() => setShowTemplates(false)}
+        onPublished={fetchQuotes}
+      />
     </div>
   );
 };

@@ -355,7 +355,7 @@ export default function Payments() {
 
     const newStatement: StatementItem = {
       id: `INV-2026-${String(statements.length + 10).padStart(2, '0')}`,
-      date: new Date().toLocaleDateString('en-US', { month: 'short', day: '01', year: 'numeric' }),
+      date: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
       billingMonth: newMonth,
       utilityBilled: Number(newUtilityBilled),
       solarSaved: calculatedSavings,

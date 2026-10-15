@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { Suspense, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { 
@@ -30,7 +30,7 @@ interface QuotationItem {
   phone?: string;
 }
 
-export default function QuotationPaymentPage() {
+function QuotationPaymentContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const quoteId = searchParams.get("id") || "";
@@ -76,7 +76,7 @@ export default function QuotationPaymentPage() {
   const handlePay = () => {
     setProcessing(true);
 
-    setTimeout(() => {
+    setTimeout(async () => {
       try {
         // 1. Update quote in solarx_quotations
         const raw = localStorage.getItem("solarx_quotations");
@@ -403,5 +403,17 @@ export default function QuotationPaymentPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function QuotationPaymentPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+      </div>
+    }>
+      <QuotationPaymentContent />
+    </Suspense>
   );
 }

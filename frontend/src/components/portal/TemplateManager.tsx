@@ -111,7 +111,15 @@ const inp = "w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm tex
 const lbl = "text-[10px] font-bold text-slate-400 uppercase tracking-[0.08em] block mb-1";
 
 // ─── Component ───────────────────────────────────────────────────────────────
-export default function TemplateManager({ open, onClose }: { open: boolean; onClose: () => void }) {
+export default function TemplateManager({
+  open,
+  onClose,
+  onPublished
+}: {
+  open: boolean;
+  onClose: () => void;
+  onPublished?: () => void;
+}) {
   const [templates, setTemplates] = useState<QuoteTemplate[]>([]);
   const [editing, setEditing] = useState<QuoteTemplate | null>(null);
 
@@ -165,8 +173,89 @@ export default function TemplateManager({ open, onClose }: { open: boolean; onCl
     setEditing(updatedTemplate);
   };
 
-  const handlePublish = (id: string) => {
-    save(templates.map(t => t.id === id ? { ...t, status: "ACTIVE" } : t));
+  const handlePublish = async (id: string) => {
+    // 1. Update template status to ACTIVE
+    const target = templates.find(t => t.id === id);
+    const updated = templates.map(t => t.id === id ? { ...t, status: "ACTIVE" as const } : t);
+    save(updated);
+
+    if (target) {
+      // 2. Calculate values from template
+      const capacityNum = parseFloat(target.referenceCapacity) || 5.0;
+      const ratePerWatt = 54; // standard benchmark
+      const grossNum = Math.round(capacityNum * 1000 * ratePerWatt);
+      const subsidyNum = target.subsidy ? parseFloat(target.subsidy) : (capacityNum >= 3 ? 78000 : capacityNum * 26000);
+      const netPayableNum = Math.max(0, grossNum - subsidyNum);
+      const advanceDueNum = Math.round(netPayableNum * 0.20);
+      const panelsCount = Math.ceil((capacityNum * 1000) / 540);
+
+      const idSuffix = target.id.replace(/[^a-zA-Z0-9]/g, "").slice(-4) || "888";
+      const newQuoteId = `QTN-2026-${idSuffix}`;
+      const validityDaysCount = parseInt(target.validityDays, 10) || 15;
+      const validUntilDate = `Nov ${validityDaysCount}, 2026`;
+      const createdDate = "Oct 15, 2026";
+
+      const bomSummaryText = `${panelsCount}x 540W Tier-1 Panels • ${capacityNum} kW Inverter • Mounting Structure & Accessories`;
+      const warrantySummary = (target.warrantyTerms && target.warrantyTerms.length > 0)
+        ? target.warrantyTerms.map(w => w.title).join(" • ")
+        : "Includes 25-Year Performance Warranty & DISCOM Net-Metering";
+
+      const newQuotePayload = {
+        id: newQuoteId,
+        project: target.proposalTitle || target.name || "Turnkey Rooftop Solar Package",
+        date: createdDate,
+        validUntil: validUntilDate,
+        totalAmount: `₹${grossNum.toLocaleString("en-IN")}`,
+        subsidyDeduction: `- ₹${subsidyNum.toLocaleString("en-IN")}`,
+        netPayable: `₹${netPayableNum.toLocaleString("en-IN")}`,
+        bomSummary: bomSummaryText,
+        warranty: warrantySummary,
+        status: "SENT",
+        advancePaid: false,
+      };
+
+      // 3. Save into solarx_quotations in localStorage
+      try {
+        const rawQuotes = localStorage.getItem("solarx_quotations");
+        const existingQuotes = rawQuotes ? JSON.parse(rawQuotes) : [];
+        const nextQuotes = [newQuotePayload, ...existingQuotes.filter((q: { id: string }) => q.id !== newQuoteId)];
+        localStorage.setItem("solarx_quotations", JSON.stringify(nextQuotes));
+      } catch (err) {
+        console.error("Failed to save published quote to localStorage:", err);
+      }
+
+      // 4. Save into backend PostgreSQL database
+      try {
+        await fetch("http://localhost:5000/api/portal/quotations", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: newQuoteId,
+            title: newQuotePayload.project,
+            system_size: `${capacityNum} kWp`,
+            panel_type: "540W Mono PERC",
+            inverter_type: `${capacityNum} kW Hybrid Inverter`,
+            panel_count: panelsCount,
+            gross_price: grossNum,
+            subsidy: subsidyNum,
+            net_payable: netPayableNum,
+            advance_due: advanceDueNum,
+            status: "SENT",
+            bom_summary: bomSummaryText,
+            warranty: warrantySummary
+          })
+        });
+      } catch (err) {
+        console.warn("Backend quote publish sync skipped:", err);
+      }
+
+      // 5. Fire window storage event, invoke callback and close modal so Quotations page reflects it immediately
+      window.dispatchEvent(new Event("storage"));
+      if (onPublished) {
+        onPublished();
+      }
+      onClose();
+    }
   };
 
   const handleDeleteTemplate = (id: string, e: React.MouseEvent) => {

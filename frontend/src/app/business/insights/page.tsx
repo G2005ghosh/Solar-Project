@@ -319,7 +319,7 @@ export default function InsightsPage() {
                 />
                 <Tooltip 
                   contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                  formatter={(value: number) => [`₹${value.toLocaleString()}`, '']}
+                  formatter={(value: any) => [`₹${Number(value || 0).toLocaleString()}`, '']}
                 />
                 <Area type="monotone" dataKey="previous" stroke="#94a3b8" strokeWidth={2} strokeDasharray="5 5" fillOpacity={1} fill="url(#colorPrev)" />
                 <Area type="monotone" dataKey="current" stroke="#1C64F2" strokeWidth={3} fillOpacity={1} fill="url(#colorCurrent)" />
