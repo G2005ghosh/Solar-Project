@@ -56,9 +56,119 @@ export const CustomerQuotations = () => {
     return () => clearTimeout(timer);
   }, []);
 
+  const [payingQuote, setPayingQuote] = useState<QuotationItem | null>(null);
+  const [paymentSuccess, setPaymentSuccess] = useState<string | null>(null);
+
+  const handleDownloadPDF = (q: QuotationItem) => {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      alert('Pop-up blocked. Please allow pop-ups to download the official quotation PDF.');
+      return;
+    }
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>SolarX Quotation - ${q.id}</title>
+          <style>
+            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #1e293b; padding: 40px; }
+            .header { display: flex; justify-content: space-between; border-bottom: 2px solid #2563eb; padding-bottom: 20px; }
+            .logo { font-size: 26px; font-weight: 800; color: #2563eb; letter-spacing: -0.5px; }
+            .meta { text-align: right; font-size: 13px; color: #64748b; }
+            .section { margin-top: 30px; }
+            .section h3 { font-size: 14px; text-transform: uppercase; color: #2563eb; margin-bottom: 10px; }
+            .table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+            .table th, .table td { border: 1px solid #e2e8f0; padding: 12px; text-align: left; font-size: 14px; }
+            .table th { background: #f8fafc; font-weight: 600; }
+            .financials { margin-top: 25px; margin-left: auto; width: 320px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; }
+            .financials div { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
+            .total { font-weight: 800; font-size: 18px; color: #2563eb; border-top: 1px solid #cbd5e1; padding-top: 8px; }
+            .footer { margin-top: 60px; font-size: 12px; color: #94a3b8; text-align: center; border-top: 1px solid #f1f5f9; padding-top: 20px; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div>
+              <div class="logo">SolarX</div>
+              <div style="font-size: 13px; color: #64748b; margin-top: 4px;">Engineered Solar EPC Solutions</div>
+            </div>
+            <div class="meta">
+              <div><strong>Proposal Ref:</strong> ${q.id}</div>
+              <div><strong>Date:</strong> ${q.date}</div>
+              <div><strong>Valid Until:</strong> ${q.validUntil}</div>
+            </div>
+          </div>
+          <div class="section">
+            <h3>Project Details</h3>
+            <p><strong>System:</strong> ${q.project}</p>
+          </div>
+          <div class="section">
+            <h3>Bill of Materials (BOM)</h3>
+            <p style="font-size: 14px; line-height: 1.6;">${q.bomSummary}</p>
+          </div>
+          <div class="financials">
+            <div><span>Gross System Price:</span> <span>${q.totalAmount}</span></div>
+            <div style="color: #059669;"><span>Govt. Subsidy (DBT):</span> <span>${q.subsidyDeduction}</span></div>
+            <div class="total"><span>Net Payable:</span> <span>${q.netPayable}</span></div>
+          </div>
+          <div class="section" style="margin-top: 35px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 14px;">
+            <strong style="color: #065f46; font-size: 13px;">✓ Warranty & Guarantee</strong>
+            <p style="font-size: 12px; color: #047857; margin: 4px 0 0;">${q.warranty || "Includes 25-Year Performance Warranty & DISCOM Net-Metering approval support."}</p>
+          </div>
+          <div class="footer">
+            Generated via SolarX Platform • Certified Tier-1 Equipment Standards
+          </div>
+          <script>
+            window.onload = function() { window.print(); }
+          </script>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+  };
+
+  const handleConfirmAdvance = (q: QuotationItem) => {
+    try {
+      // 1. Mark advance paid in solarx_quotations
+      const savedQuotes = JSON.parse(localStorage.getItem('solarx_quotations') || '[]');
+      const updatedQuotes = savedQuotes.map((x: QuotationItem) => x.id === q.id ? { ...x, advancePaid: true, status: 'ADVANCE_PAID' } : x);
+      localStorage.setItem('solarx_quotations', JSON.stringify(updatedQuotes));
+
+      // 2. Also register or update in solarx_projects so it immediately progresses into active project execution
+      const existingProjects = JSON.parse(localStorage.getItem('solarx_projects') || '[]');
+      const panelsCount = (q.bomSummary && typeof q.bomSummary === 'string' && q.bomSummary.includes('x'))
+        ? q.bomSummary.split('x')[0]?.trim()
+        : '12';
+
+      const newProject = {
+        id: `PRJ-${q.id.replace('QTN-', '')}`,
+        title: q.project,
+        address: 'Customer Rooftop Site',
+        status: 'SURVEY_SCHEDULED',
+        phase: 'survey',
+        submittedDate: q.date,
+        panels: panelsCount || '12',
+        estimatedSavings: '₹54,000 / yr',
+        netPayable: q.netPayable,
+        totalAmount: q.totalAmount,
+        advancePaid: true,
+        assignedTo: 'Rajesh Kumar (Lead Tech)',
+        quoteRef: q.id,
+      };
+
+      if (!existingProjects.some((p: { id: string }) => p.id === newProject.id)) {
+        existingProjects.unshift(newProject);
+        localStorage.setItem('solarx_projects', JSON.stringify(existingProjects));
+      }
+    } catch (e) {
+      console.error(e);
+    }
+    setPaymentSuccess(q.id);
+    setPayingQuote(null);
+  };
+
   return (
     <div className="space-y-6">
-
       {/* Header + New Quote Button */}
       <div className="flex items-start justify-between gap-4">
         <div>
@@ -129,18 +239,97 @@ export const CustomerQuotations = () => {
                 </div>
 
                 <div className="flex items-center gap-3 w-full sm:w-auto">
-                  <Button variant="outline" className="border-slate-300 gap-1.5 text-slate-700 w-full sm:w-auto">
+                  <Button
+                    variant="outline"
+                    onClick={() => handleDownloadPDF(q)}
+                    className="border-slate-300 gap-1.5 text-slate-700 w-full sm:w-auto hover:bg-slate-50"
+                  >
                     <Download className="w-4 h-4" /> Download PDF Quote
                   </Button>
-                  <Button className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5 font-bold shadow-sm w-full sm:w-auto">
+                  <Button
+                    onClick={() => setPayingQuote(q)}
+                    className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5 font-bold shadow-sm w-full sm:w-auto"
+                  >
                     <Check className="w-4 h-4" /> Accept &amp; Pay Advance
                   </Button>
                 </div>
               </div>
+
+              {paymentSuccess === q.id && (
+                <div className="mt-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between text-xs text-emerald-800">
+                  <div className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-emerald-600" />
+                    <span>Advance payment confirmed! Project moved to technical site survey &amp; engineering phase.</span>
+                  </div>
+                  <Link href="/portal/projects" className="font-bold underline text-emerald-700 hover:text-emerald-900">
+                    View in Projects →
+                  </Link>
+                </div>
+              )}
             </CardContent>
           </Card>
         ))}
       </div>
+
+      {/* Advance Payment Confirmation Modal */}
+      {payingQuote && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 space-y-5 border border-slate-200 animate-in fade-in zoom-in-95">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">Confirm Solar Proposal</h3>
+                <p className="text-xs text-slate-500 mt-0.5">{payingQuote.id} • {payingQuote.project}</p>
+              </div>
+              <button
+                onClick={() => setPayingQuote(null)}
+                className="text-slate-400 hover:text-slate-600 text-sm font-semibold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100 text-sm">
+              <div className="flex justify-between text-slate-600">
+                <span>Net Payable:</span>
+                <span className="font-bold text-slate-900">{payingQuote.netPayable}</span>
+              </div>
+              <div className="flex justify-between text-slate-600">
+                <span>Advance Required (20%):</span>
+                <span className="font-bold text-blue-600">
+                  ₹{(Math.round((parseFloat(payingQuote.netPayable.replace(/[^\d.]/g, '') || '0') * 0.20)).toLocaleString('en-IN'))}
+                </span>
+              </div>
+              <div className="pt-2 border-t border-slate-200/80 text-xs text-slate-500">
+                Payment locks your commercial equipment allocation and schedules the site engineering team.
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <Button
+                variant="outline"
+                onClick={() => setPayingQuote(null)}
+                className="rounded-xl border-slate-200 text-slate-600 text-sm"
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => handleConfirmAdvance(payingQuote)}
+                className="rounded-xl border-blue-200 text-blue-700 hover:bg-blue-50 text-sm font-semibold"
+              >
+                Quick Confirm
+              </Button>
+              <Link href={`/portal/quotations/pay?id=${payingQuote.id}`}>
+                <Button
+                  className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold gap-2 text-sm shadow-md"
+                >
+                  <Check className="w-4 h-4" /> Pay &amp; Start Installation →
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Template Manager Modal */}
       <TemplateManager open={showTemplates} onClose={() => setShowTemplates(false)} />

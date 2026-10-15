@@ -1,14 +1,14 @@
 'use client';
 
+import { use } from 'react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, CheckCircle2, Calendar, HardHat, FileCheck, ShieldCheck } from 'lucide-react';
-import { CustomerFacingLabels } from '@shared/workflow/labels';
-import { ProjectStatus } from '@shared/workflow/statuses';
+import { ArrowLeft, CheckCircle2, HardHat } from 'lucide-react';
 
-export default function ProjectDetailPage({ params }: { params: { id: string } }) {
-  const projectId = params?.id || 'PRJ-1042';
+export default function ProjectDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = use(params);
+  const projectId = resolvedParams?.id || 'PRJ-1042';
 
   const milestones = [
     { name: 'Self-Design Submitted', date: 'Oct 01, 2026', done: true, desc: 'Drawn 13 panels on rooftop.' },

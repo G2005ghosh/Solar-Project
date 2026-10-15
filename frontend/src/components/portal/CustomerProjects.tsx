@@ -1,33 +1,77 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Plus, Clock, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Plus, Clock, ArrowRight, CheckCircle2, AlertCircle, Trash2 } from 'lucide-react';
 import { CustomerFacingLabels } from '@shared/workflow/labels';
 import { ProjectStatus } from '@shared/workflow/statuses';
 
+interface ProjectItem {
+  id: string;
+  title: string;
+  address: string;
+  status: ProjectStatus | string;
+  submittedDate: string;
+  panels: number | string;
+  estimatedSavings: string;
+}
+
+const DEFAULT_PROJECTS: ProjectItem[] = [
+  {
+    id: 'PRJ-1042',
+    title: 'Residential Rooftop 6.5 kWp',
+    address: 'Plot 42, Green Valley Enclave, Sector 8',
+    status: ProjectStatus.UNDER_REVIEW,
+    submittedDate: 'Oct 01, 2026',
+    panels: 13,
+    estimatedSavings: '₹54,000 / yr',
+  },
+  {
+    id: 'PRJ-0988',
+    title: 'Farmhouse Installation 3.0 kWp',
+    address: 'Survey No. 12, Riverside Farm',
+    status: ProjectStatus.SURVEY_SCHEDULED,
+    submittedDate: 'Sep 24, 2026',
+    panels: 6,
+    estimatedSavings: '₹28,500 / yr',
+  },
+];
+
 export const CustomerProjects = () => {
-  const projects = [
-    {
-      id: 'PRJ-1042',
-      title: 'Residential Rooftop 6.5 kWp',
-      address: 'Plot 42, Green Valley Enclave, Sector 8',
-      status: ProjectStatus.UNDER_REVIEW,
-      submittedDate: 'Oct 01, 2026',
-      panels: 13,
-      estimatedSavings: '₹54,000 / yr',
-    },
-    {
-      id: 'PRJ-0988',
-      title: 'Farmhouse Installation 3.0 kWp',
-      address: 'Survey No. 12, Riverside Farm',
-      status: ProjectStatus.SURVEY_SCHEDULED,
-      submittedDate: 'Sep 24, 2026',
-      panels: 6,
-      estimatedSavings: '₹28,500 / yr',
-    },
-  ];
+  const [projects, setProjects] = useState<ProjectItem[]>(DEFAULT_PROJECTS);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        const raw = localStorage.getItem('solarx_projects');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setProjects([...parsed, ...DEFAULT_PROJECTS.filter(d => !parsed.some((p: ProjectItem) => p.id === d.id))]);
+            return;
+          }
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      setProjects(DEFAULT_PROJECTS);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const handleDeleteProject = (projectId: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const updated = projects.filter(p => p.id !== projectId);
+    setProjects(updated);
+    try {
+      localStorage.setItem('solarx_projects', JSON.stringify(updated));
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   const getStatusBadge = (status: ProjectStatus) => {
     switch (status) {
@@ -105,7 +149,15 @@ export const CustomerProjects = () => {
                 </div>
               </div>
 
-              <div className="flex justify-end pt-2">
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  title="Delete project"
+                  onClick={(e) => handleDeleteProject(project.id, e)}
+                  className="w-8 h-8 rounded-lg text-slate-300 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors shrink-0"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
                 <Link href={`/portal/projects/${project.id}`}>
                   <Button variant="outline" size="sm" className="gap-1.5 text-blue-600 border-blue-200 hover:bg-blue-50">
                     View Project Details <ArrowRight className="w-3.5 h-3.5" />
