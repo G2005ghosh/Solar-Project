@@ -1,28 +1,60 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { FileSpreadsheet, Download, Check, ShieldCheck, Plus } from 'lucide-react';
-import { ProjectStatus } from '@shared/workflow/statuses';
 import Link from 'next/link';
 import TemplateManager from './TemplateManager';
 
+interface QuotationItem {
+  id: string;
+  project: string;
+  date: string;
+  validUntil: string;
+  totalAmount: string;
+  subsidyDeduction: string;
+  netPayable: string;
+  bomSummary: string;
+  warranty?: string;
+}
+
+const DEFAULT_QUOTES: QuotationItem[] = [
+  {
+    id: 'QTN-2026-081',
+    project: 'Residential Rooftop 6.5 kWp',
+    date: 'Oct 02, 2026',
+    validUntil: 'Oct 16, 2026',
+    totalAmount: '₹3,45,000',
+    subsidyDeduction: '- ₹78,000',
+    netPayable: '₹2,67,000',
+    bomSummary: '13x 500W Modules, 6kW Hybrid Inverter, Elevated Aluminum Structure, AC/DC DBs, Earthing Kit',
+    warranty: 'Includes 25-Year Performance Warranty & DISCOM Net-Metering',
+  }
+];
+
 export const CustomerQuotations = () => {
   const [showTemplates, setShowTemplates] = useState(false);
-  const quotations = [
-    {
-      id: 'QTN-2026-081',
-      project: 'Residential Rooftop 6.5 kWp',
-      date: 'Oct 02, 2026',
-      validUntil: 'Oct 16, 2026',
-      totalAmount: '₹3,45,000',
-      subsidyDeduction: '- ₹78,000',
-      netPayable: '₹2,67,000',
-      status: ProjectStatus.QUOTE_SENT,
-      bomSummary: '13x 500W Modules, 6kW Hybrid Inverter, Elevated Aluminum Structure, AC/DC DBs, Earthing Kit',
-    }
-  ];
+  const [quotations, setQuotations] = useState<QuotationItem[]>(DEFAULT_QUOTES);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        const raw = localStorage.getItem('solarx_quotations');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setQuotations([...parsed, ...DEFAULT_QUOTES.filter(d => !parsed.some(p => p.id === d.id))]);
+            return;
+          }
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      setQuotations(DEFAULT_QUOTES);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <div className="space-y-6">

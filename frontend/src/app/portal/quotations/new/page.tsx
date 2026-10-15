@@ -83,10 +83,27 @@ export default function NewQuotationPage() {
   const handleGenerate = () => {
     const qid = "QTN-" + new Date().getFullYear() + "-" + Math.floor(Math.random() * 900 + 100);
     const saved = JSON.parse(localStorage.getItem("solarx_quotations") || "[]");
-    saved.push({ id: qid, ...form, netPayable: netPayable(form), createdAt: new Date().toLocaleDateString("en-IN") });
+
+    const validDate = new Date();
+    validDate.setDate(validDate.getDate() + 14);
+
+    const newQuote = {
+      id: qid,
+      project: `${form.fullName ? form.fullName + "'s " : ""}Solar System (${form.systemSize || "5"} kW)`,
+      date: new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }),
+      validUntil: validDate.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }),
+      totalAmount: formatINR(form.grossPrice),
+      subsidyDeduction: form.subsidy && form.subsidy !== "0" ? `- ${formatINR(form.subsidy)}` : "₹0",
+      netPayable: "₹" + netPayable(form),
+      bomSummary: `${form.panelCount || "10"}x ${form.panelType} Panels, 1x ${form.inverterType} Inverter, Elevated Mounting Kit (${form.roofType}), AC/DC Distribution Box, Earthing Kit`,
+      warranty: "Includes 25-Year Performance Warranty & DISCOM Net-Metering",
+      ...form,
+    };
+
+    saved.unshift(newQuote);
     localStorage.setItem("solarx_quotations", JSON.stringify(saved));
     setGenerated(true);
-    setTimeout(() => router.push("/portal/quotations"), 2500);
+    setTimeout(() => router.push("/portal/quotations"), 1500);
   };
 
   return (

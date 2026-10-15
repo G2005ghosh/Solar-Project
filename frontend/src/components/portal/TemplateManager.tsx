@@ -357,80 +357,108 @@ export default function TemplateManager({ open, onClose }: { open: boolean; onCl
 
   /* ═══════════════════════ LIBRARY ═══════════════════════ */
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white rounded-[28px] shadow-2xl w-full max-w-[1040px] h-[85vh] flex flex-col overflow-hidden border border-slate-200/60 ring-1 ring-black/[0.03]">
+    <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-md flex items-center justify-center p-4 transition-all duration-300">
+      <div className="bg-white rounded-[28px] shadow-2xl w-full max-w-[1060px] h-[88vh] flex flex-col overflow-hidden border border-slate-200/80 ring-1 ring-black/[0.05]">
         {/* Header */}
-        <div className="px-8 pt-7 pb-5 border-b border-slate-100 shrink-0 bg-gradient-to-b from-slate-50/80 to-white">
-          <p className="text-[10px] font-extrabold text-blue-600 uppercase tracking-[0.12em] mb-1.5">Reusable Commercial Source</p>
+        <div className="px-8 pt-7 pb-5 border-b border-slate-100 shrink-0 bg-gradient-to-b from-slate-50/90 via-white to-white">
+          <div className="flex items-center gap-2 mb-1.5">
+            <span className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
+            <p className="text-[10px] font-extrabold text-blue-600 uppercase tracking-[0.14em]">Reusable Commercial Source</p>
+          </div>
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h2 className="text-[22px] font-extrabold text-slate-900 leading-tight">Commercial templates</h2>
-              <p className="text-slate-400 text-[13px] mt-1.5 leading-relaxed max-w-xl">
+              <h2 className="text-[23px] font-extrabold text-slate-900 tracking-tight leading-tight">Commercial templates</h2>
+              <p className="text-slate-500 text-[13px] mt-1.5 leading-relaxed max-w-xl">
                 Copy or create → edit details → save draft → publish for quotations. Published copies stay unchanged; New revision lets you update them safely.
               </p>
             </div>
-            <div className="flex items-center gap-2.5 shrink-0 pt-0.5">
-              <Button onClick={() => setEditing(newTemplate())} variant="outline" className="gap-1.5 border-slate-200 rounded-xl font-semibold h-9 text-[13px]">
-                <Plus className="w-3.5 h-3.5" /> New template
+            <div className="flex items-center gap-3 shrink-0 pt-0.5">
+              <Button onClick={() => setEditing(newTemplate())} variant="outline" className="gap-2 border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-800 rounded-xl font-semibold h-9 text-[13px] shadow-sm transition-all">
+                <Plus className="w-3.5 h-3.5 text-blue-600" /> New template
               </Button>
-              <button onClick={onClose} className="text-slate-400 hover:text-slate-600 font-medium text-[13px] flex items-center gap-1 transition-colors">
+              <button onClick={onClose} className="text-slate-400 hover:text-slate-700 font-medium text-[13px] flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-100/80 transition-colors">
                 Close <X className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
         </div>
 
-        {/* Table */}
-        <div className="flex-1 overflow-y-auto p-8">
-          <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm min-w-[860px]">
+        {/* Table Body */}
+        <div className="flex-1 overflow-y-auto p-8 bg-slate-50/30">
+          <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-sm min-w-[880px]">
             {/* Column headers */}
-            <div className="grid grid-cols-[1fr_110px_65px_140px_90px_230px] gap-3 px-6 py-3.5 border-b border-slate-100 bg-slate-50/60 items-center">
-              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.08em]">Template / Version</div>
-              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.08em]">Program</div>
-              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.08em] text-center">Rules</div>
-              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.08em]">Proposal Option</div>
-              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.08em] text-center">Status</div>
-              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.08em] text-right pr-6">Action</div>
+            <div className="grid grid-cols-[1fr_110px_65px_150px_95px_220px] gap-3 px-6 py-3.5 border-b border-slate-100 bg-slate-50/70 items-center">
+              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.09em]">Template / Version</div>
+              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.09em]">Program</div>
+              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.09em] text-center">Rules</div>
+              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.09em]">Proposal Option</div>
+              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.09em] text-center">Status</div>
+              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.09em] text-right pr-6">Action</div>
             </div>
 
             {templates.length === 0 && (
-              <div className="text-center py-16 text-slate-300">
-                <FileText className="w-10 h-10 mx-auto mb-3" />
-                <p className="font-semibold text-slate-400 text-sm">No templates yet</p>
-                <p className="text-slate-300 text-xs mt-1">Click &quot;+ New template&quot; to get started.</p>
+              <div className="text-center py-20 text-slate-300">
+                <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-500 flex items-center justify-center mx-auto mb-3.5 shadow-sm">
+                  <FileText className="w-6 h-6" />
+                </div>
+                <p className="font-bold text-slate-600 text-sm">No templates configured yet</p>
+                <p className="text-slate-400 text-xs mt-1">Click &quot;+ New template&quot; to build your first standardized proposal.</p>
               </div>
             )}
 
             {templates.map((t, idx) => (
-              <div key={t.id} className={`grid grid-cols-[1fr_110px_65px_140px_90px_230px] gap-3 px-6 py-4 items-center transition-colors hover:bg-blue-50/30 ${idx < templates.length - 1 ? "border-b border-slate-100/80" : ""}`}>
+              <div
+                key={t.id}
+                className={`group grid grid-cols-[1fr_110px_65px_150px_95px_220px] gap-3 px-6 py-4 items-center transition-all duration-150 hover:bg-slate-50/80 ${
+                  idx < templates.length - 1 ? "border-b border-slate-100/90" : ""
+                }`}
+              >
                 {/* Name */}
-                <div className="flex items-center gap-3 min-w-0 pr-2">
-                  <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-500 flex items-center justify-center shrink-0">
-                    <FileText className="w-[16px] h-[16px]" />
+                <div className="flex items-center gap-3.5 min-w-0 pr-2">
+                  <div className="w-9 h-9 rounded-xl bg-blue-50/80 border border-blue-100/60 text-blue-600 flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+                    <FileText className="w-[17px] h-[17px]" />
                   </div>
                   <div className="min-w-0">
-                    <button onClick={() => setEditing({ ...t })} className="font-bold text-slate-900 text-[13px] hover:text-blue-600 text-left transition-colors truncate block max-w-full">
+                    <button
+                      onClick={() => setEditing({ ...t })}
+                      className="font-bold text-slate-900 text-[13.5px] hover:text-blue-600 text-left transition-colors truncate block max-w-full"
+                    >
                       {t.name || "Untitled"}
                     </button>
-                    <p className="text-[10px] text-slate-400 mt-0.5 truncate">
-                      {t.sourceSubtitle || (t.isOrgTemplate ? "Organization • v1 • frozen when used" : "SolarX baseline • v1 • frozen when used")}
+                    <p className="text-[10.5px] text-slate-400 mt-0.5 truncate flex items-center gap-1.5">
+                      <span>{t.sourceSubtitle || (t.isOrgTemplate ? "Organization • v1 • frozen when used" : "SolarX baseline • v1 • frozen when used")}</span>
                     </p>
                   </div>
                 </div>
+
                 {/* Program */}
-                <div className="text-[12px] text-slate-500 truncate">{t.program === "All programs" ? "All programs" : t.program}</div>
+                <div className="text-[12.5px] font-medium text-slate-600 truncate">{t.program === "All programs" ? "All programs" : t.program}</div>
+
                 {/* Rules */}
-                <div className="text-center text-[14px] font-bold text-slate-800">{t.scalingRules.length}</div>
+                <div className="text-center">
+                  <span className="inline-flex items-center justify-center min-w-[24px] h-6 px-1.5 rounded-md bg-slate-100 text-slate-700 text-[12px] font-bold">
+                    {t.scalingRules.length}
+                  </span>
+                </div>
+
                 {/* Proposal Option */}
-                <div className="text-[12px] text-slate-600 font-medium truncate">{t.proposalOption}</div>
+                <div className="text-[12px] text-slate-600 font-medium truncate capitalize">{t.proposalOption}</div>
+
                 {/* Status */}
                 <div className="text-center">
-                  <span className={`inline-block text-[9px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full ${
-                    t.status === "ACTIVE" ? "bg-blue-50 text-blue-600 ring-1 ring-blue-200/60" : "bg-blue-50/60 text-blue-500 ring-1 ring-blue-200/40"
-                  }`}>{t.status}</span>
+                  <span
+                    className={`inline-block text-[9.5px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
+                      t.status === "ACTIVE"
+                        ? "bg-blue-50 text-blue-600 border border-blue-200/70"
+                        : "bg-amber-50 text-amber-600 border border-amber-200/70"
+                    }`}
+                  >
+                    {t.status}
+                  </span>
                 </div>
+
                 {/* Actions */}
-                <div className="flex items-center justify-end gap-2.5">
+                <div className="flex items-center justify-end gap-2">
                   <div className="flex flex-col items-end gap-1">
                     {t.status === "DRAFT" ? (
                       <div className="flex items-center gap-1.5">
@@ -438,14 +466,14 @@ export default function TemplateManager({ open, onClose }: { open: boolean; onCl
                           size="sm"
                           variant="ghost"
                           onClick={() => setEditing({ ...t })}
-                          className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 hover:bg-blue-50 h-7 px-2.5 rounded-lg shrink-0"
+                          className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 hover:bg-blue-50/80 h-7 px-2.5 rounded-lg shrink-0 transition-colors"
                         >
                           Edit draft
                         </Button>
                         <Button
                           size="sm"
                           onClick={() => handlePublish(t.id)}
-                          className="bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold rounded-lg px-3.5 h-7 shadow-sm transition-all shrink-0"
+                          className="bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold rounded-lg px-3.5 h-7 shadow-sm transition-all shrink-0 hover:shadow"
                         >
                           Publish
                         </Button>
@@ -454,26 +482,29 @@ export default function TemplateManager({ open, onClose }: { open: boolean; onCl
                       <>
                         <button
                           onClick={() => save(templates.map(x => ({ ...x, isDefault: x.id === t.id })))}
-                          className={`text-[11px] font-medium transition-colors ${t.isDefault ? "text-blue-600 font-semibold" : "text-slate-400 hover:text-slate-600"}`}
+                          className={`text-[11px] font-medium transition-colors ${
+                            t.isDefault ? "text-blue-600 font-semibold" : "text-slate-400 hover:text-slate-600"
+                          }`}
                         >
                           {t.isDefault ? "✓ Default" : "Set as default"}
                         </button>
                         <Button
                           size="sm"
                           onClick={() => handleUseAsOrgTemplate(t)}
-                          className="text-[11px] rounded-lg px-3.5 h-7 font-semibold shadow-sm bg-blue-600 hover:bg-blue-700 text-white transition-all whitespace-nowrap shrink-0"
+                          className="text-[11px] rounded-lg px-3.5 h-7 font-semibold shadow-sm bg-blue-600 hover:bg-blue-700 text-white transition-all whitespace-nowrap shrink-0 hover:shadow"
                         >
                           Use as organization template
                         </Button>
                       </>
                     )}
                   </div>
+
                   {/* Delete Button */}
                   <button
                     type="button"
                     title="Delete template"
                     onClick={(e) => handleDeleteTemplate(t.id, e)}
-                    className="w-7 h-7 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 flex items-center justify-center transition-colors shrink-0"
+                    className="w-7 h-7 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50/80 flex items-center justify-center transition-colors shrink-0"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
