@@ -73,20 +73,21 @@ export const CustomerProjects = () => {
     }
   };
 
-  const getStatusBadge = (status: ProjectStatus) => {
+  const getStatusBadge = (status: ProjectStatus | string) => {
     switch (status) {
       case ProjectStatus.UNDER_REVIEW:
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
             <Clock className="w-3.5 h-3.5" />
-            {CustomerFacingLabels[status] || 'Under Review'}
+            {CustomerFacingLabels[status as ProjectStatus] || 'Under Review'}
           </span>
         );
       case ProjectStatus.SURVEY_SCHEDULED:
+      case 'SURVEY_SCHEDULED':
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            {CustomerFacingLabels[status] || 'Survey Scheduled'}
+            {CustomerFacingLabels[status as ProjectStatus] || 'Survey Scheduled'}
           </span>
         );
       default:
