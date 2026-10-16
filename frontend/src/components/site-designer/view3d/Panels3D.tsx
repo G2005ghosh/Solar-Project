@@ -17,6 +17,8 @@ export const createPanelsGroup = (
 
   panels.forEach((p) => {
     const panelGroup = new THREE.Group();
+    panelGroup.name = `panel-${p.id}`;
+    panelGroup.userData = { panelId: p.id, panel: p };
 
     // Monocrystalline blue PV cell surface
     const cellGeo = new THREE.BoxGeometry(panelWidth - 0.06, panelThickness, panelHeight - 0.06);
@@ -28,6 +30,8 @@ export const createPanelsGroup = (
     const cellMesh = new THREE.Mesh(cellGeo, cellMat);
     cellMesh.castShadow = true;
     cellMesh.receiveShadow = true;
+    cellMesh.name = `panel-mesh-${p.id}`;
+    cellMesh.userData = { panelId: p.id, panel: p };
     panelGroup.add(cellMesh);
 
     // Silver Aluminum Frame

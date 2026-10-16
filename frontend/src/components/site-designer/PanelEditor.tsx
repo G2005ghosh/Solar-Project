@@ -10,6 +10,8 @@ interface PanelEditorProps {
   onAutoPlace: () => void;
   onClearPanels: () => void;
   onAddSinglePanel: () => void;
+  isPlacingManually?: boolean;
+  onToggleManualPlace?: () => void;
   panelModelName?: string;
   wattage?: number;
 }
@@ -19,6 +21,8 @@ export const PanelEditor: React.FC<PanelEditorProps> = ({
   onAutoPlace,
   onClearPanels,
   onAddSinglePanel,
+  isPlacingManually = false,
+  onToggleManualPlace,
   panelModelName = '540W Mono PERC',
   wattage = 540
 }) => {
@@ -56,6 +60,34 @@ export const PanelEditor: React.FC<PanelEditorProps> = ({
         >
           <Plus className="w-3.5 h-3.5 text-blue-500" /> Add Panel
         </Button>
+      </div>
+
+      {onToggleManualPlace && (
+        <Button
+          type="button"
+          size="sm"
+          onClick={onToggleManualPlace}
+          className={`w-full rounded-xl text-xs font-bold gap-2 transition-all ${
+            isPlacingManually
+              ? 'bg-amber-600 hover:bg-amber-700 text-white animate-pulse'
+              : 'bg-slate-800 hover:bg-slate-900 text-white'
+          }`}
+        >
+          <Plus className="w-3.5 h-3.5" />
+          {isPlacingManually ? '✓ Click on Map to Place (Active)' : '✏️ Click on Map to Fix Panels Manually'}
+        </Button>
+      )}
+
+      <div className="bg-blue-50 border border-blue-200/60 rounded-xl p-2.5 text-[11px] text-blue-800 space-y-1">
+        <p className="font-semibold flex items-center gap-1.5">
+          <span>💡 Manual Panel Controls:</span>
+        </p>
+        <p className="text-blue-700">
+          • <strong>Drag & Drop</strong> any placed panel on the 2D map to move it to exact coordinates.
+        </p>
+        <p className="text-blue-700">
+          • <strong>Click any panel</strong> on the map to remove or reposition it.
+        </p>
       </div>
 
       <div className="flex items-center justify-between pt-2 border-t border-slate-200 text-xs">

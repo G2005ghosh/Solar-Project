@@ -11,6 +11,8 @@ interface DesignerState {
   updateRoofPoints: (points: any) => void;
   addObstacle: (obstacle: Obstacle) => void;
   addPanel: (panel: SolarPanel) => void;
+  removePanel: (id: string) => void;
+  updatePanels: (panels: SolarPanel[]) => void;
   calculateResults: () => void;
   setEngineerMode: (active: boolean) => void;
 }
@@ -34,6 +36,14 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
     const newDesign = { ...state.design, panels: [...state.design.panels, panel] };
     return { design: newDesign };
   }),
+
+  removePanel: (id) => set((state) => ({
+    design: { ...state.design, panels: state.design.panels.filter(p => p.id !== id) }
+  })),
+
+  updatePanels: (panels) => set((state) => ({
+    design: { ...state.design, panels }
+  })),
   
   calculateResults: () => {
     const { design } = get();

@@ -14,6 +14,8 @@ interface MapViewProps {
   onRoofPointsChange: (points: Point2D[]) => void;
   onAddObstacle: (obs: Obstacle) => void;
   onAddPanel: (panel: SolarPanel) => void;
+  onRemovePanel?: (id: string) => void;
+  onUpdatePanel?: (panel: SolarPanel) => void;
   activeMode: 'view' | 'draw-roof' | 'add-obstacle' | 'add-panels';
   zoomLevel: number;
   onZoomChange?: (zoom: number) => void;
@@ -27,6 +29,8 @@ export const MapView: React.FC<MapViewProps> = ({
   onRoofPointsChange,
   onAddObstacle,
   onAddPanel,
+  onRemovePanel,
+  onUpdatePanel,
   activeMode,
   zoomLevel = 18,
   onZoomChange
@@ -39,6 +43,8 @@ export const MapView: React.FC<MapViewProps> = ({
   const onRoofPointsChangeRef = useRef(onRoofPointsChange);
   const onAddObstacleRef = useRef(onAddObstacle);
   const onAddPanelRef = useRef(onAddPanel);
+  const onRemovePanelRef = useRef(onRemovePanel);
+  const onUpdatePanelRef = useRef(onUpdatePanel);
   const roofPointsRef = useRef(roofPoints);
   const onZoomChangeRef = useRef(onZoomChange);
 
@@ -47,6 +53,8 @@ export const MapView: React.FC<MapViewProps> = ({
     onRoofPointsChangeRef.current = onRoofPointsChange;
     onAddObstacleRef.current = onAddObstacle;
     onAddPanelRef.current = onAddPanel;
+    onRemovePanelRef.current = onRemovePanel;
+    onUpdatePanelRef.current = onUpdatePanel;
     roofPointsRef.current = roofPoints;
     onZoomChangeRef.current = onZoomChange;
   });
@@ -139,6 +147,139 @@ export const MapView: React.FC<MapViewProps> = ({
     }
   }, [location, zoomLevel]);
 
+  const polygonRef = useRef<L.Polygon | null>(null);
+  const vertexMarkersRef = useRef<L.Marker[]>([]);
+  const panelMarkersRef = useRef<L.Layer[]>([]);
+
+  // Update real Leaflet polygon and vertex markers on the map
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+
+    // Convert roofPoints relative offsets back to actual geographic LatLngs
+    const center = map.getCenter();
+    const latLngs: L.LatLngExpression[] = roofPoints.map(p => {
+      const lat = center.lat - (p.y / 40000);
+      const lng = center.lng + (p.x / 40000);
+      return [lat, lng];
+    });
+
+    // Remove existing polygon if any
+    if (polygonRef.current) {
+      map.removeLayer(polygonRef.current);
+      polygonRef.current = null;
+    }
+
+    // Remove existing vertex markers
+    vertexMarkersRef.current.forEach(m => map.removeLayer(m));
+    vertexMarkersRef.current = [];
+
+    if (latLngs.length >= 3) {
+      // Draw highlighted polygon over the exact rooftop selected
+      const polygon = L.polygon(latLngs, {
+        color: '#2563eb',
+        weight: 3,
+        fillColor: '#3b82f6',
+        fillOpacity: 0.35,
+        dashArray: activeMode === 'draw-roof' ? '6, 6' : undefined
+      }).addTo(map);
+
+      polygonRef.current = polygon;
+
+      // Add individual corner vertex pin for each point
+      latLngs.forEach((latLng, idx) => {
+        const vertexIcon = L.divIcon({
+          className: 'roof-vertex-pin',
+          html: `<div style="background-color: #2563eb; color: #ffffff; font-size: 10px; font-weight: bold; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.5);">P${idx + 1}</div>`,
+          iconSize: [20, 20],
+          iconAnchor: [10, 10]
+        });
+        const vMarker = L.marker(latLng, { icon: vertexIcon }).addTo(map);
+        vertexMarkersRef.current.push(vMarker);
+      });
+    } else if (latLngs.length > 0) {
+      // Show points as user is clicking vertices
+      latLngs.forEach((latLng, idx) => {
+        const vertexIcon = L.divIcon({
+          className: 'roof-vertex-pin',
+          html: `<div style="background-color: #f59e0b; color: #ffffff; font-size: 10px; font-weight: bold; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.5);">P${idx + 1}</div>`,
+          iconSize: [20, 20],
+          iconAnchor: [10, 10]
+        });
+        const vMarker = L.marker(latLng, { icon: vertexIcon }).addTo(map);
+        vertexMarkersRef.current.push(vMarker);
+      });
+    }
+  }, [roofPoints, activeMode]);
+
+  // Update panels on real Leaflet map (synchronized to user rooftop coordinates)
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+
+    // Clean up old panel layers
+    panelMarkersRef.current.forEach(layer => map.removeLayer(layer));
+    panelMarkersRef.current = [];
+
+    if (!panels || panels.length === 0) return;
+
+    const center = map.getCenter();
+    panels.forEach(p => {
+      const lat = center.lat - (p.y / 40000);
+      const lng = center.lng + (p.x / 40000);
+
+      const panelIcon = L.divIcon({
+        className: 'leaflet-panel-pv',
+        html: `<div title="Drag to reposition panel • Click to delete" style="width: 28px; height: 18px; background: #1d4ed8; border: 2px solid #93c5fd; border-radius: 3px; box-shadow: 0 2px 6px rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; cursor: grab; transition: transform 0.15s ease;">
+                 <div style="width: 100%; height: 1px; background: rgba(147,197,253,0.7);"></div>
+               </div>`,
+        iconSize: [28, 18],
+        iconAnchor: [14, 9]
+      });
+
+      const pMarker = L.marker([lat, lng], {
+        icon: panelIcon,
+        draggable: true
+      }).addTo(map);
+
+      // On drag end, update the panel's coordinates
+      pMarker.on('dragend', () => {
+        const newPos = pMarker.getLatLng();
+        const curCenter = map.getCenter();
+        const newX = Number(((newPos.lng - curCenter.lng) * 40000).toFixed(2));
+        const newY = Number(((curCenter.lat - newPos.lat) * 40000).toFixed(2));
+        if (onUpdatePanelRef.current) {
+          onUpdatePanelRef.current({
+            ...p,
+            x: newX,
+            y: newY
+          });
+        }
+      });
+
+      // Bind click popup to manually delete or rotate panel
+      const popupContent = document.createElement('div');
+      popupContent.className = 'p-1 text-center font-sans';
+      popupContent.innerHTML = `
+        <div style="font-size: 11px; font-weight: bold; margin-bottom: 4px; color: #0f172a;">Solar Panel</div>
+        <div style="font-size: 10px; color: #64748b; margin-bottom: 8px;">Drag to adjust position</div>
+        <button id="del-btn-${p.id}" style="background: #ef4444; color: white; border: none; padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: bold; cursor: pointer;">
+          Remove Panel
+        </button>
+      `;
+
+      popupContent.querySelector(`#del-btn-${p.id}`)?.addEventListener('click', () => {
+        if (onRemovePanelRef.current) {
+          onRemovePanelRef.current(p.id);
+        }
+        map.closePopup();
+      });
+
+      pMarker.bindPopup(popupContent);
+      panelMarkersRef.current.push(pMarker);
+    });
+  }, [panels]);
+
   // Clean up on component unmount
   useEffect(() => {
     return () => {
@@ -149,10 +290,6 @@ export const MapView: React.FC<MapViewProps> = ({
     };
   }, []);
 
-  // CAD 2D Overlay points - only render when drawn or configured
-  const hasRoofPoints = roofPoints && roofPoints.length >= 3;
-  const roofPolygonPoints = hasRoofPoints ? roofPoints.map(p => `${p.x},${p.y}`).join(' ') : '';
-
   return (
     <div className="w-full h-full relative overflow-hidden bg-slate-950 select-none">
       {/* Real Leaflet Satellite Map Layer */}
@@ -161,92 +298,12 @@ export const MapView: React.FC<MapViewProps> = ({
       {/* Blueprint Coordinate CAD Grid Overlay */}
       <div className="absolute inset-0 bg-[linear-gradient(rgba(59,130,246,0.12)_1px,transparent_1px),linear-gradient(90deg,rgba(59,130,246,0.12)_1px,transparent_1px)] bg-[size:28px_28px] pointer-events-none z-10" />
 
-      {/* SVG Vector Drawing Layer */}
+      {/* SVG Vector Drawing Layer (For obstacles & panels overlay) */}
       <svg
         className="absolute inset-0 w-full h-full cursor-crosshair z-10 pointer-events-none"
         viewBox="0 0 720 520"
         preserveAspectRatio="xMidYMid meet"
       >
-        <defs>
-          <linearGradient id="roofGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.48" />
-          </linearGradient>
-        </defs>
-
-        {/* Roof Outline Polygon (only when user has drawn or configured roof points) */}
-        {hasRoofPoints && (
-          <>
-            <polygon
-              points={roofPolygonPoints}
-              fill="url(#roofGrad)"
-              stroke="#60a5fa"
-              strokeWidth="2.5"
-              strokeDasharray={activeMode === 'draw-roof' ? '6 4' : 'none'}
-              className="transition-all hover:stroke-blue-300"
-            />
-
-            {/* Roof Vertex Markers */}
-            {roofPoints.map((pt, idx) => (
-              <g key={idx}>
-                <circle
-                  cx={pt.x}
-                  cy={pt.y}
-                  r="6"
-                  fill="#ffffff"
-                  stroke="#2563eb"
-                  strokeWidth="2.5"
-                  className="drop-shadow-md"
-                />
-                <text
-                  x={pt.x + 8}
-                  y={pt.y - 8}
-                  fill="#ffffff"
-                  fontSize="10"
-                  fontWeight="bold"
-                  className="drop-shadow-md"
-                >
-                  P{idx + 1}
-                </text>
-              </g>
-            ))}
-          </>
-        )}
-
-        {/* Dimension Lines (only when user has drawn or configured roof points) */}
-        {hasRoofPoints && (
-          <g className="text-xs font-mono font-bold">
-            <line
-              x1={roofPoints[0].x}
-              y1={roofPoints[0].y - 12}
-              x2={roofPoints[1].x}
-              y2={roofPoints[1].y - 12}
-              stroke="#93c5fd"
-              strokeWidth="1.5"
-              strokeDasharray="2 2"
-            />
-            <rect
-              x={(roofPoints[0].x + roofPoints[1].x) / 2 - 25}
-              y={(roofPoints[0].y + roofPoints[1].y) / 2 - 24}
-              width="50"
-              height="16"
-              rx="4"
-              fill="#1e293b"
-              stroke="#3b82f6"
-              strokeWidth="1"
-            />
-            <text
-              x={(roofPoints[0].x + roofPoints[1].x) / 2}
-              y={(roofPoints[0].y + roofPoints[1].y) / 2 - 12}
-              fill="#93c5fd"
-              fontSize="9"
-              textAnchor="middle"
-              alignmentBaseline="middle"
-            >
-              14.2 m
-            </text>
-          </g>
-        )}
 
         {/* Obstacles (Tanks & Vents) */}
         {obstacles.map(obs => {
@@ -285,30 +342,6 @@ export const MapView: React.FC<MapViewProps> = ({
             </g>
           );
         })}
-
-        {/* Solar Panels Grid Layout (Only rendered when panels have been placed) */}
-        {panels.length > 0 && (
-          panels.map(p => {
-            const px = 360 + p.x * 15 - 16;
-            const py = 260 + p.y * 15 - 12;
-            return (
-              <g key={p.id}>
-                <rect
-                  x={px}
-                  y={py}
-                  width="32"
-                  height="22"
-                  rx="2"
-                  fill="#1d4ed8"
-                  stroke="#93c5fd"
-                  strokeWidth="1.2"
-                />
-                <line x1={px + 16} y1={py} x2={px + 16} y2={py + 22} stroke="#60a5fa" strokeWidth="0.8" />
-                <line x1={px} y1={py + 11} x2={px + 32} y2={py + 11} stroke="#60a5fa" strokeWidth="0.8" />
-              </g>
-            );
-          })
-        )}
       </svg>
 
       {/* Dynamic Real Location Pin Badge */}

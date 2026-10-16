@@ -73,8 +73,8 @@ export const DesignerWizard = () => {
   const [roofPitch, setRoofPitch] = useState(0);
   const [roofAzimuth, setRoofAzimuth] = useState(180);
 
-  // View toggle: 3D solar model vs 2D satellite map
-  const [viewMode, setViewMode] = useState<'3d' | '2d'>('3d');
+  // View toggle: 2D satellite map by default as requested by user
+  const [viewMode, setViewMode] = useState<'3d' | '2d'>('2d');
   const [zoomLevel, setZoomLevel] = useState(18);
 
   // Handle User Current Location (GPS / Browser Geolocation)
@@ -130,6 +130,8 @@ export const DesignerWizard = () => {
     calculateResults,
     design,
     addPanel,
+    removePanel,
+    updatePanels,
     addObstacle,
     updateRoofPoints
   } = useDesignerStore();
@@ -141,16 +143,6 @@ export const DesignerWizard = () => {
   };
 
   const handleNext = () => {
-    if (step === 1) {
-      if (!design.points || design.points.length === 0) {
-        updateRoofPoints([
-          { x: -14, y: -10 },
-          { x: 14, y: -10 },
-          { x: 14, y: 10 },
-          { x: -14, y: 10 }
-        ]);
-      }
-    }
     if (step === 3) {
       calculateResults();
     }
@@ -158,28 +150,76 @@ export const DesignerWizard = () => {
   };
 
   const handleAutoPopulatePanels = () => {
-    const rows = [-4, 1.5, 7];
-    const cols = [-6, -3.6, -1.2, 1.2, 3.6];
-    rows.forEach((r, rIdx) => {
-      cols.forEach((c, cIdx) => {
-        addPanel({
-          id: `p-${rIdx}-${cIdx}-${Date.now()}`,
-          x: c,
-          y: r,
-          orientation: 'portrait',
-          model: selectedPanelModel.model,
-          wattage: selectedPanelModel.wattage
-        });
-      });
+    if (!design.points || design.points.length < 3) {
+      alert("Please outline your rooftop boundary first on the map before adding solar panels.");
+      return;
+    }
+    const pts = design.points;
+
+    // Compute bounding box of user selected roof
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    pts.forEach(p => {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
     });
+
+    // Inset margins (setback)
+    const margin = 1.2;
+    const startX = minX + margin;
+    const endX = maxX - margin;
+    const startY = minY + margin;
+    const endY = maxY - margin;
+
+    const panelSpacingX = 2.4; // 2.1m width + 0.3m spacing
+    const panelSpacingY = 2.0; // 1.1m height + 0.9m walk row spacing
+
+    // Helper: Point in polygon check
+    const isPointInPoly = (px: number, py: number) => {
+      let inside = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const xi = pts[i].x, yi = pts[i].y;
+        const xj = pts[j].x, yj = pts[j].y;
+        const intersect = ((yi > py) !== (yj > py)) && (px < ((xj - xi) * (py - yi)) / (yj - yi) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    };
+
+    let pIndex = 0;
+    for (let y = startY; y <= endY; y += panelSpacingY) {
+      for (let x = startX; x <= endX; x += panelSpacingX) {
+        if (isPointInPoly(x, y)) {
+          addPanel({
+            id: `p-${pIndex++}-${Date.now()}`,
+            x: Number(x.toFixed(2)),
+            y: Number(y.toFixed(2)),
+            orientation: 'portrait',
+            model: selectedPanelModel.model,
+            wattage: selectedPanelModel.wattage
+          });
+        }
+      }
+    }
     calculateResults();
   };
 
   const handleAddSinglePanel = () => {
+    if (!design.points || design.points.length < 3) {
+      alert("Please outline your rooftop boundary first on the map before adding solar panels.");
+      return;
+    }
+    const pts = design.points;
+    let sumX = 0, sumY = 0;
+    pts.forEach(p => { sumX += p.x; sumY += p.y; });
+    const cx = sumX / pts.length;
+    const cy = sumY / pts.length;
+
     addPanel({
       id: `p-single-${Date.now()}`,
-      x: (Math.random() - 0.5) * 12,
-      y: (Math.random() - 0.5) * 8,
+      x: Number((cx + (Math.random() - 0.5) * 4).toFixed(2)),
+      y: Number((cy + (Math.random() - 0.5) * 4).toFixed(2)),
       orientation: 'portrait',
       model: selectedPanelModel.model,
       wattage: selectedPanelModel.wattage
@@ -200,6 +240,17 @@ export const DesignerWizard = () => {
     useDesignerStore.setState(s => ({
       design: { ...s.design, obstacles: s.design.obstacles.filter(o => o.id !== id) }
     }));
+  };
+
+  const handleRemovePanel = (id: string) => {
+    removePanel(id);
+    calculateResults();
+  };
+
+  const handleUpdatePanel = (updated: any) => {
+    const newPanels = design.panels.map(p => p.id === updated.id ? updated : p);
+    updatePanels(newPanels);
+    calculateResults();
   };
 
   const handleClearPanels = () => {
@@ -405,7 +456,7 @@ export const DesignerWizard = () => {
                   { x: 14, y: 10 },
                   { x: -14, y: 10 }
                 ])}
-                pointCount={design.points?.length || 4}
+                pointCount={design.points ? design.points.length : 0}
               />
 
               <RoofInput
@@ -446,6 +497,11 @@ export const DesignerWizard = () => {
                 onAutoPlace={handleAutoPopulatePanels}
                 onClearPanels={handleClearPanels}
                 onAddSinglePanel={handleAddSinglePanel}
+                isPlacingManually={activeDrawMode === 'add-panels'}
+                onToggleManualPlace={() => {
+                  setViewMode('2d');
+                  setActiveDrawMode(m => m === 'add-panels' ? 'view' : 'add-panels');
+                }}
                 panelModelName={selectedPanelModel.model}
                 wattage={selectedPanelModel.wattage}
               />
@@ -562,6 +618,11 @@ export const DesignerWizard = () => {
                 roofPoints={design.points}
                 panels={design.panels}
                 obstacles={design.obstacles}
+                onAddPanel={addPanel}
+                onUpdatePanel={handleUpdatePanel}
+                onRemovePanel={handleRemovePanel}
+                isPlacingPanel={activeDrawMode === 'add-panels'}
+                selectedPanelModel={selectedPanelModel}
                 sunAzimuth={sunAzimuth}
                 sunElevation={sunElevation}
                 tiltAngle={selectedStructure.tiltAngle}
@@ -587,12 +648,41 @@ export const DesignerWizard = () => {
                 <RotateCw className="w-4 h-4 text-blue-400 animate-spin" style={{ animationDuration: '6s' }} />
                 <div>
                   <p className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <span>3D Solar Mesh</span>
+                    <span>3D Solar Studio</span>
                     <span className="text-[10px] text-emerald-400 font-mono">({selectedLocation.title.split(',')[0]})</span>
                   </p>
-                  <p className="text-[10px] text-slate-400">Drag to orbit 360° • Scroll to zoom in/out</p>
+                  <p className="text-[10px] text-slate-300">
+                    {activeDrawMode === 'add-panels'
+                      ? '✏️ Click on rooftop in 3D to place panel • Drag panels to position • Click panel to delete'
+                      : 'Drag panel to move • Orbit 360° • Click panel to delete'}
+                  </p>
                 </div>
               </div>
+
+              {(!design.points || design.points.length < 3) && (
+                <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none p-6">
+                  <div className="bg-slate-900/95 backdrop-blur-lg border border-slate-700 p-6 rounded-2xl max-w-md text-center shadow-2xl pointer-events-auto space-y-3">
+                    <div className="w-12 h-12 bg-blue-600/20 text-blue-400 rounded-full flex items-center justify-center mx-auto">
+                      <MapIcon className="w-6 h-6" />
+                    </div>
+                    <h4 className="text-base font-bold text-white">No Roof Selected Yet</h4>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      To generate your custom 3D building and rooftop, switch to the 2D Map View and outline the corners of your property.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setViewMode('2d');
+                        setActiveDrawMode('draw-roof');
+                        setStep(2);
+                      }}
+                      className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold inline-flex items-center gap-2 shadow-lg transition-all"
+                    >
+                      <MapIcon className="w-4 h-4" /> Go to 2D Map & Outline Roof
+                    </button>
+                  </div>
+                </div>
+              )}
             </>
           ) : (
             <>
@@ -604,6 +694,8 @@ export const DesignerWizard = () => {
                 onRoofPointsChange={updateRoofPoints}
                 onAddObstacle={addObstacle}
                 onAddPanel={addPanel}
+                onRemovePanel={handleRemovePanel}
+                onUpdatePanel={handleUpdatePanel}
                 activeMode={activeDrawMode}
                 zoomLevel={zoomLevel}
                 onZoomChange={setZoomLevel}
@@ -629,6 +721,12 @@ export const DesignerWizard = () => {
                 {activeDrawMode === 'draw-roof' && (
                   <div className="bg-amber-950/90 backdrop-blur-md border border-amber-600/80 px-3 py-1.5 rounded-lg text-amber-200 text-xs font-medium flex items-center gap-2 animate-pulse">
                     <span>Drawing Mode Active: Click on the roof corners. Vertices: {design.points?.length || 0}</span>
+                  </div>
+                )}
+
+                {activeDrawMode === 'add-panels' && (
+                  <div className="bg-blue-950/90 backdrop-blur-md border border-blue-600/80 px-3 py-1.5 rounded-lg text-blue-200 text-xs font-medium flex items-center gap-2 animate-pulse">
+                    <span>Manual Panel Mode: Click anywhere on your roof to place a panel. Drag existing panels to move them.</span>
                   </div>
                 )}
               </div>

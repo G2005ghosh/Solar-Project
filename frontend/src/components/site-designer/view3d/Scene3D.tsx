@@ -14,6 +14,11 @@ interface Scene3DProps {
   roofPoints: Point2D[];
   panels: SolarPanel[];
   obstacles: Obstacle[];
+  onAddPanel?: (panel: SolarPanel) => void;
+  onUpdatePanel?: (panel: SolarPanel) => void;
+  onRemovePanel?: (id: string) => void;
+  isPlacingPanel?: boolean;
+  selectedPanelModel?: { model: string; wattage: number };
   sunAzimuth?: number;
   sunElevation?: number;
   showShading?: boolean;
@@ -26,6 +31,11 @@ export const Scene3D: React.FC<Scene3DProps> = ({
   roofPoints = [],
   panels = [],
   obstacles = [],
+  onAddPanel,
+  onUpdatePanel,
+  onRemovePanel,
+  isPlacingPanel = false,
+  selectedPanelModel = { model: '540W Mono PERC', wattage: 540 },
   sunAzimuth = 180,
   sunElevation = 52,
   showShading = true,
@@ -123,19 +133,17 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     gridHelper.position.y = 0.01;
     scene.add(gridHelper);
 
-    // 5. Build Roof & Building via Roof3D module
+    // 5. Build Roof & Building via Roof3D module (only when user has drawn points)
     const { buildingMesh, roofMesh, parapetLine } = createRoofMesh(roofPoints, buildingHeight);
-    scene.add(buildingMesh);
-    scene.add(roofMesh);
-    scene.add(parapetLine);
+    if (buildingMesh) scene.add(buildingMesh);
+    if (roofMesh) scene.add(roofMesh);
+    if (parapetLine) scene.add(parapetLine);
 
-    // 6. Build Obstacles via Obstacles3D module
-    const obsList = obstacles.length > 0 ? obstacles : [
-      { id: 'obs-1', type: 'tank' as const, points: [{ x: 8, y: -4 }], heightMeters: 2.2 },
-      { id: 'obs-2', type: 'stairwell' as const, points: [{ x: -9, y: 5 }], heightMeters: 2.8 }
-    ];
-    const obstaclesGroup = createObstaclesGroup(obsList, buildingHeight);
-    scene.add(obstaclesGroup);
+    // 6. Build Obstacles via Obstacles3D module (only if user explicitly added obstacles)
+    if (obstacles && obstacles.length > 0) {
+      const obstaclesGroup = createObstaclesGroup(obstacles, buildingHeight);
+      scene.add(obstaclesGroup);
+    }
 
     // 7. Build Panels via Panels3D module (Only when panels have been laid out by user)
     if (panels.length > 0) {
@@ -143,46 +151,195 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       scene.add(panelsGroup);
 
       // 8. Build Structure Rails via Structure3D module
-      const structureGroup = createStructure3D(panels.length, buildingHeight);
+      const structureGroup = createStructure3D(panels, buildingHeight);
       scene.add(structureGroup);
     }
 
-    // 9. Interactive Camera Orbit controls
+    // Calculate user roof centroid to center 3D camera view perfectly
+    let targetX = 0;
+    let targetZ = 0;
+    if (roofPoints && roofPoints.length >= 3) {
+      let sumX = 0;
+      let sumY = 0;
+      roofPoints.forEach(p => {
+        sumX += p.x;
+        sumY += p.y;
+      });
+      targetX = sumX / roofPoints.length;
+      targetZ = sumY / roofPoints.length;
+    }
+
+    // 9. Raycasting & Manual Panel Fixing in 3D
+    const raycaster = new THREE.Raycaster();
+    const mousePos = new THREE.Vector2();
+
+    // Plane at rooftop height for dragging calculations
+    const roofPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(buildingHeight + 0.75));
+
     let isDragging = false;
+    let isDraggingPanel = false;
+    let draggedPanelId: string | null = null;
+    let dragPlaneIntersect = new THREE.Vector3();
+
+    let mouseDownX = 0;
+    let mouseDownY = 0;
     let prevMouseX = 0;
     let prevMouseY = 0;
     let rotationAngle = -0.55;
     let elevationAngle = 0.65;
-    let cameraDistance = 46;
+    let cameraDistance = 38;
 
     const updateCamera = () => {
-      camera.position.x = cameraDistance * Math.sin(rotationAngle) * Math.cos(elevationAngle);
+      camera.position.x = targetX + cameraDistance * Math.sin(rotationAngle) * Math.cos(elevationAngle);
       camera.position.y = Math.max(10, cameraDistance * Math.sin(elevationAngle) + buildingHeight);
-      camera.position.z = cameraDistance * Math.cos(rotationAngle) * Math.cos(elevationAngle);
-      camera.lookAt(0, buildingHeight + 1.5, 0);
+      camera.position.z = targetZ + cameraDistance * Math.cos(rotationAngle) * Math.cos(elevationAngle);
+      camera.lookAt(targetX, buildingHeight + 1.5, targetZ);
     };
     updateCamera();
 
+    const getMouseNDC = (e: MouseEvent) => {
+      const rect = container.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        y: -((e.clientY - rect.top) / rect.height) * 2 + 1
+      };
+    };
+
     const onMouseDown = (e: MouseEvent) => {
-      isDragging = true;
+      mouseDownX = e.clientX;
+      mouseDownY = e.clientY;
       prevMouseX = e.clientX;
       prevMouseY = e.clientY;
+
+      const ndc = getMouseNDC(e);
+      mousePos.set(ndc.x, ndc.y);
+      raycaster.setFromCamera(mousePos, camera);
+
+      // Check if user clicked on an existing panel to drag it
+      const intersects = raycaster.intersectObjects(scene.children, true);
+      const clickedPanel = intersects.find(hit => hit.object.name?.startsWith('panel-mesh-') || hit.object.parent?.name?.startsWith('panel-'));
+
+      if (clickedPanel) {
+        const pId = clickedPanel.object.userData?.panelId || clickedPanel.object.parent?.userData?.panelId;
+        if (pId) {
+          isDraggingPanel = true;
+          draggedPanelId = pId;
+          container.style.cursor = 'move';
+          return;
+        }
+      }
+
+      // Otherwise user is orbiting camera
+      isDragging = true;
     };
 
     const onMouseMove = (e: MouseEvent) => {
-      if (!isDragging) return;
-      const deltaX = e.clientX - prevMouseX;
-      const deltaY = e.clientY - prevMouseY;
-      prevMouseX = e.clientX;
-      prevMouseY = e.clientY;
+      const ndc = getMouseNDC(e);
+      mousePos.set(ndc.x, ndc.y);
 
-      rotationAngle += deltaX * 0.008;
-      elevationAngle = Math.max(0.15, Math.min(Math.PI / 2 - 0.05, elevationAngle + deltaY * 0.008));
-      updateCamera();
+      // Handle dragging existing panel across the 3D roof
+      if (isDraggingPanel && draggedPanelId) {
+        raycaster.setFromCamera(mousePos, camera);
+        if (raycaster.ray.intersectPlane(roofPlane, dragPlaneIntersect)) {
+          const newX = Number(dragPlaneIntersect.x.toFixed(2));
+          const newY = Number(dragPlaneIntersect.z.toFixed(2));
+
+          // Find existing panel and update visual position in real time
+          const pGroup = scene.getObjectByName(`panel-${draggedPanelId}`);
+          if (pGroup) {
+            pGroup.position.set(newX, buildingHeight + 0.75, newY);
+          }
+        }
+        return;
+      }
+
+      // Handle Camera Orbiting
+      if (isDragging) {
+        const deltaX = e.clientX - prevMouseX;
+        const deltaY = e.clientY - prevMouseY;
+        prevMouseX = e.clientX;
+        prevMouseY = e.clientY;
+
+        rotationAngle += deltaX * 0.008;
+        elevationAngle = Math.max(0.15, Math.min(Math.PI / 2 - 0.05, elevationAngle + deltaY * 0.008));
+        updateCamera();
+        return;
+      }
+
+      // Hover feedback when mouse is over panels
+      raycaster.setFromCamera(mousePos, camera);
+      const intersects = raycaster.intersectObjects(scene.children, true);
+      const isHoveringPanel = intersects.some(hit => hit.object.name?.startsWith('panel-mesh-') || hit.object.parent?.name?.startsWith('panel-'));
+      const isHoveringRoof = roofMesh && intersects.some(hit => hit.object === roofMesh);
+
+      if (isHoveringPanel) {
+        container.style.cursor = 'grab';
+      } else if (isPlacingPanel && isHoveringRoof) {
+        container.style.cursor = 'crosshair';
+      } else {
+        container.style.cursor = 'default';
+      }
     };
 
-    const onMouseUp = () => {
+    const onMouseUp = (e: MouseEvent) => {
+      const movedDistance = Math.hypot(e.clientX - mouseDownX, e.clientY - mouseDownY);
+
+      // If user was dragging a panel, finalize its coordinates in store
+      if (isDraggingPanel && draggedPanelId) {
+        const pGroup = scene.getObjectByName(`panel-${draggedPanelId}`);
+        if (pGroup && onUpdatePanel) {
+          const existing = panels.find(p => p.id === draggedPanelId);
+          if (existing) {
+            onUpdatePanel({
+              ...existing,
+              x: Number(pGroup.position.x.toFixed(2)),
+              y: Number(pGroup.position.z.toFixed(2))
+            });
+          }
+        }
+        isDraggingPanel = false;
+        draggedPanelId = null;
+        container.style.cursor = 'default';
+        return;
+      }
+
       isDragging = false;
+
+      // Handle simple click (no drag)
+      if (movedDistance < 4) {
+        const ndc = getMouseNDC(e);
+        mousePos.set(ndc.x, ndc.y);
+        raycaster.setFromCamera(mousePos, camera);
+
+        const intersects = raycaster.intersectObjects(scene.children, true);
+
+        // 1. If clicked on a panel, check for deletion confirmation
+        const hitPanel = intersects.find(hit => hit.object.name?.startsWith('panel-mesh-') || hit.object.parent?.name?.startsWith('panel-'));
+        if (hitPanel) {
+          const pId = hitPanel.object.userData?.panelId || hitPanel.object.parent?.userData?.panelId;
+          if (pId && onRemovePanel) {
+            if (window.confirm("Remove this solar panel from the 3D model?")) {
+              onRemovePanel(pId);
+            }
+          }
+          return;
+        }
+
+        // 2. If in manual placement mode and clicked on roof, place new panel directly at 3D point
+        if (isPlacingPanel && onAddPanel) {
+          const hitRoof = intersects.find(hit => hit.object === roofMesh);
+          if (hitRoof && hitRoof.point) {
+            onAddPanel({
+              id: `p-${Date.now()}`,
+              x: Number(hitRoof.point.x.toFixed(2)),
+              y: Number(hitRoof.point.z.toFixed(2)),
+              orientation: 'portrait',
+              model: selectedPanelModel.model,
+              wattage: selectedPanelModel.wattage
+            });
+          }
+        }
+      }
     };
 
     const onWheel = (e: WheelEvent) => {
@@ -226,7 +383,22 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       }
       renderer.dispose();
     };
-  }, [location, roofPoints, panels, obstacles, sunAzimuth, sunElevation, showShading, tiltAngle, buildingHeight]);
+  }, [
+    location,
+    roofPoints,
+    panels,
+    obstacles,
+    isPlacingPanel,
+    selectedPanelModel,
+    onAddPanel,
+    onUpdatePanel,
+    onRemovePanel,
+    sunAzimuth,
+    sunElevation,
+    showShading,
+    tiltAngle,
+    buildingHeight
+  ]);
 
   return (
     <div className="w-full h-full relative cursor-grab active:cursor-grabbing select-none">

@@ -7,18 +7,29 @@ import { Point2D } from '@/lib/site-designer/types';
 export const createRoofMesh = (
   points: Point2D[],
   height = 7.5
-): { buildingMesh: THREE.Mesh; roofMesh: THREE.Mesh; parapetLine: THREE.Line } => {
-  const pts = points && points.length >= 3 ? points : [
-    { x: -14, y: -10 },
-    { x: 14, y: -10 },
-    { x: 14, y: 10 },
-    { x: -14, y: 10 }
-  ];
+): { buildingMesh: THREE.Mesh | null; roofMesh: THREE.Mesh | null; parapetLine: THREE.Line | null } => {
+  if (!points || points.length < 3) {
+    return { buildingMesh: null, roofMesh: null, parapetLine: null };
+  }
+  const pts = points;
+
+  // Calculate centroid so the building sits nicely centered around its origin
+  let sumX = 0;
+  let sumY = 0;
+  pts.forEach(p => {
+    sumX += p.x;
+    sumY += p.y;
+  });
+  const cx = sumX / pts.length;
+  const cy = sumY / pts.length;
+
+  // Local points relative to centroid
+  const localPts = pts.map(p => ({ x: p.x - cx, y: p.y - cy }));
 
   const shape = new THREE.Shape();
-  shape.moveTo(pts[0].x, pts[0].y);
-  for (let i = 1; i < pts.length; i++) {
-    shape.lineTo(pts[i].x, pts[i].y);
+  shape.moveTo(localPts[0].x, localPts[0].y);
+  for (let i = 1; i < localPts.length; i++) {
+    shape.lineTo(localPts[i].x, localPts[i].y);
   }
   shape.closePath();
 
@@ -42,6 +53,7 @@ export const createRoofMesh = (
   });
 
   const buildingMesh = new THREE.Mesh(buildingGeo, buildingMat);
+  buildingMesh.position.set(cx, 0, cy);
   buildingMesh.castShadow = true;
   buildingMesh.receiveShadow = true;
 
@@ -54,15 +66,17 @@ export const createRoofMesh = (
     roughness: 0.85
   });
   const roofMesh = new THREE.Mesh(roofTopGeo, roofMat);
+  roofMesh.position.set(cx, 0, cy);
   roofMesh.receiveShadow = true;
 
   // Parapet outline
   const parapetPoints: THREE.Vector3[] = [];
-  pts.forEach(p => parapetPoints.push(new THREE.Vector3(p.x, height + 0.45, p.y)));
-  parapetPoints.push(new THREE.Vector3(pts[0].x, height + 0.45, pts[0].y));
+  localPts.forEach(p => parapetPoints.push(new THREE.Vector3(p.x, height + 0.45, p.y)));
+  parapetPoints.push(new THREE.Vector3(localPts[0].x, height + 0.45, localPts[0].y));
   const parapetLineGeo = new THREE.BufferGeometry().setFromPoints(parapetPoints);
   const parapetLineMat = new THREE.LineBasicMaterial({ color: 0x3b82f6, linewidth: 2 });
   const parapetLine = new THREE.Line(parapetLineGeo, parapetLineMat);
+  parapetLine.position.set(cx, 0, cy);
 
   return { buildingMesh, roofMesh, parapetLine };
 };

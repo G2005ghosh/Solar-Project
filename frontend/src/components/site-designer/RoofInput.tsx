@@ -19,10 +19,21 @@ export const RoofInput: React.FC<RoofInputProps> = ({
   onPitchChange,
   onAzimuthChange
 }) => {
-  // Approximate polygon perimeter and area
-  const count = roofPoints.length || 4;
-  const estimatedSqFt = 650;
-  const estimatedM2 = Math.round(estimatedSqFt * 0.0929);
+  // Real polygon area calculation using Shoelace formula
+  const count = roofPoints ? roofPoints.length : 0;
+  let estimatedM2 = 60;
+  if (roofPoints && roofPoints.length >= 3) {
+    let area = 0;
+    for (let i = 0; i < roofPoints.length; i++) {
+      const j = (i + 1) % roofPoints.length;
+      area += roofPoints[i].x * roofPoints[j].y;
+      area -= roofPoints[j].x * roofPoints[i].y;
+    }
+    const rawArea = Math.abs(area) / 2;
+    // Map coordinate scale to real meters squared
+    estimatedM2 = Math.max(20, Math.round(rawArea > 100 ? rawArea * 0.15 : rawArea));
+  }
+  const estimatedSqFt = Math.round(estimatedM2 * 10.764);
 
   return (
     <div className="space-y-3.5 bg-slate-50 border border-slate-200 rounded-2xl p-4">
