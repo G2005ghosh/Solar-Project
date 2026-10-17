@@ -64,6 +64,8 @@ export const DesignerWizard = () => {
   // 3D Sun Simulation state tied to location noon elevation
   const [sunAzimuth, setSunAzimuth] = useState(180);
   const [sunElevation, setSunElevation] = useState(LOCATION_PRESETS[0].sunElevationNoon);
+  const [isSunRevolving, setIsSunRevolving] = useState(false);
+  const [sunRevolveSpeed, setSunRevolveSpeed] = useState(1);
 
   // Hardware pickers
   const [selectedPanelModel, setSelectedPanelModel] = useState<SolarPanelModel>(PANEL_CATALOG[0]);
@@ -227,13 +229,38 @@ export const DesignerWizard = () => {
     calculateResults();
   };
 
+  const [selectedObstacleType, setSelectedObstacleType] = useState<'tank' | 'stairwell' | 'chimney'>('tank');
+
   const handleAddObstacleType = (type: 'tank' | 'stairwell' | 'chimney') => {
+    setSelectedObstacleType(type);
+    setActiveDrawMode('add-obstacle');
+
+    // Place obstacle near the roof centroid if available
+    let cx = 0;
+    let cy = 0;
+    if (design.points && design.points.length >= 3) {
+      let sumX = 0;
+      let sumY = 0;
+      design.points.forEach(p => { sumX += p.x; sumY += p.y; });
+      cx = sumX / design.points.length;
+      cy = sumY / design.points.length;
+    }
+
     addObstacle({
       id: `obs-${Date.now()}`,
       type: type === 'chimney' ? 'other' : type,
-      points: [{ x: (Math.random() - 0.5) * 12, y: (Math.random() - 0.5) * 8 }],
+      points: [{ x: Number((cx + (Math.random() - 0.5) * 4).toFixed(2)), y: Number((cy + (Math.random() - 0.5) * 4).toFixed(2)) }],
       heightMeters: type === 'tank' ? 2.2 : type === 'stairwell' ? 2.8 : 1.5
     });
+  };
+
+  const handleUpdateObstacle = (updated: any) => {
+    useDesignerStore.setState(s => ({
+      design: {
+        ...s.design,
+        obstacles: s.design.obstacles.map(o => o.id === updated.id ? updated : o)
+      }
+    }));
   };
 
   const handleRemoveObstacle = (id: string) => {
@@ -625,16 +652,26 @@ export const DesignerWizard = () => {
                 selectedPanelModel={selectedPanelModel}
                 sunAzimuth={sunAzimuth}
                 sunElevation={sunElevation}
+                isRevolving={isSunRevolving}
+                revolvingSpeed={sunRevolveSpeed}
+                onSunChange={(az, el) => {
+                  setSunAzimuth(az);
+                  setSunElevation(el);
+                }}
                 tiltAngle={selectedStructure.tiltAngle}
               />
 
               {/* Floating Sun Controls at Bottom-Right */}
-              <div className="absolute bottom-5 right-5 z-20 w-80">
+              <div className="absolute bottom-5 right-5 z-20 w-84">
                 <SunControls
                   azimuth={sunAzimuth}
                   elevation={sunElevation}
                   onAzimuthChange={setSunAzimuth}
                   onElevationChange={setSunElevation}
+                  isRevolving={isSunRevolving}
+                  onToggleRevolving={() => setIsSunRevolving(r => !r)}
+                  revolvingSpeed={sunRevolveSpeed}
+                  onSpeedChange={setSunRevolveSpeed}
                 />
               </div>
 
@@ -693,9 +730,13 @@ export const DesignerWizard = () => {
                 obstacles={design.obstacles}
                 onRoofPointsChange={updateRoofPoints}
                 onAddObstacle={addObstacle}
+                onRemoveObstacle={handleRemoveObstacle}
+                onUpdateObstacle={handleUpdateObstacle}
+                selectedObstacleType={selectedObstacleType}
                 onAddPanel={addPanel}
                 onRemovePanel={handleRemovePanel}
                 onUpdatePanel={handleUpdatePanel}
+                selectedPanelModel={selectedPanelModel}
                 activeMode={activeDrawMode}
                 zoomLevel={zoomLevel}
                 onZoomChange={setZoomLevel}
@@ -713,6 +754,8 @@ export const DesignerWizard = () => {
                     <p className="text-[10px] text-slate-300">
                       {activeDrawMode === 'draw-roof'
                         ? '✏️ Click corners on your rooftop in satellite view to outline solar installation area'
+                        : activeDrawMode === 'add-obstacle'
+                        ? '⚠️ Click on your roof to place obstacle • Drag to position • Click obstacle to delete'
                         : 'Double-click or scroll wheel to zoom into your property • Click & drag to center'}
                     </p>
                   </div>
@@ -721,6 +764,12 @@ export const DesignerWizard = () => {
                 {activeDrawMode === 'draw-roof' && (
                   <div className="bg-amber-950/90 backdrop-blur-md border border-amber-600/80 px-3 py-1.5 rounded-lg text-amber-200 text-xs font-medium flex items-center gap-2 animate-pulse">
                     <span>Drawing Mode Active: Click on the roof corners. Vertices: {design.points?.length || 0}</span>
+                  </div>
+                )}
+
+                {activeDrawMode === 'add-obstacle' && (
+                  <div className="bg-sky-950/90 backdrop-blur-md border border-sky-600/80 px-3 py-1.5 rounded-lg text-sky-200 text-xs font-medium flex items-center gap-2 animate-pulse">
+                    <span>Obstacle Mode ({selectedObstacleType}): Click anywhere on the roof to place. Drag markers to adjust.</span>
                   </div>
                 )}
 

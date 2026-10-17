@@ -21,6 +21,9 @@ interface Scene3DProps {
   selectedPanelModel?: { model: string; wattage: number };
   sunAzimuth?: number;
   sunElevation?: number;
+  isRevolving?: boolean;
+  revolvingSpeed?: number;
+  onSunChange?: (az: number, el: number) => void;
   showShading?: boolean;
   tiltAngle?: number;
   buildingHeight?: number;
@@ -38,11 +41,32 @@ export const Scene3D: React.FC<Scene3DProps> = ({
   selectedPanelModel = { model: '540W Mono PERC', wattage: 540 },
   sunAzimuth = 180,
   sunElevation = 52,
+  isRevolving = false,
+  revolvingSpeed = 1,
+  onSunChange,
   showShading = true,
   tiltAngle = 18,
   buildingHeight = 7.5
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
+  const sunAzimuthRef = useRef(sunAzimuth);
+  const sunElevationRef = useRef(sunElevation);
+  const isRevolvingRef = useRef(isRevolving);
+  const revolvingSpeedRef = useRef(revolvingSpeed);
+  const onSunChangeRef = useRef(onSunChange);
+
+  const sunLightRef = useRef<THREE.DirectionalLight | null>(null);
+  const sunMeshRef = useRef<THREE.Mesh | null>(null);
+  const coronaMeshRef = useRef<THREE.Mesh | null>(null);
+  const targetCentroidRef = useRef<{ x: number; z: number }>({ x: 0, z: 0 });
+
+  useEffect(() => {
+    sunAzimuthRef.current = sunAzimuth;
+    sunElevationRef.current = sunElevation;
+    isRevolvingRef.current = isRevolving;
+    revolvingSpeedRef.current = revolvingSpeed;
+    onSunChangeRef.current = onSunChange;
+  });
 
   useEffect(() => {
     const container = mountRef.current;
@@ -87,22 +111,75 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     sunLight.shadow.camera.bottom = -d;
     sunLight.shadow.bias = -0.0005;
 
-    // Convert Azimuth & Elevation to Sun Coordinates
+    // Convert Azimuth & Elevation to Sun Coordinates relative to building centroid
+    let targetX = 0;
+    let targetZ = 0;
+    if (roofPoints && roofPoints.length >= 3) {
+      let sumX = 0;
+      let sumY = 0;
+      roofPoints.forEach(p => {
+        sumX += p.x;
+        sumY += p.y;
+      });
+      targetX = sumX / roofPoints.length;
+      targetZ = sumY / roofPoints.length;
+    }
+
     const azRad = (sunAzimuth * Math.PI) / 180;
     const elRad = (sunElevation * Math.PI) / 180;
-    const sunDist = 60;
-    const sunX = sunDist * Math.cos(elRad) * Math.sin(azRad);
-    const sunY = sunDist * Math.sin(elRad);
-    const sunZ = sunDist * Math.cos(elRad) * Math.cos(azRad);
-    sunLight.position.set(sunX, Math.max(sunY, 15), sunZ);
+    const sunDist = 65;
+    const sunX = targetX + sunDist * Math.cos(elRad) * Math.sin(azRad);
+    const sunY = Math.max(sunDist * Math.sin(elRad), 4);
+    const sunZ = targetZ + sunDist * Math.cos(elRad) * Math.cos(azRad);
+
+    sunLight.position.set(sunX, sunY, sunZ);
+    sunLight.target.position.set(targetX, buildingHeight, targetZ);
+    scene.add(sunLight.target);
     scene.add(sunLight);
 
-    // Visual Sun Sphere
-    const sunSphereGeo = new THREE.SphereGeometry(1.8, 16, 16);
-    const sunSphereMat = new THREE.MeshBasicMaterial({ color: 0xffe066 });
+    // Glowing 3D Sun Sphere with outer corona
+    const sunSphereGeo = new THREE.SphereGeometry(2.4, 24, 24);
+    const sunSphereMat = new THREE.MeshBasicMaterial({ color: 0xffd166 });
     const sunMesh = new THREE.Mesh(sunSphereGeo, sunSphereMat);
     sunMesh.position.copy(sunLight.position);
     scene.add(sunMesh);
+
+    const coronaGeo = new THREE.SphereGeometry(3.2, 16, 16);
+    const coronaMat = new THREE.MeshBasicMaterial({
+      color: 0xffa600,
+      transparent: true,
+      opacity: 0.35,
+      side: THREE.BackSide
+    });
+    const coronaMesh = new THREE.Mesh(coronaGeo, coronaMat);
+    coronaMesh.position.copy(sunLight.position);
+    scene.add(coronaMesh);
+
+    // Celestial 3D Sun Arc Trajectory line across the sky (Morning East 90° -> Noon South 180° -> Evening West 270°)
+    const arcPoints: THREE.Vector3[] = [];
+    for (let a = 85; a <= 275; a += 5) {
+      const aRad = (a * Math.PI) / 180;
+      // Realistic parabolic solar altitude arc peaking at noon
+      const middayElevation = Math.max(sunElevation, 45);
+      const sinCurve = Math.sin(((a - 85) / 190) * Math.PI);
+      const eArc = Math.max(0.08, (middayElevation * sinCurve * Math.PI) / 180);
+      const ax = targetX + sunDist * Math.cos(eArc) * Math.sin(aRad);
+      const ay = Math.max(sunDist * Math.sin(eArc), 2);
+      const az = targetZ + sunDist * Math.cos(eArc) * Math.cos(aRad);
+      arcPoints.push(new THREE.Vector3(ax, ay, az));
+    }
+    const arcGeo = new THREE.BufferGeometry().setFromPoints(arcPoints);
+    const arcMat = new THREE.LineDashedMaterial({
+      color: 0xf59e0b,
+      dashSize: 1.5,
+      gapSize: 0.8,
+      linewidth: 1,
+      transparent: true,
+      opacity: 0.6
+    });
+    const arcLine = new THREE.Line(arcGeo, arcMat);
+    arcLine.computeLineDistances();
+    scene.add(arcLine);
 
     // 4. Ground Terrain with Satellite Texture & Blueprint Grid
     const groundGeo = new THREE.PlaneGeometry(160, 160);
@@ -133,8 +210,8 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     gridHelper.position.y = 0.01;
     scene.add(gridHelper);
 
-    // 5. Build Roof & Building via Roof3D module (only when user has drawn points)
-    const { buildingMesh, roofMesh, parapetLine } = createRoofMesh(roofPoints, buildingHeight);
+    // 5. Build Roof & Building via Roof3D module (with real satellite roof imagery projected)
+    const { buildingMesh, roofMesh, parapetLine } = createRoofMesh(roofPoints, buildingHeight, groundTexture);
     if (buildingMesh) scene.add(buildingMesh);
     if (roofMesh) scene.add(roofMesh);
     if (parapetLine) scene.add(parapetLine);
@@ -153,20 +230,6 @@ export const Scene3D: React.FC<Scene3DProps> = ({
       // 8. Build Structure Rails via Structure3D module
       const structureGroup = createStructure3D(panels, buildingHeight);
       scene.add(structureGroup);
-    }
-
-    // Calculate user roof centroid to center 3D camera view perfectly
-    let targetX = 0;
-    let targetZ = 0;
-    if (roofPoints && roofPoints.length >= 3) {
-      let sumX = 0;
-      let sumY = 0;
-      roofPoints.forEach(p => {
-        sumX += p.x;
-        sumY += p.y;
-      });
-      targetX = sumX / roofPoints.length;
-      targetZ = sumY / roofPoints.length;
     }
 
     // 9. Raycasting & Manual Panel Fixing in 3D
@@ -353,13 +416,66 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     window.addEventListener('mouseup', onMouseUp);
     container.addEventListener('wheel', onWheel, { passive: false });
 
-    // 10. Animation Loop
+    // Store sun refs for smooth non-flickering 60FPS updates
+    sunLightRef.current = sunLight;
+    sunMeshRef.current = sunMesh;
+    coronaMeshRef.current = coronaMesh;
+    targetCentroidRef.current = { x: targetX, z: targetZ };
+
+    // Function to calculate and apply smooth 3D sun coordinates
+    const applySunPosition = (az: number, el: number) => {
+      const aR = (az * Math.PI) / 180;
+      const eR = (el * Math.PI) / 180;
+      const sDist = 65;
+      const sx = targetX + sDist * Math.cos(eR) * Math.sin(aR);
+      const sy = Math.max(sDist * Math.sin(eR), 4);
+      const sz = targetZ + sDist * Math.cos(eR) * Math.cos(aR);
+
+      sunLight.position.set(sx, sy, sz);
+      sunMesh.position.set(sx, sy, sz);
+      coronaMesh.position.set(sx, sy, sz);
+    };
+
+    // 10. Animation Loop (Smooth 60FPS WebGL Rendering with zero-flicker solar revolution)
     let animId: number;
-    const animate = () => {
+    let lastAnimTime = performance.now();
+    let currentLocalAz = sunAzimuthRef.current;
+    let currentLocalEl = sunElevationRef.current;
+    let lastUiSyncTime = performance.now();
+
+    const animate = (now: number) => {
       animId = requestAnimationFrame(animate);
+
+      const dt = (now - lastAnimTime) / 1000;
+      lastAnimTime = now;
+
+      if (isRevolvingRef.current) {
+        // Continuous smooth mathematical rotation
+        currentLocalAz += 12 * revolvingSpeedRef.current * dt;
+        if (currentLocalAz > 270) {
+          currentLocalAz = 90; // loop back to East
+        }
+
+        // Realistic solar altitude curve peaking at noon (180°)
+        const progress = (currentLocalAz - 90) / 180;
+        const noonPeak = location?.sunElevationNoon || 58;
+        currentLocalEl = Math.max(15, 15 + (noonPeak - 15) * Math.sin(progress * Math.PI));
+
+        applySunPosition(currentLocalAz, currentLocalEl);
+
+        // Throttle UI state sync so Next.js React renders don't hitch the WebGL thread
+        if (now - lastUiSyncTime > 120 && onSunChangeRef.current) {
+          lastUiSyncTime = now;
+          onSunChangeRef.current(Number(currentLocalAz.toFixed(1)), Math.round(currentLocalEl));
+        }
+      } else {
+        // When not revolving, follow slider values smoothly
+        applySunPosition(sunAzimuthRef.current, sunElevationRef.current);
+      }
+
       renderer.render(scene, camera);
     };
-    animate();
+    animId = requestAnimationFrame(animate);
 
     const handleResize = () => {
       if (!container) return;
@@ -393,8 +509,6 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     onAddPanel,
     onUpdatePanel,
     onRemovePanel,
-    sunAzimuth,
-    sunElevation,
     showShading,
     tiltAngle,
     buildingHeight

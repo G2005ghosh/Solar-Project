@@ -9,6 +9,7 @@ import portalServiceRoutes from './routes/portal/portalService.routes';
 import portalDocumentsRoutes from './routes/portal/portalDocuments.routes';
 import portalBillingRoutes from './routes/portal/portalBilling.routes';
 import portalMonitoringRoutes from './routes/portal/portalMonitoring.routes';
+import authRoutes from './routes/auth.routes';
 
 const app: Application = express();
 
@@ -34,6 +35,7 @@ app.get('/health', (req: Request, res: Response) => {
 // ==========================================
 // Registered API Routes
 // ==========================================
+app.use('/api/auth', authRoutes);
 app.use('/api/designs', designRoutes);
 app.use('/api/portal/projects', portalProjectsRoutes);
 app.use('/api/portal/quotations', portalQuotationsRoutes);

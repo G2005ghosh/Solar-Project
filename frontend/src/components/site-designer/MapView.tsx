@@ -13,9 +13,13 @@ interface MapViewProps {
   obstacles: Obstacle[];
   onRoofPointsChange: (points: Point2D[]) => void;
   onAddObstacle: (obs: Obstacle) => void;
+  onRemoveObstacle?: (id: string) => void;
+  onUpdateObstacle?: (obs: Obstacle) => void;
+  selectedObstacleType?: 'tank' | 'stairwell' | 'chimney';
   onAddPanel: (panel: SolarPanel) => void;
   onRemovePanel?: (id: string) => void;
   onUpdatePanel?: (panel: SolarPanel) => void;
+  selectedPanelModel?: { model: string; wattage: number };
   activeMode: 'view' | 'draw-roof' | 'add-obstacle' | 'add-panels';
   zoomLevel: number;
   onZoomChange?: (zoom: number) => void;
@@ -28,9 +32,13 @@ export const MapView: React.FC<MapViewProps> = ({
   obstacles = [],
   onRoofPointsChange,
   onAddObstacle,
+  onRemoveObstacle,
+  onUpdateObstacle,
+  selectedObstacleType = 'tank',
   onAddPanel,
   onRemovePanel,
   onUpdatePanel,
+  selectedPanelModel = { model: '540W Mono PERC', wattage: 540 },
   activeMode,
   zoomLevel = 18,
   onZoomChange
@@ -42,21 +50,31 @@ export const MapView: React.FC<MapViewProps> = ({
   const activeModeRef = useRef(activeMode);
   const onRoofPointsChangeRef = useRef(onRoofPointsChange);
   const onAddObstacleRef = useRef(onAddObstacle);
+  const onRemoveObstacleRef = useRef(onRemoveObstacle);
+  const onUpdateObstacleRef = useRef(onUpdateObstacle);
+  const selectedObstacleTypeRef = useRef(selectedObstacleType);
   const onAddPanelRef = useRef(onAddPanel);
   const onRemovePanelRef = useRef(onRemovePanel);
   const onUpdatePanelRef = useRef(onUpdatePanel);
+  const selectedPanelModelRef = useRef(selectedPanelModel);
   const roofPointsRef = useRef(roofPoints);
   const onZoomChangeRef = useRef(onZoomChange);
+  const locationRef = useRef(location);
 
   useEffect(() => {
     activeModeRef.current = activeMode;
     onRoofPointsChangeRef.current = onRoofPointsChange;
     onAddObstacleRef.current = onAddObstacle;
+    onRemoveObstacleRef.current = onRemoveObstacle;
+    onUpdateObstacleRef.current = onUpdateObstacle;
+    selectedObstacleTypeRef.current = selectedObstacleType;
     onAddPanelRef.current = onAddPanel;
     onRemovePanelRef.current = onRemovePanel;
     onUpdatePanelRef.current = onUpdatePanel;
+    selectedPanelModelRef.current = selectedPanelModel;
     roofPointsRef.current = roofPoints;
     onZoomChangeRef.current = onZoomChange;
+    locationRef.current = location;
   });
 
   // Initialize or update real Leaflet interactive map
@@ -105,27 +123,30 @@ export const MapView: React.FC<MapViewProps> = ({
       // Click to place boundary vertices directly on the real map
       map.on('click', (e: L.LeafletMouseEvent) => {
         const mode = activeModeRef.current;
-        const center = map.getCenter();
-        const dx = (e.latlng.lng - center.lng) * 40000;
-        const dy = (center.lat - e.latlng.lat) * 40000;
+        const origin = locationRef.current;
+        const dx = (e.latlng.lng - origin.lng) * 40000;
+        const dy = (origin.lat - e.latlng.lat) * 40000;
 
         if (mode === 'draw-roof') {
-          onRoofPointsChangeRef.current([...roofPointsRef.current, { x: Math.round(dx), y: Math.round(dy) }]);
+          onRoofPointsChangeRef.current([...roofPointsRef.current, { x: Number(dx.toFixed(2)), y: Number(dy.toFixed(2)) }]);
         } else if (mode === 'add-obstacle') {
+          const obsType = selectedObstacleTypeRef.current || 'tank';
+          const h = obsType === 'tank' ? 2.2 : obsType === 'stairwell' ? 2.8 : 1.5;
           onAddObstacleRef.current({
             id: `obs-${Date.now()}`,
-            type: 'tank',
-            points: [{ x: Math.round(dx) / 15, y: Math.round(dy) / 15 }],
-            heightMeters: 2.2
+            type: obsType === 'chimney' ? 'other' : obsType,
+            points: [{ x: Number(dx.toFixed(2)), y: Number(dy.toFixed(2)) }],
+            heightMeters: h
           });
         } else if (mode === 'add-panels') {
+          const curModel = selectedPanelModelRef.current;
           onAddPanelRef.current({
             id: `p-${Date.now()}`,
-            x: Math.round(dx) / 15,
-            y: Math.round(dy) / 15,
+            x: Number(dx.toFixed(2)),
+            y: Number(dy.toFixed(2)),
             orientation: 'portrait',
-            model: '540W Mono PERC',
-            wattage: 540
+            model: curModel?.model || '540W Mono PERC',
+            wattage: curModel?.wattage || 540
           });
         }
       });
@@ -150,17 +171,18 @@ export const MapView: React.FC<MapViewProps> = ({
   const polygonRef = useRef<L.Polygon | null>(null);
   const vertexMarkersRef = useRef<L.Marker[]>([]);
   const panelMarkersRef = useRef<L.Layer[]>([]);
+  const obstacleMarkersRef = useRef<L.Layer[]>([]);
 
   // Update real Leaflet polygon and vertex markers on the map
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map) return;
 
-    // Convert roofPoints relative offsets back to actual geographic LatLngs
-    const center = map.getCenter();
+    // Convert roofPoints relative offsets back to actual geographic LatLngs anchored to location
+    const origin = locationRef.current;
     const latLngs: L.LatLngExpression[] = roofPoints.map(p => {
-      const lat = center.lat - (p.y / 40000);
-      const lng = center.lng + (p.x / 40000);
+      const lat = origin.lat - (p.y / 40000);
+      const lng = origin.lng + (p.x / 40000);
       return [lat, lng];
     });
 
@@ -223,10 +245,10 @@ export const MapView: React.FC<MapViewProps> = ({
 
     if (!panels || panels.length === 0) return;
 
-    const center = map.getCenter();
+    const origin = locationRef.current;
     panels.forEach(p => {
-      const lat = center.lat - (p.y / 40000);
-      const lng = center.lng + (p.x / 40000);
+      const lat = origin.lat - (p.y / 40000);
+      const lng = origin.lng + (p.x / 40000);
 
       const panelIcon = L.divIcon({
         className: 'leaflet-panel-pv',
@@ -245,9 +267,9 @@ export const MapView: React.FC<MapViewProps> = ({
       // On drag end, update the panel's coordinates
       pMarker.on('dragend', () => {
         const newPos = pMarker.getLatLng();
-        const curCenter = map.getCenter();
-        const newX = Number(((newPos.lng - curCenter.lng) * 40000).toFixed(2));
-        const newY = Number(((curCenter.lat - newPos.lat) * 40000).toFixed(2));
+        const base = locationRef.current;
+        const newX = Number(((newPos.lng - base.lng) * 40000).toFixed(2));
+        const newY = Number(((base.lat - newPos.lat) * 40000).toFixed(2));
         if (onUpdatePanelRef.current) {
           onUpdatePanelRef.current({
             ...p,
@@ -280,6 +302,80 @@ export const MapView: React.FC<MapViewProps> = ({
     });
   }, [panels]);
 
+  // Update obstacles on real Leaflet map (synchronized to real satellite coordinates)
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+
+    // Clean up old obstacle layers
+    obstacleMarkersRef.current.forEach(layer => map.removeLayer(layer));
+    obstacleMarkersRef.current = [];
+
+    if (!obstacles || obstacles.length === 0) return;
+
+    const origin = locationRef.current;
+    obstacles.forEach(obs => {
+      const pt = obs.points[0] || { x: 0, y: 0 };
+      const lat = origin.lat - (pt.y / 40000);
+      const lng = origin.lng + (pt.x / 40000);
+
+      const isTank = obs.type === 'tank';
+      const label = isTank ? 'TANK' : obs.type === 'stairwell' ? 'STAIR' : 'VENT';
+      const color = isTank ? '#0284c7' : obs.type === 'stairwell' ? '#6366f1' : '#f59e0b';
+      const borderColor = isTank ? '#38bdf8' : obs.type === 'stairwell' ? '#a5b4fc' : '#fcd34d';
+
+      const obsIcon = L.divIcon({
+        className: 'leaflet-obstacle-marker',
+        html: `<div title="Drag obstacle to position • Click to remove" style="width: 32px; height: 32px; background: ${color}; border: 2.5px solid ${borderColor}; border-radius: ${isTank ? '50%' : '6px'}; box-shadow: 0 4px 10px rgba(0,0,0,0.6); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: grab; font-size: 8px; font-weight: 800; color: #ffffff;">
+                 <span>${label}</span>
+                 <span style="font-size: 7px; opacity: 0.9;">${obs.heightMeters}m</span>
+               </div>`,
+        iconSize: [32, 32],
+        iconAnchor: [16, 16]
+      });
+
+      const oMarker = L.marker([lat, lng], {
+        icon: obsIcon,
+        draggable: true
+      }).addTo(map);
+
+      // On drag end, update obstacle coordinates
+      oMarker.on('dragend', () => {
+        const newPos = oMarker.getLatLng();
+        const base = locationRef.current;
+        const newX = Number(((newPos.lng - base.lng) * 40000).toFixed(2));
+        const newY = Number(((base.lat - newPos.lat) * 40000).toFixed(2));
+        if (onUpdateObstacleRef.current) {
+          onUpdateObstacleRef.current({
+            ...obs,
+            points: [{ x: newX, y: newY }]
+          });
+        }
+      });
+
+      // Bind click popup to remove obstacle
+      const popupContent = document.createElement('div');
+      popupContent.className = 'p-1 text-center font-sans';
+      popupContent.innerHTML = `
+        <div style="font-size: 11px; font-weight: bold; margin-bottom: 2px; color: #0f172a; text-transform: capitalize;">${obs.type} Obstacle</div>
+        <div style="font-size: 10px; color: #64748b; margin-bottom: 6px;">Height: ${obs.heightMeters}m (1.5m clearance zone)</div>
+        <button id="del-obs-${obs.id}" style="background: #ef4444; color: white; border: none; padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: bold; cursor: pointer;">
+          Remove Obstacle
+        </button>
+      `;
+
+      popupContent.querySelector(`#del-obs-${obs.id}`)?.addEventListener('click', () => {
+        if (onRemoveObstacleRef.current) {
+          onRemoveObstacleRef.current(obs.id);
+        }
+        map.closePopup();
+      });
+
+      oMarker.bindPopup(popupContent);
+      obstacleMarkersRef.current.push(oMarker);
+    });
+  }, [obstacles]);
+
   // Clean up on component unmount
   useEffect(() => {
     return () => {
@@ -297,52 +393,6 @@ export const MapView: React.FC<MapViewProps> = ({
 
       {/* Blueprint Coordinate CAD Grid Overlay */}
       <div className="absolute inset-0 bg-[linear-gradient(rgba(59,130,246,0.12)_1px,transparent_1px),linear-gradient(90deg,rgba(59,130,246,0.12)_1px,transparent_1px)] bg-[size:28px_28px] pointer-events-none z-10" />
-
-      {/* SVG Vector Drawing Layer (For obstacles & panels overlay) */}
-      <svg
-        className="absolute inset-0 w-full h-full cursor-crosshair z-10 pointer-events-none"
-        viewBox="0 0 720 520"
-        preserveAspectRatio="xMidYMid meet"
-      >
-
-        {/* Obstacles (Tanks & Vents) */}
-        {obstacles.map(obs => {
-          const pt = obs.points[0] || { x: 0, y: 0 };
-          const cx = 360 + pt.x * 15;
-          const cy = 260 + pt.y * 15;
-          return (
-            <g key={obs.id}>
-              <circle
-                cx={cx}
-                cy={cy}
-                r="18"
-                fill="#0284c7"
-                fillOpacity="0.85"
-                stroke="#38bdf8"
-                strokeWidth="2"
-              />
-              <text
-                x={cx}
-                y={cy + 3}
-                fill="#ffffff"
-                fontSize="9"
-                fontWeight="bold"
-                textAnchor="middle"
-              >
-                TANK
-              </text>
-              <ellipse
-                cx={cx + 12}
-                cy={cy + 14}
-                rx="20"
-                ry="10"
-                fill="#000000"
-                fillOpacity="0.35"
-              />
-            </g>
-          );
-        })}
-      </svg>
 
       {/* Dynamic Real Location Pin Badge */}
       <div className="absolute bottom-4 left-4 z-20 bg-slate-900/90 backdrop-blur-md px-4 py-3 rounded-2xl border border-slate-700/80 shadow-2xl flex items-center gap-3">
