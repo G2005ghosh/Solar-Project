@@ -1,4 +1,4 @@
-export const NotificationService = class {
+export class NotificationService {
   async notifyAdmin(message: string) {
     console.log(`[Notify Admin]: ${message}`);
   }

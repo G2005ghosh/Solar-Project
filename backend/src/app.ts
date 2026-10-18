@@ -9,6 +9,11 @@ import portalServiceRoutes from './routes/portal/portalService.routes';
 import portalDocumentsRoutes from './routes/portal/portalDocuments.routes';
 import portalBillingRoutes from './routes/portal/portalBilling.routes';
 import portalMonitoringRoutes from './routes/portal/portalMonitoring.routes';
+import portalDesignsRoutes from './routes/portal/portalDesigns.routes';
+import portalNotificationsRoutes from './routes/portal/portalNotifications.routes';
+import monitoringRoutes from './routes/monitoring.routes';
+import paymentsRoutes from './routes/payments.routes';
+import webhooksRoutes from './routes/webhooks.routes';
 import authRoutes from './routes/auth.routes';
 
 const app: Application = express();
@@ -37,12 +42,17 @@ app.get('/health', (req: Request, res: Response) => {
 // ==========================================
 app.use('/api/auth', authRoutes);
 app.use('/api/designs', designRoutes);
+app.use('/api/monitoring', monitoringRoutes);
+app.use('/api/payments', paymentsRoutes);
+app.use('/api/webhooks', webhooksRoutes);
 app.use('/api/portal/projects', portalProjectsRoutes);
 app.use('/api/portal/quotations', portalQuotationsRoutes);
 app.use('/api/portal/service-tickets', portalServiceRoutes);
 app.use('/api/portal/documents', portalDocumentsRoutes);
 app.use('/api/portal/billing', portalBillingRoutes);
 app.use('/api/portal/monitoring', portalMonitoringRoutes);
+app.use('/api/portal/designs', portalDesignsRoutes);
+app.use('/api/portal/notifications', portalNotificationsRoutes);
 
 // Global Error Handler
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {

@@ -215,32 +215,32 @@ export default function LandingPricingSection() {
                 className={`bg-white rounded-[32px] p-7 md:p-8 border-2 transition-all duration-300 flex flex-col justify-between relative ${
                   isActive
                     ? plan.id === "trial-free"
-                      ? "border-emerald-500 shadow-xl ring-4 ring-emerald-50"
+                      ? "border-emerald-500 shadow-xl shadow-emerald-500/10 ring-4 ring-emerald-500/10"
                       : plan.id === "starter-999"
-                      ? "border-blue-600 shadow-xl ring-4 ring-blue-50"
-                      : "border-indigo-600 shadow-xl ring-4 ring-indigo-50"
-                    : "border-slate-200/90 shadow-sm hover:shadow-md hover:border-slate-300"
+                      ? "border-blue-600 shadow-xl shadow-blue-500/10 ring-4 ring-blue-500/10"
+                      : "border-indigo-600 shadow-xl shadow-indigo-500/10 ring-4 ring-indigo-500/10"
+                    : "border-slate-200/90 shadow-md shadow-slate-200/30 hover:shadow-xl hover:border-slate-300"
                 } ${plan.isPopular ? "scale-100 md:-translate-y-2 md:scale-105 z-20" : ""}`}
               >
                 {/* Top Badge */}
-                <div className="absolute top-5 right-5">
+                <div className="absolute top-6 right-6">
                   {isActive ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full border border-emerald-300">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 shadow-xs">
                       <Check className="w-3.5 h-3.5 text-emerald-600" />
                       Active Plan
                     </span>
                   ) : plan.badgeColor === "emerald" ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 shadow-xs">
                       <Gift className="w-3.5 h-3.5 text-emerald-600" />
                       {plan.badge}
                     </span>
                   ) : plan.badgeColor === "blue" ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 bg-blue-50 px-3 py-1 rounded-full border border-blue-200 shadow-xs">
                       <Sparkles className="w-3.5 h-3.5 text-blue-600" />
                       {plan.badge}
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full border border-indigo-200">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-200 shadow-xs">
                       <Shield className="w-3.5 h-3.5 text-indigo-600" />
                       {plan.badge}
                     </span>
