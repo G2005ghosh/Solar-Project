@@ -1,11 +1,67 @@
 "use client";
 
-import React from "react";
+import React, { useState, useSyncExternalStore, useMemo } from "react";
 import Link from "next/link";
-import { Search, Plus, Download, Bell } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Search, Plus, Download, Bell, LogOut, ShieldCheck, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function BusinessHeader() {
+  const router = useRouter();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const isMounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+
+  const storedUserJson = useSyncExternalStore(
+    () => () => {},
+    () => {
+      try {
+        return sessionStorage.getItem("solarx_user") || localStorage.getItem("solarx_user");
+      } catch {
+        return null;
+      }
+    },
+    () => null
+  );
+
+  const user = useMemo(() => {
+    if (!storedUserJson) return null;
+    try {
+      return JSON.parse(storedUserJson) as { name?: string; email?: string; role?: string; company?: string };
+    } catch {
+      return null;
+    }
+  }, [storedUserJson]);
+
+  const displayName = (isMounted && user?.name) ? user.name : "SolarX Admin";
+  const displayRole = (isMounted && user?.role) ? (user.role === "Admin" ? "Super Admin" : user.role) : "Administrator";
+  const displayCompany = (isMounted && (user?.company || (user?.role === "Admin" ? "SolarX Technologies" : null))) || "SolarX Technologies";
+  const displayEmail = (isMounted && user?.email) ? user.email : "solar@admin.com";
+
+  // Derive initials
+  const initials = useMemo(() => {
+    if (!displayName) return "SA";
+    const parts = displayName.trim().split(/\s+/);
+    if (parts.length >= 2) {
+      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    }
+    return displayName.slice(0, 2).toUpperCase();
+  }, [displayName]);
+
+  const handleLogout = () => {
+    if (typeof window !== "undefined") {
+      sessionStorage.removeItem("solarx_token");
+      sessionStorage.removeItem("solarx_user");
+      localStorage.removeItem("solarx_token");
+      localStorage.removeItem("solarx_user");
+    }
+    router.push("/login");
+  };
+
   return (
     <header className="sticky top-0 z-20 bg-white/80 backdrop-blur-md border-b border-slate-200/80 px-6 py-3 flex items-center justify-between shadow-sm">
       <div className="flex items-center gap-4 flex-1">
@@ -32,8 +88,9 @@ export default function BusinessHeader() {
 
       <div className="flex items-center gap-5 ml-4 shrink-0">
         {/* Company Name */}
-        <div className="hidden lg:block text-sm font-semibold text-slate-700 tracking-tight">
-          Nectar Urja Private Limited
+        <div className="hidden lg:flex items-center gap-2 text-sm font-semibold text-slate-700 tracking-tight">
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>{displayCompany}</span>
         </div>
 
         {/* Download App Button */}
@@ -50,16 +107,68 @@ export default function BusinessHeader() {
         {/* Divider */}
         <div className="w-px h-8 bg-slate-200 hidden sm:block"></div>
 
-        {/* Profile */}
-        <button className="flex items-center gap-3 text-left group">
-          <div className="w-10 h-10 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-sm shadow-sm group-hover:scale-105 transition-transform">
-            NU
-          </div>
-          <div className="hidden sm:block">
-            <div className="text-sm font-bold text-slate-900 leading-tight group-hover:text-blue-600 transition-colors">Nectar Urja</div>
-            <div className="text-[11px] font-semibold text-slate-500">Owner</div>
-          </div>
-        </button>
+        {/* Profile with Dropdown */}
+        <div className="relative">
+          <button 
+            type="button"
+            onClick={() => setMenuOpen(!menuOpen)}
+            className="flex items-center gap-3 text-left group p-1 rounded-xl hover:bg-slate-50 transition-colors"
+          >
+            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform">
+              {initials}
+            </div>
+            <div className="hidden sm:block">
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm font-bold text-slate-900 leading-tight group-hover:text-blue-600 transition-colors">
+                  {displayName}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 transition-transform" />
+              </div>
+              <div className="flex items-center gap-1 text-[11px] font-semibold text-blue-600">
+                <ShieldCheck className="w-3 h-3 text-blue-600" />
+                <span>{displayRole}</span>
+              </div>
+            </div>
+          </button>
+
+          {/* Profile Dropdown Menu */}
+          {menuOpen && (
+            <>
+              <div 
+                className="fixed inset-0 z-30" 
+                onClick={() => setMenuOpen(false)}
+              />
+              <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-40 animate-in fade-in slide-in-from-top-2 duration-150">
+                <div className="px-4 py-3 border-b border-slate-100">
+                  <p className="text-sm font-bold text-slate-900">{displayName}</p>
+                  <p className="text-xs text-slate-500 truncate">{displayEmail}</p>
+                  <div className="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200/60 text-[10px] font-semibold text-blue-700">
+                    <ShieldCheck className="w-3 h-3 text-blue-600" />
+                    {displayRole} • Active
+                  </div>
+                </div>
+
+                <div className="p-1">
+                  <Link
+                    href="/business/team-settings"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:text-blue-600 hover:bg-slate-50 rounded-xl transition-colors"
+                  >
+                    <span>Company &amp; Team Settings</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition-colors text-left"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Sign out</span>
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
       </div>
     </header>
   );

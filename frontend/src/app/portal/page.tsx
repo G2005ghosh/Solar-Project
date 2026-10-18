@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useSyncExternalStore, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { 
@@ -49,7 +49,42 @@ const DEFAULT_WEEKLY_GENERATION: DailyGenerationItem[] = [
 ];
 
 export default function CustomerDashboard() {
-  const [userName, setUserName] = useState('John Doe');
+  const isMounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+
+  const storedUserJson = useSyncExternalStore(
+    () => () => {},
+    () => {
+      try {
+        return (
+          sessionStorage.getItem('solarx_user') ||
+          localStorage.getItem('solarx_user') ||
+          sessionStorage.getItem('solarx_registered_user') ||
+          localStorage.getItem('solarx_registered_user') ||
+          localStorage.getItem('solarx_customer_profile')
+        );
+      } catch {
+        return null;
+      }
+    },
+    () => null
+  );
+
+  const activeUser = useMemo(() => {
+    if (!storedUserJson) return null;
+    try {
+      return JSON.parse(storedUserJson) as { name?: string; email?: string };
+    } catch {
+      return null;
+    }
+  }, [storedUserJson]);
+
+  const [profileName, setProfileName] = useState<string | null>(null);
+  const userName = (isMounted && (activeUser?.name || profileName)) || 'Customer';
+
   const [latestProject, setLatestProject] = useState<ProjectRecord | null>(null);
   const [lifetimeSavings, setLifetimeSavings] = useState(142850);
   const [totalCycles, setTotalCycles] = useState(11);
@@ -60,14 +95,14 @@ export default function CustomerDashboard() {
   const [activeDayIdx, setActiveDayIdx] = useState<number | null>(6); // Default highlight Sunday (Today)
 
   useEffect(() => {
-    let isMounted = true;
+    let isMountedLocal = true;
     const timer = setTimeout(async () => {
       try {
         // 1. Read profile
         const rawProfile = localStorage.getItem('solarx_customer_profile');
-        if (rawProfile && isMounted) {
+        if (rawProfile && isMountedLocal) {
           const profile = JSON.parse(rawProfile);
-          if (profile.name) setUserName(profile.name);
+          if (profile.name) setProfileName(profile.name);
         }
 
         // 2. Read projects from backend
@@ -75,13 +110,13 @@ export default function CustomerDashboard() {
           const pRes = await fetch('http://localhost:5000/api/portal/projects');
           if (pRes.ok) {
             const dbProjects = await pRes.json();
-            if (isMounted && Array.isArray(dbProjects) && dbProjects.length > 0) {
+            if (isMountedLocal && Array.isArray(dbProjects) && dbProjects.length > 0) {
               setLatestProject(dbProjects[0]);
             }
           }
         } catch {
           const rawProjects = localStorage.getItem('solarx_projects');
-          if (rawProjects && isMounted) {
+          if (rawProjects && isMountedLocal) {
             const projects: ProjectRecord[] = JSON.parse(rawProjects);
             if (projects.length > 0) {
               setLatestProject(projects[0]);
@@ -91,7 +126,7 @@ export default function CustomerDashboard() {
 
         // 3. Read billing statements
         const rawBilling = localStorage.getItem('solarx_billing_statements');
-        if (rawBilling && isMounted) {
+        if (rawBilling && isMountedLocal) {
           const statements: StatementItem[] = JSON.parse(rawBilling);
           if (statements.length > 0) {
             const sumSavings = statements.reduce((acc, s) => acc + (s.solarSaved || 0), 0);
@@ -110,7 +145,7 @@ export default function CustomerDashboard() {
           const genRes = await fetch('http://localhost:5000/api/portal/monitoring/daily-generation');
           if (genRes.ok) {
             const dbGen = await genRes.json();
-            if (isMounted && Array.isArray(dbGen) && dbGen.length > 0) {
+            if (isMountedLocal && Array.isArray(dbGen) && dbGen.length > 0) {
               const mapped = dbGen.map(g => ({
                 day: g.day_label,
                 dateStr: g.date_str,
@@ -125,7 +160,7 @@ export default function CustomerDashboard() {
         }
 
         const rawGen = localStorage.getItem('solarx_daily_generation');
-        if (rawGen && isMounted) {
+        if (rawGen && isMountedLocal) {
           const parsed = JSON.parse(rawGen);
           if (Array.isArray(parsed) && parsed.length > 0) {
             setGenerationLogs(parsed);
@@ -138,7 +173,7 @@ export default function CustomerDashboard() {
       }
     }, 0);
     return () => {
-      isMounted = false;
+      isMountedLocal = false;
       clearTimeout(timer);
     };
   }, []);

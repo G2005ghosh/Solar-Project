@@ -71,7 +71,7 @@ export default function RegisterPage() {
       if (res.ok && data.success) {
         const fullRegisteredName = `${firstName} ${lastName}`.trim();
         if (typeof window !== "undefined") {
-          localStorage.setItem(
+          sessionStorage.setItem(
             "solarx_registered_user",
             JSON.stringify({
               name: fullRegisteredName,
@@ -96,7 +96,7 @@ export default function RegisterPage() {
       // Graceful offline fallback
       const fullRegisteredName = `${firstName} ${lastName}`.trim();
       if (typeof window !== "undefined") {
-        localStorage.setItem(
+        sessionStorage.setItem(
           "solarx_registered_user",
           JSON.stringify({
             name: fullRegisteredName,

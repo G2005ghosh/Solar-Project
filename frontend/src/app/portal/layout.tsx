@@ -1,19 +1,27 @@
 'use client';
 
 import PortalSidebar from '@/components/layout/PortalSidebar';
+import PortalHeader from '@/components/layout/PortalHeader';
+import SubscriptionPaywallModal from '@/components/layout/SubscriptionPaywallModal';
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex font-sans">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex font-sans overflow-hidden">
       {/* Dynamic, Complete Customer Sidebar */}
       <PortalSidebar />
 
       {/* Main Content Area */}
-      <main className="flex-1 p-8 overflow-y-auto">
-        <div className="max-w-7xl mx-auto">
-          {children}
+      <main className="flex-1 flex flex-col h-screen min-w-0 bg-slate-50">
+        <PortalHeader />
+        <div className="flex-1 p-8 overflow-y-auto">
+          <div className="max-w-7xl mx-auto">
+            {children}
+          </div>
         </div>
       </main>
+
+      {/* Modern Subscription Paywall Gate */}
+      <SubscriptionPaywallModal />
     </div>
   );
 }

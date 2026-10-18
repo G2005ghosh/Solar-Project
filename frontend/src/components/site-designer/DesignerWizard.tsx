@@ -16,7 +16,8 @@ import RoofInput from './RoofInput';
 import RoofEditor from './RoofEditor';
 import PanelEditor from './PanelEditor';
 import LayoutPreview from './LayoutPreview';
-import { LOCATION_PRESETS, LocationPreset, searchGeocodeLocation, reverseGeocodeLocation } from './locationPresets';
+import { LocationPreset, searchGeocodeLocation, reverseGeocodeLocation, LOCATION_PRESETS } from './locationPresets';
+import { Obstacle, SolarPanel } from '../../lib/site-designer/types';
 import dynamic from 'next/dynamic';
 import { 
   Search, 
@@ -24,6 +25,8 @@ import {
   Check, 
   MapPin,
   ArrowRight,
+  ArrowLeft,
+  ChevronLeft,
   Crosshair,
   Map as MapIcon,
   Box,
@@ -254,7 +257,7 @@ export const DesignerWizard = () => {
     });
   };
 
-  const handleUpdateObstacle = (updated: any) => {
+  const handleUpdateObstacle = (updated: Obstacle) => {
     useDesignerStore.setState(s => ({
       design: {
         ...s.design,
@@ -274,7 +277,7 @@ export const DesignerWizard = () => {
     calculateResults();
   };
 
-  const handleUpdatePanel = (updated: any) => {
+  const handleUpdatePanel = (updated: SolarPanel) => {
     const newPanels = design.panels.map(p => p.id === updated.id ? updated : p);
     updatePanels(newPanels);
     calculateResults();
@@ -355,6 +358,15 @@ export const DesignerWizard = () => {
       {/* Sidebar Controls */}
       <div className="w-[430px] bg-white text-slate-800 border-r border-slate-200 flex flex-col shadow-xl z-20 shrink-0">
         <div className="p-5 border-b border-slate-100 bg-slate-50/50">
+          <button
+            type="button"
+            onClick={() => router.back()}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-blue-600 transition-colors mb-3 group"
+          >
+            <ChevronLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
+            <span>Back to Portal</span>
+          </button>
+
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-xl font-black text-slate-900 tracking-tight">
@@ -556,11 +568,18 @@ export const DesignerWizard = () => {
         <div className="p-4 border-t border-slate-200 bg-slate-50/70 flex justify-between items-center">
           <Button 
             variant="ghost"
-            disabled={step === 1 || isSubmitting} 
-            onClick={() => setStep(s => s - 1)} 
-            className="text-slate-600 font-bold text-xs rounded-xl"
+            disabled={isSubmitting} 
+            onClick={() => {
+              if (step > 1) {
+                setStep(s => s - 1);
+              } else {
+                router.back();
+              }
+            }} 
+            className="text-slate-600 hover:text-slate-900 font-bold text-xs rounded-xl gap-1.5"
           >
-            Back
+            <ArrowLeft className="w-3.5 h-3.5" />
+            {step === 1 ? 'Back to Portal' : 'Back'}
           </Button>
           
           {step < 4 ? (

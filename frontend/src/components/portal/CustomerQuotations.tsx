@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FileSpreadsheet, Download, Check, ShieldCheck, Plus } from 'lucide-react';
+import { FileSpreadsheet, Download, Check, ShieldCheck, Plus, Trash2, AlertTriangle, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import TemplateManager from './TemplateManager';
 
@@ -98,6 +98,30 @@ export const CustomerQuotations = () => {
 
   const [payingQuote, setPayingQuote] = useState<QuotationItem | null>(null);
   const [paymentSuccess, setPaymentSuccess] = useState<string | null>(null);
+  const [deletingQuote, setDeletingQuote] = useState<QuotationItem | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDeleteQuotation = async (id: string) => {
+    setIsDeleting(true);
+    try {
+      // 1. Try deleting from PostgreSQL database backend
+      await fetch(`http://localhost:5000/api/portal/quotations/${id}`, {
+        method: 'DELETE',
+      });
+    } catch (e) {
+      console.warn('Backend delete request failed, proceeding with local delete:', e);
+    }
+
+    // 2. Remove from local state & storage
+    const updated = quotations.filter((q) => q.id !== id);
+    setQuotations(updated);
+    try {
+      localStorage.setItem('solarx_quotations', JSON.stringify(updated));
+    } catch {}
+
+    setIsDeleting(false);
+    setDeletingQuote(null);
+  };
 
   const handleDownloadPDF = (q: QuotationItem) => {
     const printWindow = window.open('', '_blank');
@@ -243,9 +267,19 @@ export const CustomerQuotations = () => {
                 <FileSpreadsheet className="w-4 h-4" />
                 <span>Official Solar Proposal: <strong>{q.id}</strong></span>
               </div>
-              <span className="bg-blue-700/80 px-2.5 py-0.5 rounded text-xs font-semibold">
-                Valid until {q.validUntil}
-              </span>
+              <div className="flex items-center gap-3">
+                <span className="bg-blue-700/80 px-2.5 py-0.5 rounded text-xs font-semibold">
+                  Valid until {q.validUntil}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setDeletingQuote(q)}
+                  title="Delete Quotation"
+                  className="p-1 rounded-lg text-white/80 hover:text-white hover:bg-red-500/80 transition-colors"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             <CardContent className="p-6">
@@ -285,7 +319,7 @@ export const CustomerQuotations = () => {
                   <span>Includes 25-Year Performance Warranty &amp; DISCOM Net-Metering</span>
                 </div>
 
-                <div className="flex items-center gap-3 w-full sm:w-auto">
+                <div className="flex items-center gap-2 w-full sm:w-auto">
                   <Button
                     variant="outline"
                     onClick={() => handleDownloadPDF(q)}
@@ -298,6 +332,14 @@ export const CustomerQuotations = () => {
                     className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5 font-bold shadow-sm w-full sm:w-auto"
                   >
                     <Check className="w-4 h-4" /> Accept &amp; Pay Advance
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    onClick={() => setDeletingQuote(q)}
+                    className="text-slate-400 hover:text-rose-600 hover:bg-rose-50 px-2.5 h-10 rounded-xl transition-colors"
+                    title="Delete Quotation"
+                  >
+                    <Trash2 className="w-4 h-4" />
                   </Button>
                 </div>
               </div>
@@ -373,6 +415,53 @@ export const CustomerQuotations = () => {
                   <Check className="w-4 h-4" /> Pay &amp; Start Installation →
                 </Button>
               </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deletingQuote && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl border border-slate-100 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="font-bold text-slate-900 text-lg">Delete Quotation?</h3>
+                <p className="text-xs text-slate-500">Proposal Ref: <span className="font-semibold text-slate-800">{deletingQuote.id}</span></p>
+              </div>
+            </div>
+
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Are you sure you want to delete this official proposal for <strong>{deletingQuote.project}</strong>? This action will remove the quote from both your portal and database.
+            </p>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <Button
+                variant="outline"
+                disabled={isDeleting}
+                onClick={() => setDeletingQuote(null)}
+                className="rounded-xl border-slate-200 text-slate-600 text-sm font-semibold"
+              >
+                Cancel
+              </Button>
+              <Button
+                disabled={isDeleting}
+                onClick={() => handleDeleteQuotation(deletingQuote.id)}
+                className="bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold gap-2 text-sm shadow-md shadow-rose-500/20"
+              >
+                {isDeleting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" /> Deleting...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4" /> Delete Quote
+                  </>
+                )}
+              </Button>
             </div>
           </div>
         </div>

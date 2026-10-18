@@ -1,7 +1,11 @@
 import Header from "@/components/layout/Header";
 import HeroSection from "@/components/landing/HeroSection";
+import SolutionsSection from "@/components/landing/SolutionsSection";
 import CalculatorTeaser from "@/components/landing/CalculatorTeaser";
 import HowItWorks from "@/components/landing/HowItWorks";
+import ProjectsSection from "@/components/landing/ProjectsSection";
+import LandingPricingSection from "@/components/landing/LandingPricingSection";
+import AboutSection from "@/components/landing/AboutSection";
 
 export default function Home() {
   return (
@@ -9,8 +13,12 @@ export default function Home() {
       <Header />
       <main className="flex-1">
         <HeroSection />
+        <SolutionsSection />
         <CalculatorTeaser />
         <HowItWorks />
+        <ProjectsSection />
+        <LandingPricingSection />
+        <AboutSection />
       </main>
       
       <footer className="py-12 border-t border-black/10 bg-slate-100 text-slate-600 text-center">

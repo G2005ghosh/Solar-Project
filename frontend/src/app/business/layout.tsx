@@ -3,6 +3,7 @@
 import BusinessSidebar from '@/components/layout/BusinessSidebar';
 import TourOverlay from '@/components/layout/TourOverlay';
 import BusinessHeader from '@/components/layout/BusinessHeader';
+import SubscriptionPaywallModal from '@/components/layout/SubscriptionPaywallModal';
 
 export default function BusinessLayout({
   children,
@@ -21,6 +22,7 @@ export default function BusinessLayout({
       </main>
 
       <TourOverlay />
+      <SubscriptionPaywallModal />
     </div>
   );
 }

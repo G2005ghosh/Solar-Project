@@ -89,6 +89,8 @@ export default function TourOverlay() {
   const pathname = usePathname();
 
   const handleEndTour = useCallback(() => {
+    sessionStorage.removeItem("solarx_tour_active");
+    sessionStorage.removeItem("solarx_tour_step");
     localStorage.removeItem("solarx_tour_active");
     localStorage.removeItem("solarx_tour_step");
     setIsActive(false);
@@ -99,8 +101,8 @@ export default function TourOverlay() {
     // Check if tour is active on mount and interval
     const checkTourState = () => {
       Promise.resolve().then(() => {
-        const active = localStorage.getItem("solarx_tour_active") === "true";
-        const step = parseInt(localStorage.getItem("solarx_tour_step") || "0", 10);
+        const active = (sessionStorage.getItem("solarx_tour_active") || localStorage.getItem("solarx_tour_active")) === "true";
+        const step = parseInt(sessionStorage.getItem("solarx_tour_step") || localStorage.getItem("solarx_tour_step") || "0", 10);
         
         if (active !== isActive || step !== stepIndex) {
           setIsActive(active);
@@ -157,6 +159,7 @@ export default function TourOverlay() {
 
   const handleNext = () => {
     if (stepIndex < TOUR_STEPS.length - 1) {
+      sessionStorage.setItem("solarx_tour_step", (stepIndex + 1).toString());
       localStorage.setItem("solarx_tour_step", (stepIndex + 1).toString());
       setStepIndex(stepIndex + 1);
     } else {
@@ -246,6 +249,7 @@ export default function TourOverlay() {
               {stepIndex > 0 && (
                 <button 
                   onClick={() => {
+                    sessionStorage.setItem("solarx_tour_step", (stepIndex - 1).toString());
                     localStorage.setItem("solarx_tour_step", (stepIndex - 1).toString());
                     setStepIndex(stepIndex - 1);
                   }}

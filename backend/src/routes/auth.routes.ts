@@ -18,7 +18,23 @@ interface StoredUser {
 
 const userStore = new Map<string, StoredUser>();
 
-// Pre-seed default demo accounts for instant access
+// Pre-seed default Super Admin and demo accounts
+userStore.set('solar@admin.com', {
+  id: 'usr_super_admin',
+  name: 'Super Administrator',
+  email: 'solar@admin.com',
+  role: 'Admin',
+  password: 'admin1234',
+  createdAt: new Date().toISOString()
+});
+userStore.set('admin@solarx.in', {
+  id: 'usr_demo_admin',
+  name: 'Demo Administrator',
+  email: 'admin@solarx.in',
+  role: 'Admin',
+  password: 'admin1234',
+  createdAt: new Date().toISOString()
+});
 userStore.set('customer@solarx.in', {
   id: 'usr_demo_customer',
   name: 'Demo Citizen',
@@ -31,13 +47,6 @@ userStore.set('installer@solarx.in', {
   name: 'Demo Installer',
   email: 'installer@solarx.in',
   role: 'Installer',
-  createdAt: new Date().toISOString()
-});
-userStore.set('admin@solarx.in', {
-  id: 'usr_demo_admin',
-  name: 'Demo Administrator',
-  email: 'admin@solarx.in',
-  role: 'Admin',
   createdAt: new Date().toISOString()
 });
 
@@ -212,6 +221,58 @@ router.get('/lookup', (req: Request, res: Response) => {
       company: user.company
     }
   });
+});
+
+// POST /api/auth/login-password (Direct credentials authentication for Super Admin & Users)
+router.post('/login-password', async (req: Request, res: Response) => {
+  try {
+    const { email, password, role } = req.body;
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Email and password are required' });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    const user = userStore.get(normalizedEmail);
+
+    if (!user) {
+      return res.status(401).json({ error: 'Invalid email or password' });
+    }
+
+    // Check role access if specified
+    if (role) {
+      const registeredRole = user.role === 'Citizen' ? 'Customer' : user.role;
+      const requestedRole = (role === 'Citizen' || !role) ? 'Customer' : role;
+      if (registeredRole.toLowerCase() !== requestedRole.toLowerCase()) {
+        const displayRegisteredRole = registeredRole === 'Customer' ? 'Citizen / Customer' : registeredRole;
+        return res.status(403).json({
+          error: `Access Denied: This account is registered as ${displayRegisteredRole}.`
+        });
+      }
+    }
+
+    // Verify password
+    if (user.password !== password) {
+      return res.status(401).json({ error: 'Invalid email or password' });
+    }
+
+    const token = `slrx_${Date.now()}_${Buffer.from(normalizedEmail).toString('hex').slice(0, 16)}`;
+
+    return res.status(200).json({
+      success: true,
+      message: 'Authentication successful',
+      token,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        company: user.company
+      }
+    });
+  } catch (err: any) {
+    console.error('Password login error:', err);
+    return res.status(500).json({ error: 'Authentication failed' });
+  }
 });
 
 // GET /api/auth/me
