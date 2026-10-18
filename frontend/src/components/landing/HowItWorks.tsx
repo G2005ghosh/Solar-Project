@@ -12,32 +12,47 @@ const STEPS = [
 
 export default function HowItWorks() {
   return (
-    <section id="how-it-works" className="py-24 bg-gradient-to-b from-black/0 via-primary/5 to-black/0">
-      <div className="container mx-auto px-4">
+    <section id="how-it-works" className="py-24 bg-slate-50/70 border-y border-slate-200/80 relative overflow-hidden">
+      {/* Decorative background glows */}
+      <div className="absolute top-1/4 left-10 w-96 h-96 bg-blue-100/40 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-10 right-10 w-96 h-96 bg-amber-100/40 rounded-full blur-3xl pointer-events-none" />
+
+      <div className="container mx-auto px-4 relative z-10">
         <div className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-bold text-slate-900 mb-4">From Sunlight to <span className="text-gradient">Savings</span></h2>
-          <p className="text-slate-600 text-lg max-w-2xl mx-auto">Our seamless end-to-end installation process gets your system online in record time.</p>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200/70 text-blue-700 text-xs font-semibold uppercase tracking-wider mb-4">
+            Simple 5-Step Journey
+          </div>
+          <h2 className="text-4xl md:text-5xl font-bold text-slate-900 mb-4 tracking-tight">
+            From Sunlight to <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">Savings</span>
+          </h2>
+          <p className="text-slate-600 text-lg max-w-2xl mx-auto">
+            Our seamless end-to-end solar installation process gets your system online in record time with zero hassle.
+          </p>
         </div>
 
-        <div className="max-w-4xl mx-auto">
+        <div className="max-w-4xl mx-auto space-y-4">
           {STEPS.map((step, index) => (
             <motion.div 
               key={index}
-              initial={{ opacity: 0, x: index % 2 === 0 ? -50 : 50 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, margin: "-100px" }}
-              transition={{ duration: 0.6 }}
-              className="flex items-center gap-6 mb-8 group"
+              initial={{ opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-80px" }}
+              transition={{ duration: 0.5, delay: index * 0.08 }}
+              className="flex items-center gap-5 p-5 md:p-6 rounded-2xl bg-white border border-slate-200/80 hover:border-blue-300 shadow-sm hover:shadow-md transition-all duration-300 group"
             >
-              <div className="text-5xl font-bold text-white/10 group-hover:text-primary/50 transition-colors hidden md:block">
+              <div className="text-3xl md:text-4xl font-extrabold text-slate-300 group-hover:text-blue-500/40 transition-colors w-14 shrink-0 text-center select-none">
                 {step.num}
               </div>
-              <div className="w-12 h-12 rounded-full glass flex items-center justify-center shrink-0 border-primary/30 group-hover:border-primary group-hover:shadow-[0_0_15px_rgba(100,50,255,0.5)] transition-all">
-                <CheckCircle2 className="w-6 h-6 text-primary" />
+              <div className="w-11 h-11 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0 group-hover:bg-blue-600 group-hover:text-white transition-colors duration-300 text-blue-600 shadow-xs">
+                <CheckCircle2 className="w-5 h-5 transition-transform duration-300 group-hover:scale-110" />
               </div>
-              <div className="glass p-6 rounded-2xl flex-1 hover:bg-white/60 transition-colors border-black/10">
-                <h3 className="text-xl font-bold text-slate-900 mb-2">{step.title}</h3>
-                <p className="text-slate-600">{step.desc}</p>
+              <div className="flex-1 min-w-0">
+                <h3 className="text-lg md:text-xl font-bold text-slate-900 mb-1 group-hover:text-blue-600 transition-colors">
+                  {step.title}
+                </h3>
+                <p className="text-slate-600 text-sm md:text-base leading-relaxed">
+                  {step.desc}
+                </p>
               </div>
             </motion.div>
           ))}

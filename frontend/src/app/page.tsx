@@ -1,4 +1,5 @@
 import Header from "@/components/layout/Header";
+import ScrollProgressBar from "@/components/landing/ScrollProgressBar";
 import HeroSection from "@/components/landing/HeroSection";
 import SolutionsSection from "@/components/landing/SolutionsSection";
 import CalculatorTeaser from "@/components/landing/CalculatorTeaser";
@@ -10,6 +11,7 @@ import AboutSection from "@/components/landing/AboutSection";
 export default function Home() {
   return (
     <div className="flex flex-col min-h-screen bg-background">
+      <ScrollProgressBar />
       <Header />
       <main className="flex-1">
         <HeroSection />
