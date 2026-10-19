@@ -1,5 +1,5 @@
-import { ProjectStatus } from '../../../shared/workflow/statuses';
-import { canTransition, Role } from '../../../shared/workflow/transitions';
+import { ProjectStatus } from '../shared/workflow/statuses';
+import { canTransition, Role } from '../shared/workflow/transitions';
 import { NotificationService } from './notification.service';
 // import { supabase } from '../config/supabase';
 

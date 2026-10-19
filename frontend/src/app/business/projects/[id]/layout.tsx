@@ -43,7 +43,7 @@ export default function ProjectLayout({
       const saved = localStorage.getItem("solarx_projects");
       if (saved) {
         const allProjects = JSON.parse(saved);
-        const found = allProjects.find((p: any) => p.id === projectId);
+        const found = allProjects.find((p: { id: string; name: string; status: string }) => p.id === projectId);
         if (found) {
           setProject({
             id: found.id,

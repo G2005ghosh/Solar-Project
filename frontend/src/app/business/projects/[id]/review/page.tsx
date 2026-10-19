@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { CheckCircle2, AlertTriangle, ShieldAlert, ClipboardCheck } from "lucide-react";
 
 export default function ReviewPage() {
-  const [checklist, setChecklist] = useState([
+  const [checklist] = useState([
     { id: 1, task: "Inverter securely mounted and grounded", passed: true, notes: "" },
     { id: 2, task: "All AC/DC disconnects properly labeled", passed: true, notes: "" },
     { id: 3, string: "String 1 voltage matches design specs (380V)", passed: false, notes: "Currently reading 340V. Need to check panel 6 connection." },

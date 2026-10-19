@@ -124,7 +124,9 @@ export default function TourOverlay() {
 
     const currentStep = TOUR_STEPS[stepIndex];
     if (!currentStep) {
-      handleEndTour();
+      Promise.resolve().then(() => {
+        handleEndTour();
+      });
       return;
     }
 
@@ -137,23 +139,23 @@ export default function TourOverlay() {
     // Try to find the target element
     const findTarget = () => {
       const el = document.querySelector(`[data-tour="${currentStep.id}"]`);
-      Promise.resolve().then(() => {
-        if (el) {
-          setTargetRect(el.getBoundingClientRect());
-        } else {
-          setTargetRect(null);
-        }
-      });
+      if (el) {
+        setTargetRect(el.getBoundingClientRect());
+      } else {
+        setTargetRect(null);
+      }
     };
 
     // Small delay to allow DOM to render
-    const timeout = setTimeout(findTarget, 300);
+    const timeout = setTimeout(findTarget, 200);
     
-    // Also update on resize
+    // Also update on resize and scroll
     window.addEventListener("resize", findTarget);
+    window.addEventListener("scroll", findTarget, true);
     return () => {
       clearTimeout(timeout);
       window.removeEventListener("resize", findTarget);
+      window.removeEventListener("scroll", findTarget, true);
     };
   }, [isActive, stepIndex, pathname, router, handleEndTour]);
 
@@ -172,35 +174,66 @@ export default function TourOverlay() {
   const currentStep = TOUR_STEPS[stepIndex];
   if (!currentStep) return null;
 
+  // Calculate spotlight coordinates (padded nicely without clipping through top or left)
+  const pad = 4;
+  const spotX = targetRect ? Math.max(4, targetRect.left - pad) : 0;
+  const spotY = targetRect ? Math.max(4, targetRect.top - pad) : 0;
+  const spotW = targetRect ? targetRect.width + pad * 2 : 0;
+  const spotH = targetRect ? targetRect.height + pad * 2 : 0;
+
+  // Calculate popover positioning safely within viewport (ensuring bottom buttons never get cut off)
+  const popoverLeft = targetRect 
+    ? Math.min(window.innerWidth - 370, Math.max(20, targetRect.right + 20))
+    : 100;
+  // Ensure the card has at least 16px margin from the viewport bottom (typical height is ~380px)
+  const popoverTop = targetRect
+    ? Math.max(16, Math.min(window.innerHeight - 440, targetRect.top - 12))
+    : 100;
+
   return (
     <div className="fixed inset-0 z-[100] pointer-events-none overflow-hidden">
-      {/* Dimmed Overlay with Cutout */}
-      <div 
-        className="absolute inset-0 bg-slate-900/40 pointer-events-auto transition-all duration-500 ease-in-out"
-        style={{
-          clipPath: targetRect 
-            ? `polygon(
-                0% 0%, 0% 100%, 100% 100%, 100% 0%, 0% 0%,
-                ${targetRect.left - 8}px ${targetRect.top - 8}px,
-                ${targetRect.right + 8}px ${targetRect.top - 8}px,
-                ${targetRect.right + 8}px ${targetRect.bottom + 8}px,
-                ${targetRect.left - 8}px ${targetRect.bottom + 8}px,
-                ${targetRect.left - 8}px ${targetRect.top - 8}px
-              )`
-            : "none"
-        }}
+      {/* Dimmed Overlay with Smooth Rounded SVG Cutout Mask */}
+      <svg 
+        className="absolute inset-0 w-full h-full pointer-events-auto cursor-pointer"
         onClick={handleEndTour}
-      />
+      >
+        <defs>
+          <mask id="tour-mask">
+            {/* White reveals overlay */}
+            <rect x="0" y="0" width="100%" height="100%" fill="white" />
+            {/* Black cuts out spotlight */}
+            {targetRect && (
+              <rect
+                x={spotX}
+                y={spotY}
+                width={spotW}
+                height={spotH}
+                rx="14"
+                ry="14"
+                fill="black"
+              />
+            )}
+          </mask>
+        </defs>
+        <rect
+          x="0"
+          y="0"
+          width="100%"
+          height="100%"
+          fill="rgba(15, 23, 42, 0.45)"
+          mask="url(#tour-mask)"
+        />
+      </svg>
       
-      {/* Highlight Ring */}
+      {/* Highlight Ring around spotlight */}
       {targetRect && (
         <div 
-          className="absolute border-2 border-white/80 rounded-2xl pointer-events-none transition-all duration-500 ease-in-out shadow-[0_0_15px_rgba(255,255,255,0.4)]"
+          className="absolute border-2 border-white/90 rounded-[14px] pointer-events-none transition-all duration-300 ease-out shadow-[0_0_20px_rgba(255,255,255,0.6)]"
           style={{
-            left: targetRect.left - 8,
-            top: targetRect.top - 8,
-            width: targetRect.width + 16,
-            height: targetRect.height + 16,
+            left: spotX,
+            top: spotY,
+            width: spotW,
+            height: spotH,
           }}
         />
       )}
@@ -208,44 +241,45 @@ export default function TourOverlay() {
       {/* Tour Popover Modal */}
       {targetRect && (
         <div 
-          className="absolute bg-white rounded-[28px] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.15)] p-7 w-[340px] pointer-events-auto transition-all duration-500 ease-in-out border border-slate-100"
+          className="absolute bg-white rounded-[24px] shadow-[0_20px_50px_-10px_rgba(0,0,0,0.25)] p-6 w-[340px] max-w-[calc(100vw-32px)] max-h-[calc(100vh-32px)] overflow-y-auto pointer-events-auto transition-all duration-300 ease-out border border-slate-100/80 animate-in fade-in zoom-in-95 duration-200"
           style={{
-            left: targetRect.right + 24, // Place to the right of the sidebar
-            top: Math.max(20, targetRect.top - 40), // Align roughly with the item
+            left: popoverLeft,
+            top: popoverTop,
           }}
         >
-          <div className="flex justify-between items-start mb-4">
-            <h3 className="text-xl font-extrabold text-slate-900 tracking-tight">
+          <div className="flex justify-between items-start mb-3">
+            <h3 className="text-lg font-extrabold text-slate-900 tracking-tight leading-snug">
               {currentStep.title}
             </h3>
             <button 
               onClick={handleEndTour}
-              className="text-slate-400 hover:text-slate-700 transition-colors p-1.5 -mr-3 -mt-3 rounded-full hover:bg-slate-100"
+              aria-label="Close tour"
+              className="text-slate-400 hover:text-slate-700 transition-colors p-1.5 -mr-2 -mt-2 rounded-full hover:bg-slate-100"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
           
-          <p className="text-[15px] text-slate-600 mb-5 leading-relaxed font-medium">
+          <p className="text-[14px] text-slate-600 mb-4 leading-relaxed font-normal">
             {currentStep.desc}
           </p>
           
-          <div className="text-sm font-bold text-[#1C64F2] mb-5 tracking-wide">
+          <div className="text-xs font-bold text-[#1C64F2] mb-4 tracking-wide uppercase">
             Workspace tour · {stepIndex + 1} of {TOUR_STEPS.length}
           </div>
           
-          <div className="bg-slate-50/80 border border-slate-100 rounded-2xl p-4 mb-8 text-[13.5px] text-slate-500 font-medium leading-relaxed">
+          <div className="bg-slate-50 border border-slate-100 rounded-xl p-3.5 mb-5 text-[13px] text-slate-500 font-medium leading-relaxed">
             Use this view to decide what needs attention today.
           </div>
           
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center justify-between">
             <button 
               onClick={handleEndTour}
-              className="text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors"
+              className="text-sm font-semibold text-slate-400 hover:text-slate-700 transition-colors"
             >
               Skip tour
             </button>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               {stepIndex > 0 && (
                 <button 
                   onClick={() => {
@@ -253,21 +287,21 @@ export default function TourOverlay() {
                     localStorage.setItem("solarx_tour_step", (stepIndex - 1).toString());
                     setStepIndex(stepIndex - 1);
                   }}
-                  className="text-sm font-bold text-slate-400 hover:text-slate-600 transition-colors mr-1"
+                  className="text-sm font-semibold text-slate-500 hover:text-slate-800 transition-colors px-2 py-1.5"
                 >
                   Back
                 </button>
               )}
               <Button 
                 onClick={handleNext}
-                className="bg-[#1C64F2] hover:bg-blue-700 text-white rounded-full px-7 py-5 h-auto text-[15px] font-bold shadow-md shadow-blue-500/20 transition-all hover:-translate-y-0.5"
+                className="bg-[#1C64F2] hover:bg-blue-700 text-white rounded-full px-5 py-2.5 h-auto text-sm font-semibold shadow-md shadow-blue-500/20 transition-all hover:-translate-y-0.5"
               >
                 {stepIndex === TOUR_STEPS.length - 1 ? "Finish" : "Next"}
               </Button>
             </div>
           </div>
           
-          <div className="mt-6 pt-5 border-t border-slate-100 text-[11px] font-medium text-slate-400 text-center">
+          <div className="mt-4 pt-4 border-t border-slate-100 text-[11px] font-medium text-slate-400 text-center">
             You can restart this tour from the navigation menu anytime.
           </div>
         </div>

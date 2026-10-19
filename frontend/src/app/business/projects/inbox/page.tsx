@@ -1,24 +1,78 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, Bell, MessageSquare, AlertCircle, Check, Search, Filter } from "lucide-react";
 import Link from "next/link";
 
-const NOTIFICATIONS = [
-  { id: 1, type: "alert", title: "Permit Rejected: Smith Residence", desc: "City of Austin requires updated structural drawings before approval.", time: "10 mins ago", read: false },
-  { id: 2, type: "message", title: "Message from Alice L.", desc: "Site survey for Johnson Farm is complete. Photos are uploaded.", time: "2 hours ago", read: false },
-  { id: 3, type: "update", title: "Installation Completed", desc: "Davis Villa installation marked as complete. Pending final inspection.", time: "Yesterday", read: true },
-  { id: 4, type: "alert", title: "Material Shortage", desc: "Inverters for TechCorp HQ delayed by 3 days.", time: "2 days ago", read: true },
+interface InboxNotification {
+  id: string | number;
+  type: string;
+  title: string;
+  desc: string;
+  time: string;
+  read: boolean;
+}
+
+const DEFAULT_BUSINESS_NOTIFICATIONS: InboxNotification[] = [
+  { id: "def-1", type: "alert", title: "Permit Clearance: Smith Residence", desc: "Updated structural drawings approved by municipal DISCOM inspector.", time: "10 mins ago", read: false },
+  { id: "def-2", type: "message", title: "Field Update from Rajesh K.", desc: "Site survey for Johnson Farm is complete. 3D roof photos are uploaded.", time: "2 hours ago", read: false },
+  { id: "def-3", type: "update", title: "Installation Completed", desc: "Davis Villa installation marked as complete. Bi-directional meter connected.", time: "Yesterday", read: true },
+  { id: "def-4", type: "alert", title: "Inventory Restocked", desc: "Monocrystalline Tier-1 solar modules & 5kW inverters restocked at warehouse.", time: "2 days ago", read: true },
 ];
 
 export default function ProjectInboxPage() {
-  const [notifications, setNotifications] = useState(NOTIFICATIONS);
+  const [notifications, setNotifications] = useState<InboxNotification[]>(DEFAULT_BUSINESS_NOTIFICATIONS);
   const [searchQuery, setSearchQuery] = useState("");
+
+  useEffect(() => {
+    Promise.resolve().then(() => {
+      try {
+        const dynamicItems: InboxNotification[] = [];
+
+        // Check for booked surveys
+        const rawSurveys = localStorage.getItem("solarx_surveys");
+        if (rawSurveys) {
+          const surveys = JSON.parse(rawSurveys);
+          surveys.slice(0, 3).forEach((s: { id: string; name: string; address: string; time: string; date: string }) => {
+            dynamicItems.push({
+              id: `srv-${s.id}`,
+              type: "update",
+              title: `New Site Survey Booked: ${s.id}`,
+              desc: `${s.name} requested roof survey at ${s.address}. Slot: ${s.date} (${s.time}).`,
+              time: "Recent",
+              read: false
+            });
+          });
+        }
+
+        // Check for active projects
+        const rawProjects = localStorage.getItem("solarx_projects");
+        if (rawProjects) {
+          const projects = JSON.parse(rawProjects);
+          projects.slice(0, 2).forEach((p: { id: string; name: string; status: string; size: string }) => {
+            dynamicItems.push({
+              id: `prj-${p.id}`,
+              type: "message",
+              title: `Project Status: ${p.name}`,
+              desc: `${p.size} project moved to stage "${p.status}". Field team scheduled.`,
+              time: "Today",
+              read: false
+            });
+          });
+        }
+
+        const combined = [...dynamicItems, ...DEFAULT_BUSINESS_NOTIFICATIONS.filter(d => !dynamicItems.some(item => item.id === d.id))];
+        setNotifications(combined);
+      } catch {
+        setNotifications(DEFAULT_BUSINESS_NOTIFICATIONS);
+      }
+    });
+  }, []);
 
   const unreadCount = notifications.filter(n => !n.read).length;
 
-  const markAsRead = (id: number) => {
+  const markAsRead = (id: string | number) => {
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
   };
 
@@ -78,7 +132,7 @@ export default function ProjectInboxPage() {
           {filteredNotifs.length === 0 ? (
             <div className="p-12 text-center text-slate-500 dark:text-slate-400">
               <Bell className="w-12 h-12 mx-auto mb-4 opacity-50" />
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1">You're all caught up!</h3>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1">You&apos;re all caught up!</h3>
               <p className="text-sm">No new notifications matching your search.</p>
             </div>
           ) : (

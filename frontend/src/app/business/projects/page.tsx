@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   MapPin, Clock, Battery, Calendar, CheckSquare, Plus, 
-  Activity, ArrowRight, MoreVertical, LayoutGrid, List, Search, X
+  Activity, ArrowRight, MoreVertical, LayoutGrid, List, Search, X, Inbox
 } from "lucide-react";
 import Link from "next/link";
 
@@ -197,6 +197,13 @@ export default function ProjectsPage() {
         </div>
         
         <div className="flex items-center gap-3 w-full md:w-auto">
+          <Link
+            href="/business/projects/inbox"
+            className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold shadow-sm transition-all"
+          >
+            <Inbox className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+            <span>Inbox</span>
+          </Link>
           <Link 
             href="/business/projects/new"
             className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg shadow-blue-500/25 transition-all"

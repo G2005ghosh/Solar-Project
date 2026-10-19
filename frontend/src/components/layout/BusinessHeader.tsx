@@ -3,7 +3,7 @@
 import React, { useState, useSyncExternalStore, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, Plus, Download, Bell, LogOut, ShieldCheck, ChevronDown } from "lucide-react";
+import { Search, Plus, Download, Bell, LogOut, ShieldCheck, ChevronDown, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function BusinessHeader() {
@@ -98,11 +98,27 @@ export default function BusinessHeader() {
           <Download className="w-4 h-4" /> Download app
         </Button>
 
-        {/* Notifications */}
-        <button className="relative w-9 h-9 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 transition-colors">
-          <Bell className="w-4 h-4" />
-          <span className="absolute top-0 right-0 w-2.5 h-2.5 bg-rose-500 border-2 border-white rounded-full"></span>
+        {/* Quick Refresh Point */}
+        <button
+          type="button"
+          onClick={() => {
+            if (typeof window !== "undefined") {
+              window.location.reload();
+            }
+          }}
+          className="relative w-9 h-9 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 hover:text-blue-600 transition-colors"
+          title="Refresh Page"
+        >
+          <RefreshCw className="w-3.5 h-3.5 active:animate-spin" />
         </button>
+
+        {/* Notifications */}
+        <Link href="/business/projects/inbox" title="Notifications">
+          <button className="relative w-9 h-9 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 transition-colors">
+            <Bell className="w-4 h-4" />
+            <span className="absolute top-0 right-0 w-2.5 h-2.5 bg-rose-500 border-2 border-white rounded-full"></span>
+          </button>
+        </Link>
 
         {/* Divider */}
         <div className="w-px h-8 bg-slate-200 hidden sm:block"></div>

@@ -24,7 +24,7 @@ export default function OverviewPage({ params }: { params: Promise<{ id: string 
       const saved = localStorage.getItem("solarx_projects");
       if (saved) {
         const allProjects = JSON.parse(saved);
-        const found = allProjects.find((p: any) => p.id === projectId);
+        const found = allProjects.find((p: { id: string }) => p.id === projectId);
         if (found) {
           setProject({
             ...found,

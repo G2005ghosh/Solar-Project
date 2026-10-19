@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { CheckCircle2, Clock, Circle, FileSignature, HardHat, FileCheck } from "lucide-react";
+import { CheckCircle2, Clock, FileSignature, HardHat, FileCheck } from "lucide-react";
 
 export default function TimelinePage() {
   const steps = [

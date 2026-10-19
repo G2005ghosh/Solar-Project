@@ -4,7 +4,7 @@ import React, { use, useState, useRef } from "react";
 import { motion } from "framer-motion";
 import { 
   ArrowLeft, Download, Edit, CheckCircle2, User, MapPin, 
-  Wrench, PhoneCall, AlertTriangle, Calendar, FileText, Camera
+  Wrench, PhoneCall, AlertTriangle,  Camera
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";

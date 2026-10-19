@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useScroll } from "framer-motion";
 import { Zap, Sun, ShieldCheck, ArrowRight, Gauge, Layers } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -17,9 +17,6 @@ export default function Solar3DShowcase() {
     target: containerRef,
     offset: ["start start", "end end"],
   });
-
-  // Smooth transform values for HUD and text updates
-  const progressPercent = useTransform(scrollYProgress, [0, 1], [0, 100]);
 
   // Keep active step state in sync for UI callouts
   useEffect(() => {

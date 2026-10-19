@@ -1,0 +1,21 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.ProjectStatus = void 0;
+var ProjectStatus;
+(function (ProjectStatus) {
+    ProjectStatus["DRAFT"] = "draft";
+    ProjectStatus["DESIGN_SUBMITTED"] = "design_submitted";
+    ProjectStatus["UNDER_REVIEW"] = "under_review";
+    ProjectStatus["SURVEY_SCHEDULED"] = "survey_scheduled";
+    ProjectStatus["SURVEY_DONE"] = "survey_done";
+    ProjectStatus["DESIGN_FINALIZED"] = "design_finalized";
+    ProjectStatus["REJECTED"] = "rejected";
+    ProjectStatus["QUOTE_SENT"] = "quote_sent";
+    ProjectStatus["QUOTE_ACCEPTED"] = "quote_accepted";
+    ProjectStatus["ADVANCE_PAID"] = "advance_paid";
+    ProjectStatus["MATERIALS_ORDERED"] = "materials_ordered";
+    ProjectStatus["INSTALLATION_SCHEDULED"] = "installation_scheduled";
+    ProjectStatus["INSTALLATION_IN_PROGRESS"] = "installation_in_progress";
+    ProjectStatus["COMMISSIONING"] = "commissioning";
+    ProjectStatus["COMPLETED"] = "completed";
+})(ProjectStatus || (exports.ProjectStatus = ProjectStatus = {}));

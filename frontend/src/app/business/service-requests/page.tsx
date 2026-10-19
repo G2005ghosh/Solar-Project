@@ -38,13 +38,15 @@ export default function ServiceRequestsPage() {
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
 
   React.useEffect(() => {
-    const saved = localStorage.getItem("solarx_service_requests");
-    if (saved) {
-      setRequests(JSON.parse(saved));
-    } else {
-      setRequests(INITIAL_REQUESTS);
-      localStorage.setItem("solarx_service_requests", JSON.stringify(INITIAL_REQUESTS));
-    }
+    Promise.resolve().then(() => {
+      const saved = localStorage.getItem("solarx_service_requests");
+      if (saved) {
+        setRequests(JSON.parse(saved));
+      } else {
+        setRequests(INITIAL_REQUESTS);
+        localStorage.setItem("solarx_service_requests", JSON.stringify(INITIAL_REQUESTS));
+      }
+    });
   }, []);
 
   const filteredRequests = requests.filter(req => 

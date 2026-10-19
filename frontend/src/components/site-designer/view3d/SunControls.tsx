@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sun, Clock, Compass, Play, Pause, FastForward, RotateCcw } from 'lucide-react';
+import { Sun, Clock, Compass, Play, Pause, RotateCcw } from 'lucide-react';
 
 interface SunControlsProps {
   azimuth: number;

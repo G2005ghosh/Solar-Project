@@ -3,7 +3,7 @@
 import React, { useState, useSyncExternalStore, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, Bell, LogOut, ShieldCheck, ChevronDown, User, Sparkles, Radio } from "lucide-react";
+import { Search, Bell, LogOut, ShieldCheck, ChevronDown, User, Sparkles, Radio, RefreshCw } from "lucide-react";
 
 export default function PortalHeader() {
   const router = useRouter();
@@ -105,6 +105,20 @@ export default function PortalHeader() {
           <Sparkles className="w-3.5 h-3.5" />
           <span>3D Site Designer</span>
         </Link>
+
+        {/* Quick Refresh Point */}
+        <button
+          type="button"
+          onClick={() => {
+            if (typeof window !== "undefined") {
+              window.location.reload();
+            }
+          }}
+          className="relative w-9 h-9 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 hover:text-blue-600 transition-colors"
+          title="Refresh Page"
+        >
+          <RefreshCw className="w-3.5 h-3.5 active:animate-spin" />
+        </button>
 
         {/* Notifications */}
         <Link 

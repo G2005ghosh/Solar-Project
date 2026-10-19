@@ -7,10 +7,7 @@ import {
   MapPin, 
   Leaf, 
   ArrowRight,
-  TrendingUp,
-  Cpu,
-  CheckCircle2,
-  Calendar
+ 
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 

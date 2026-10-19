@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { RoofDesign, SolarPanel, Obstacle, DesignCalculations } from '../lib/site-designer/types';
+import { Point2D, RoofDesign, SolarPanel, Obstacle, DesignCalculations } from '../lib/site-designer/types';
 import { ElectricityTariffs } from '../config/tariffs';
 
 interface DesignerState {
@@ -8,7 +8,7 @@ interface DesignerState {
   isEngineerMode: boolean; // True for Stage C (Finalize), False for Stage A (Customer Draft)
   
   // Actions
-  updateRoofPoints: (points: any) => void;
+  updateRoofPoints: (points: Point2D[]) => void;
   addObstacle: (obstacle: Obstacle) => void;
   addPanel: (panel: SolarPanel) => void;
   removePanel: (id: string) => void;
@@ -26,7 +26,7 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
   },
   isEngineerMode: false,
   
-  updateRoofPoints: (points) => set((state) => ({ design: { ...state.design, points }})),
+  updateRoofPoints: (points: Point2D[]) => set((state) => ({ design: { ...state.design, points }})),
   
   addObstacle: (obstacle) => set((state) => ({ 
     design: { ...state.design, obstacles: [...state.design.obstacles, obstacle] }

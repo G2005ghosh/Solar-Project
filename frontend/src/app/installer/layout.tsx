@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Sun, Calendar, LayoutDashboard, ClipboardList, LogOut, Wrench, Bell } from "lucide-react";
+import { Sun, Calendar, LayoutDashboard, ClipboardList, LogOut, Wrench, Bell, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 function getUnreadCount(): number {
@@ -67,11 +67,23 @@ export default function InstallerLayout({ children }: { children: React.ReactNod
       {/* Sidebar */}
       <aside className="w-64 bg-white border-r border-slate-200 flex flex-col justify-between h-screen sticky top-0 overflow-y-auto">
         <div>
-          <div className="p-6 pb-2">
+          <div className="p-6 pb-2 flex items-center justify-between">
             <Link href="/" className="flex items-center gap-2">
               <Sun className="w-6 h-6 text-[#2563eb]" />
               <h1 className="text-xl font-bold text-slate-900 tracking-tight">SolarX <span className="text-sm font-medium text-slate-500 ml-2 border-l border-slate-300 pl-2">Tech</span></h1>
             </Link>
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof window !== "undefined") {
+                  window.location.reload();
+                }
+              }}
+              title="Refresh Page"
+              className="w-8 h-8 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500 hover:text-blue-600 transition-colors"
+            >
+              <RefreshCw className="w-3.5 h-3.5 active:animate-spin" />
+            </button>
           </div>
           
           <nav className="space-y-2 mt-8 mb-8">
@@ -122,7 +134,7 @@ export default function InstallerLayout({ children }: { children: React.ReactNod
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto bg-slate-50 p-8">
+      <main className="flex-1 overflow-y-auto bg-slate-50 p-4 sm:p-6 lg:p-8 overflow-x-hidden">
         <div className="max-w-6xl mx-auto">
           {children}
         </div>

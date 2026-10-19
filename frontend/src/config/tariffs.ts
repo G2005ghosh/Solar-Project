@@ -13,7 +13,10 @@ export const ElectricityTariffs = {
   ],
   
   calculateMonthlyBill: (units: number, state?: string): number => {
-    // In a full implementation, you'd select the state/DISCOM slabs.
+    // In a full implementation, you'd select the state/DISCOM slabs based on state.
+    if (state) {
+      // Reserved for state-specific tariff lookup
+    }
     const slabs = ElectricityTariffs.defaultSlabs;
     let totalBill = 0;
     let remainingUnits = units;

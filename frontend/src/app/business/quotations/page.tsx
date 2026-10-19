@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
-  FileText, Plus, Search, Filter, Download, Send, 
+  FileText, Plus, Search, Download, Send, 
   MoreHorizontal, ArrowUpRight, DollarSign, 
   CheckCircle2, Clock, FileEdit, Trash2, X, ChevronDown, Check, Eye
 } from "lucide-react";
@@ -64,28 +64,40 @@ export default function QuotationsPage() {
   const [scaleBySearchTerm, setScaleBySearchTerm] = useState("");
   const scaleByOptions = ["Fixed", "Per kW", "Per panel"];
 
-  const [templatesList, setTemplatesList] = useState([
+  interface TemplateItem {
+    id: number;
+    name: string;
+    version: string;
+    program: string;
+    rules: number;
+    proposalOption: string;
+    status: string;
+  }
+
+  const [templatesList, setTemplatesList] = useState<TemplateItem[]>([
     { id: 1, name: "Complete Solar Package • 540-550W", version: "SolarX baseline • v1 • frozen when used", program: "All programs", rules: 1, proposalOption: "turnkey", status: "Active" },
     { id: 2, name: "Complete Solar Package • Emmvee 580W", version: "SolarX baseline • v1 • frozen when used", program: "All programs", rules: 1, proposalOption: "DCR", status: "Active" },
     { id: 3, name: "SolarX reviewed 3 kW rooftop baseline", version: "SolarX baseline • v1 • frozen when used", program: "All programs", rules: 9, proposalOption: "reviewed platform baseline", status: "Active" }
   ]);
 
-  const handleUseTemplate = (tpl: any) => {
+  const templateCounterRef = React.useRef(100);
+
+  const handleUseTemplate = (tpl: TemplateItem) => {
     const clonedName = tpl.name + " - organization variant";
     setNewTemplateName(clonedName);
     setSelectedProgram(tpl.program);
     
     const generatedRules = Array.from({ length: tpl.rules || 1 }).map((_, i) => ({
-      id: Date.now() + i,
+      id: templateCounterRef.current + i + 1,
       scaleBy: "Per panel"
     }));
     setScalingRules(generatedRules);
     
     // Instantly create the draft in the background so it shows up in the list
-    const newDraftId = Date.now();
+    const newDraftId = ++templateCounterRef.current;
     setEditingTemplateId(newDraftId);
     
-    const instantDraft = {
+    const instantDraft: TemplateItem = {
       id: newDraftId,
       name: clonedName,
       version: "Organization • v1 • frozen when used",
@@ -99,12 +111,12 @@ export default function QuotationsPage() {
     setActiveModalView("create");
   };
 
-  const handleEditDraft = (tpl: any) => {
+  const handleEditDraft = (tpl: TemplateItem) => {
     setEditingTemplateId(tpl.id);
     setNewTemplateName(tpl.name);
     setSelectedProgram(tpl.program);
     const generatedRules = Array.from({ length: tpl.rules || 1 }).map((_, i) => ({
-      id: Date.now() + i,
+      id: templateCounterRef.current + i + 1,
       scaleBy: "Per panel"
     }));
     setScalingRules(generatedRules);

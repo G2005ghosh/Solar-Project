@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   ShieldCheck, Calendar, Users, DollarSign, Search, Plus, 
-  ArrowLeft, Trash2, Eye, CheckCircle2, AlertTriangle, 
+  ArrowLeft, Trash2, CheckCircle2, AlertTriangle, 
   ChevronDown, MapPin, PhoneCall, FileText, Wrench
 } from "lucide-react";
 import Link from "next/link";
@@ -23,12 +23,14 @@ export default function AMCPage() {
 
   // Sync with localStorage on mount
   React.useEffect(() => {
-    const saved = localStorage.getItem("solarx_amc_contracts");
-    if (saved) {
-      setContracts(JSON.parse(saved));
-    } else {
-      localStorage.setItem("solarx_amc_contracts", JSON.stringify(INITIAL_AMC_CONTRACTS));
-    }
+    Promise.resolve().then(() => {
+      const saved = localStorage.getItem("solarx_amc_contracts");
+      if (saved) {
+        setContracts(JSON.parse(saved));
+      } else {
+        localStorage.setItem("solarx_amc_contracts", JSON.stringify(INITIAL_AMC_CONTRACTS));
+      }
+    });
   }, []);
 
   const filteredContracts = contracts.filter(c => 

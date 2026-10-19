@@ -2,7 +2,7 @@
 
 import React from "react";
 import { motion } from "framer-motion";
-import { Calculator, FileSpreadsheet, Ruler, Sun, Zap, Sparkles, ArrowRight, ArrowUpRight } from "lucide-react";
+import { Calculator, FileSpreadsheet, Ruler, Sun, Zap, Sparkles, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
 const TOOLS = [

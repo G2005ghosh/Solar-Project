@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion } from "framer-motion";
-import { Package, Truck, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { Package, Truck, AlertCircle, Loader2 } from "lucide-react";
 
 export default function BOMPage() {
   const [isExporting, setIsExporting] = useState(false);
@@ -49,7 +48,7 @@ export default function BOMPage() {
               </tr>
             </thead>
             <tbody>
-              {materials.map((item, idx) => (
+              {materials.map((item) => (
                 <tr key={item.id} className="border-b border-slate-100 dark:border-slate-800/50 last:border-0">
                   <td className="py-4">
                     <div className="flex items-center gap-3">

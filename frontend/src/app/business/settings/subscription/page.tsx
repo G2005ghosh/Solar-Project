@@ -11,7 +11,6 @@ import {
   Sparkles, 
   Building2, 
   CreditCard, 
-  X, 
   Loader2, 
   Download, 
   AlertTriangle, 

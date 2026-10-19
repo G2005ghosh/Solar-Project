@@ -14,9 +14,9 @@ export default function BusinessLayout({
     <div className="min-h-screen bg-slate-50 flex font-sans overflow-hidden">
       <BusinessSidebar />
       
-      <main className="flex-1 flex flex-col h-screen min-w-0 bg-slate-50">
+      <main className="flex-1 flex flex-col h-screen min-w-0 bg-slate-50 overflow-x-hidden">
         <BusinessHeader />
-        <div className="flex-1 overflow-y-auto relative">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden relative p-4 sm:p-6 lg:p-8">
           {children}
         </div>
       </main>

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { DollarSign, FileText, Send, PieChart, TrendingUp } from "lucide-react";
+import { DollarSign, Send, TrendingUp } from "lucide-react";
 
 export default function QuotePage() {
   return (

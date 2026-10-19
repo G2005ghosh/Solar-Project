@@ -1,5 +1,9 @@
 import express, { Application, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
+import compression from 'compression';
+import rateLimit from 'express-rate-limit';
+import morgan from 'morgan';
 
 // Route Imports - Portal
 import portalProjectsRoutes from './routes/portal/portalProjects.routes';
@@ -45,14 +49,35 @@ import solarAiRoutes from './routes/solarAi.routes';
 
 const app: Application = express();
 
-// Core Middleware
+// Production Security & Optimization Middlewares
+app.use(helmet({
+  crossOriginResourcePolicy: false,
+}));
+app.use(compression());
+app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
+
+// Rate Limiting
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 500,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: { message: 'Too many requests, please try again later.', status: 429 } }
+});
+app.use('/api/', limiter);
+
+// CORS
+const allowedOrigins = process.env.CORS_ORIGIN 
+  ? process.env.CORS_ORIGIN.split(',').map(s => s.trim()) 
+  : '*';
+
 app.use(cors({
-  origin: '*',
+  origin: allowedOrigins,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Health Check Route
 app.get('/health', (req: Request, res: Response) => {
@@ -110,6 +135,16 @@ app.use('/api/business/tools', toolsRoutes);
 // Installer Dispatch & Field Execution
 app.use('/api/installer/jobs', installerJobsRoutes);
 app.use('/api/installer/surveys', installerSurveyRoutes);
+
+// 404 Handler
+app.use((req: Request, res: Response) => {
+  res.status(404).json({
+    error: {
+      message: `Cannot ${req.method} ${req.originalUrl}`,
+      status: 404
+    }
+  });
+});
 
 // Global Error Handler
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {

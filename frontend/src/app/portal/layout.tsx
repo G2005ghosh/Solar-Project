@@ -11,9 +11,9 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
       <PortalSidebar />
 
       {/* Main Content Area */}
-      <main className="flex-1 flex flex-col h-screen min-w-0 bg-slate-50">
+      <main className="flex-1 flex flex-col h-screen min-w-0 bg-slate-50 overflow-x-hidden">
         <PortalHeader />
-        <div className="flex-1 p-8 overflow-y-auto">
+        <div className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
           <div className="max-w-7xl mx-auto">
             {children}
           </div>

@@ -20,6 +20,7 @@ export const SurveyForm = ({ projectId }: { projectId: string }) => {
        projectId,
        dimensions,
        obstacleNotes,
+       fileNames: files.map(f => f.name),
        statusUpdateTo: ProjectStatus.SURVEY_DONE,
        timestamp: new Date().toISOString()
     };
@@ -59,9 +60,12 @@ export const SurveyForm = ({ projectId }: { projectId: string }) => {
 
       <div className="mb-6">
         <label className="block text-sm font-semibold text-gray-700 mb-2">Site Photos</label>
-        <p className="text-xs text-gray-500 mb-2">Don't worry about weak signals. Photos will upload in the background.</p>
+        <p className="text-xs text-gray-500 mb-2">Don&apos;t worry about weak signals. Photos will upload in the background.</p>
         <input type="file" multiple accept="image/*" className="block w-full border border-gray-300 rounded p-2 text-sm"
           onChange={e => setFiles(Array.from(e.target.files || []))} />
+        {files.length > 0 && (
+          <p className="text-xs text-blue-600 mt-1 font-medium">{files.length} file(s) selected</p>
+        )}
       </div>
 
       <button type="submit" disabled={isSubmitting} className="bg-blue-600 hover:bg-blue-700 transition-colors text-white px-4 py-3 rounded-md font-semibold w-full">

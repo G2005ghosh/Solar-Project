@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CheckCircle2, Clock, Wrench, MapPin, TrendingUp, Star, ArrowUpRight } from "lucide-react";
+import { CheckCircle2, Clock, MapPin, TrendingUp, Star, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
 interface StoredProject {
@@ -31,43 +31,45 @@ export default function InstallerDashboard() {
   const [weeklyData, setWeeklyData] = useState<{ day: string; hours: number; jobs: number }[]>([]);
 
   useEffect(() => {
-    const savedTeam = localStorage.getItem("solarx_field_team");
-    const savedProjects = localStorage.getItem("solarx_projects");
+    Promise.resolve().then(() => {
+      const savedTeam = localStorage.getItem("solarx_field_team");
+      const savedProjects = localStorage.getItem("solarx_projects");
 
-    let allProjects: StoredProject[] = [];
-    if (savedProjects) allProjects = JSON.parse(savedProjects);
+      let allProjects: StoredProject[] = [];
+      if (savedProjects) allProjects = JSON.parse(savedProjects);
 
-    if (savedTeam) {
-      const team: StoredTechMember[] = JSON.parse(savedTeam);
-      if (team.length > 0) {
-        setCurrentUser(team[0]);
-        if (team[0].assignedProjectId) {
-          const project = allProjects.find(p => p.id === team[0].assignedProjectId);
-          if (project) setAssignedProject(project);
+      if (savedTeam) {
+        const team: StoredTechMember[] = JSON.parse(savedTeam);
+        if (team.length > 0) {
+          setCurrentUser(team[0]);
+          if (team[0].assignedProjectId) {
+            const project = allProjects.find(p => p.id === team[0].assignedProjectId);
+            if (project) setAssignedProject(project);
+          }
         }
       }
-    }
 
-    // Compute real stats
-    const completedProjects = allProjects.filter(p => p.status === "Completed");
-    const phaseMap: Record<string, number> = { "Site Survey": 1, "Permitting": 2, "Installation": 3, "Inspection": 4, "Commissioning": 5, "Completed": 5 };
-    const totalPhases = allProjects.reduce((sum, p) => sum + (phaseMap[p.status] ?? 0), 0);
-    const hoursLogged = parseFloat((totalPhases * 8).toFixed(1));
-    const efficiency = allProjects.length > 0 ? Math.min(100, Math.round((completedProjects.length / allProjects.length) * 100)) : 0;
-    setStats({ jobsDone: completedProjects.length, hoursLogged, efficiency });
+      // Compute real stats
+      const completedProjects = allProjects.filter(p => p.status === "Completed");
+      const phaseMap: Record<string, number> = { "Site Survey": 1, "Permitting": 2, "Installation": 3, "Inspection": 4, "Commissioning": 5, "Completed": 5 };
+      const totalPhases = allProjects.reduce((sum, p) => sum + (phaseMap[p.status] ?? 0), 0);
+      const hoursLogged = parseFloat((totalPhases * 8).toFixed(1));
+      const efficiency = allProjects.length > 0 ? Math.min(100, Math.round((completedProjects.length / allProjects.length) * 100)) : 0;
+      setStats({ jobsDone: completedProjects.length, hoursLogged, efficiency });
 
-    // Build weekly chart proportional to real project data
-    const dayBases = [
-      { day: "Mon", hours: 6, jobs: 1 },
-      { day: "Tue", hours: 8, jobs: 2 },
-      { day: "Wed", hours: 7.5, jobs: 1 },
-      { day: "Thu", hours: 9, jobs: 2 },
-      { day: "Fri", hours: 8, jobs: 2 },
-      { day: "Sat", hours: 4, jobs: 1 },
-      { day: "Sun", hours: 0, jobs: 0 },
-    ];
-    const scale = allProjects.length > 0 ? Math.min(1.5, allProjects.length / 3) : 0;
-    setWeeklyData(dayBases.map(d => ({ ...d, hours: parseFloat((d.hours * scale).toFixed(1)), jobs: allProjects.length > 0 ? d.jobs : 0 })));
+      // Build weekly chart proportional to real project data
+      const dayBases = [
+        { day: "Mon", hours: 6, jobs: 1 },
+        { day: "Tue", hours: 8, jobs: 2 },
+        { day: "Wed", hours: 7.5, jobs: 1 },
+        { day: "Thu", hours: 9, jobs: 2 },
+        { day: "Fri", hours: 8, jobs: 2 },
+        { day: "Sat", hours: 4, jobs: 1 },
+        { day: "Sun", hours: 0, jobs: 0 },
+      ];
+      const scale = allProjects.length > 0 ? Math.min(1.5, allProjects.length / 3) : 0;
+      setWeeklyData(dayBases.map(d => ({ ...d, hours: parseFloat((d.hours * scale).toFixed(1)), jobs: allProjects.length > 0 ? d.jobs : 0 })));
+    });
   }, []);
 
   const maxHours = Math.max(...weeklyData.map(d => d.hours), 10);
@@ -201,7 +203,7 @@ export default function InstallerDashboard() {
 
           <Card className="bg-white border-slate-200 shadow-sm">
             <CardHeader className="pb-3">
-              <CardTitle className="text-slate-900 text-sm">Today's Equipment Loadout</CardTitle>
+              <CardTitle className="text-slate-900 text-sm">Today&apos;s Equipment Loadout</CardTitle>
             </CardHeader>
             <CardContent>
               <ul className="space-y-3">

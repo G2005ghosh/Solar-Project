@@ -12,10 +12,7 @@ import {
   Leaf, 
   ArrowRight, 
   CheckCircle2, 
-  Zap, 
-  Sliders,
-  ShieldCheck,
-  TrendingDown
+  Sliders
 } from "lucide-react";
 import Link from "next/link";
 

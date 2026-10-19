@@ -12,8 +12,7 @@ import {
   Zap, 
   Cpu, 
   CheckCircle2,
-  TrendingUp,
-  Percent
+  TrendingUp
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   Building2, Users, Bell, Shield, Wallet, Mail, 
-  Save, Plus, MoreVertical, CheckCircle2, AlertCircle, Settings, Sparkles, X, Loader2, CreditCard
+  Save, Plus, MoreVertical, CheckCircle2, AlertCircle, Sparkles, X, Loader2, CreditCard
 } from "lucide-react";
 
 export default function SettingsPage() {
