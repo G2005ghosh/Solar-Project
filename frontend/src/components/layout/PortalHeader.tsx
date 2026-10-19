@@ -3,7 +3,7 @@
 import React, { useState, useSyncExternalStore, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, Bell, LogOut, ShieldCheck, ChevronDown, User, Sparkles } from "lucide-react";
+import { Search, Bell, LogOut, ShieldCheck, ChevronDown, User, Sparkles, Radio } from "lucide-react";
 
 export default function PortalHeader() {
   const router = useRouter();
@@ -90,7 +90,16 @@ export default function PortalHeader() {
         </div>
       </div>
 
-      <div className="flex items-center gap-5 ml-4 shrink-0">
+      <div className="flex items-center gap-3 sm:gap-4 ml-4 shrink-0">
+        {/* Solar AI Pill matching image */}
+        <Link 
+          href="/portal/solar-ai" 
+          className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200/80 text-slate-800 text-xs font-semibold border border-slate-200/60 shadow-xs transition-all hover:scale-[1.02]"
+        >
+          <Radio className="w-4 h-4 text-slate-600" />
+          <span>Solar AI</span>
+        </Link>
+
         {/* Site Designer CTA */}
         <Link href="/portal/site-designer" className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100/80 rounded-full transition-colors border border-blue-200/50">
           <Sparkles className="w-3.5 h-3.5" />

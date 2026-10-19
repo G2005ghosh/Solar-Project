@@ -15,11 +15,13 @@ import {
   Bell, 
   User, 
   LogOut, 
-  Sun 
+  Sun,
+  Radio
 } from 'lucide-react';
 
 export const customerNavItems = [
   { name: 'Dashboard', href: '/portal', icon: LayoutDashboard },
+  { name: 'Solar AI', href: '/portal/solar-ai', icon: Radio },
   { name: 'My System', href: '/portal/monitoring', icon: SunMedium },
   { name: 'Billing & Savings', href: '/portal/payments', icon: Receipt },
   { name: 'Documents', href: '/portal/documents', icon: FileText },

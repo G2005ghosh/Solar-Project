@@ -361,21 +361,11 @@ export default function BookSurvey() {
                   </div>
                 </div>
 
-                <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                  <Link href="/" className="w-full sm:w-auto">
-                    <Button variant="outline" className="w-full rounded-xl border-slate-200 text-slate-700 hover:text-slate-900 flex items-center gap-1.5">
+                <div className="flex justify-center">
+                  <Link href="/">
+                    <Button variant="outline" className="rounded-xl border-slate-200 text-slate-700 hover:text-slate-900 px-6 py-2.5 flex items-center gap-2 font-semibold">
                       <Home className="w-4 h-4 text-slate-500" />
                       Back to Home
-                    </Button>
-                  </Link>
-                  <Link href="/business/projects" className="w-full sm:w-auto">
-                    <Button variant="outline" className="w-full rounded-xl border-slate-200 text-slate-700 hover:text-slate-900">
-                      View in Business Tracker
-                    </Button>
-                  </Link>
-                  <Link href="/portal" className="w-full sm:w-auto">
-                    <Button className="w-full rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-500/20">
-                      Customer Portal
                     </Button>
                   </Link>
                 </div>

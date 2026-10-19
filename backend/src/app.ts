@@ -15,6 +15,7 @@ import monitoringRoutes from './routes/monitoring.routes';
 import paymentsRoutes from './routes/payments.routes';
 import webhooksRoutes from './routes/webhooks.routes';
 import authRoutes from './routes/auth.routes';
+import solarAiRoutes from './routes/solarAi.routes';
 
 const app: Application = express();
 
@@ -53,6 +54,7 @@ app.use('/api/portal/billing', portalBillingRoutes);
 app.use('/api/portal/monitoring', portalMonitoringRoutes);
 app.use('/api/portal/designs', portalDesignsRoutes);
 app.use('/api/portal/notifications', portalNotificationsRoutes);
+app.use('/api/solar-ai', solarAiRoutes);
 
 // Global Error Handler
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {

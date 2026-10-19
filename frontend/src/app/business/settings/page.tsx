@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useSyncExternalStore, useMemo } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
@@ -9,6 +9,23 @@ import {
 } from "lucide-react";
 
 export default function SettingsPage() {
+  const isMounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+
+  const activeSubscription = useMemo(() => {
+    if (!isMounted) return null;
+    try {
+      const stored = sessionStorage.getItem("solarx_active_subscription") || 
+                     localStorage.getItem("solarx_active_subscription");
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      return null;
+    }
+  }, [isMounted]);
+
   const [activeTab, setActiveTab] = useState("company");
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
@@ -221,14 +238,27 @@ export default function SettingsPage() {
                 <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-blue-500/10 to-purple-500/10 blur-3xl rounded-full" />
                 <div className="relative z-10 flex flex-col md:flex-row justify-between md:items-center gap-6">
                   <div>
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-bold mb-3 border border-blue-100 dark:border-blue-800/50">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-bold mb-3 border border-emerald-100 dark:border-emerald-800/50">
                       <Sparkles className="w-3.5 h-3.5" /> Current Plan
                     </div>
-                    <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white mb-1">Enterprise Operations</h2>
-                    <p className="text-slate-500 dark:text-slate-400 text-sm">Billed annually. Next cycle on Dec 1, 2026.</p>
+                    <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white mb-1">
+                      {isMounted && activeSubscription?.planName ? activeSubscription.planName : "1st Month Free Pass"}
+                    </h2>
+                    <p className="text-slate-500 dark:text-slate-400 text-sm">
+                      {isMounted && activeSubscription?.planId === "enterprise-2999" 
+                        ? "Enterprise scale with SLA guarantees. Next cycle on Dec 1, 2026."
+                        : isMounted && activeSubscription?.planId === "starter-999"
+                        ? "Full accessories, DISCOM net metering & CRM. Next cycle on Dec 1, 2026."
+                        : "Zero commitment, full equipment access. 1st month 100% free pass."}
+                    </p>
                   </div>
                   <div className="flex flex-col md:items-end">
-                    <p className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">₹14,999<span className="text-base text-slate-500 font-medium">/mo</span></p>
+                    <p className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                      {isMounted && activeSubscription?.price ? activeSubscription.price : "₹0"}
+                      <span className="text-base text-slate-500 font-medium">
+                        {isMounted && activeSubscription?.planId === "trial-free" ? "/1st mo" : "/mo"}
+                      </span>
+                    </p>
                     <Link href="/business/settings/subscription">
                       <button className="mt-3 px-6 py-2.5 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white text-sm font-bold shadow-lg shadow-blue-500/25 transition-all">
                         Manage Subscription
