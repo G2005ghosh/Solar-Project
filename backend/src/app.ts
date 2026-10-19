@@ -1,8 +1,7 @@
 import express, { Application, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 
-// Route Imports
-import designRoutes from './routes/business/designs.routes';
+// Route Imports - Portal
 import portalProjectsRoutes from './routes/portal/portalProjects.routes';
 import portalQuotationsRoutes from './routes/portal/portalQuotations.routes';
 import portalServiceRoutes from './routes/portal/portalService.routes';
@@ -11,6 +10,33 @@ import portalBillingRoutes from './routes/portal/portalBilling.routes';
 import portalMonitoringRoutes from './routes/portal/portalMonitoring.routes';
 import portalDesignsRoutes from './routes/portal/portalDesigns.routes';
 import portalNotificationsRoutes from './routes/portal/portalNotifications.routes';
+
+// Route Imports - Business
+import leadsRoutes from './routes/business/leads.routes';
+import customersRoutes from './routes/business/customers.routes';
+import businessProjectsRoutes from './routes/business/projects.routes';
+import businessQuotationsRoutes from './routes/business/quotations.routes';
+import businessDesignRoutes from './routes/business/designs.routes';
+import fieldTeamRoutes from './routes/business/fieldTeam.routes';
+import serviceRequestsRoutes from './routes/business/serviceRequests.routes';
+import financeRoutes from './routes/business/finance.routes';
+import insightsRoutes from './routes/business/insights.routes';
+import surveysRoutes from './routes/business/surveys.routes';
+import bomRoutes from './routes/business/bom.routes';
+import catalogRoutes from './routes/business/catalog.routes';
+import priceListRoutes from './routes/business/priceList.routes';
+import assignmentsRoutes from './routes/business/assignments.routes';
+import teamRoutes from './routes/business/team.routes';
+import settingsRoutes from './routes/business/settings.routes';
+import dashboardRoutes from './routes/business/dashboard.routes';
+import toolsRoutes from './routes/business/tools.routes';
+import siteDesignerRoutes from './routes/business/siteDesigner.routes';
+
+// Route Imports - Installer
+import installerJobsRoutes from './routes/installer/installerJobs.routes';
+import installerSurveyRoutes from './routes/installer/installerSurvey.routes';
+
+// Route Imports - Common & Core
 import monitoringRoutes from './routes/monitoring.routes';
 import paymentsRoutes from './routes/payments.routes';
 import webhooksRoutes from './routes/webhooks.routes';
@@ -41,11 +67,15 @@ app.get('/health', (req: Request, res: Response) => {
 // ==========================================
 // Registered API Routes
 // ==========================================
+
+// Core & Authentication
 app.use('/api/auth', authRoutes);
-app.use('/api/designs', designRoutes);
 app.use('/api/monitoring', monitoringRoutes);
 app.use('/api/payments', paymentsRoutes);
 app.use('/api/webhooks', webhooksRoutes);
+app.use('/api/solar-ai', solarAiRoutes);
+
+// Customer Portal
 app.use('/api/portal/projects', portalProjectsRoutes);
 app.use('/api/portal/quotations', portalQuotationsRoutes);
 app.use('/api/portal/service-tickets', portalServiceRoutes);
@@ -54,7 +84,32 @@ app.use('/api/portal/billing', portalBillingRoutes);
 app.use('/api/portal/monitoring', portalMonitoringRoutes);
 app.use('/api/portal/designs', portalDesignsRoutes);
 app.use('/api/portal/notifications', portalNotificationsRoutes);
-app.use('/api/solar-ai', solarAiRoutes);
+
+// Business & EPC Management
+app.use('/api/business/dashboard', dashboardRoutes);
+app.use('/api/business/leads', leadsRoutes);
+app.use('/api/business/customers', customersRoutes);
+app.use('/api/business/projects', businessProjectsRoutes);
+app.use('/api/business/quotations', businessQuotationsRoutes);
+app.use('/api/business/designs', businessDesignRoutes);
+app.use('/api/designs', businessDesignRoutes); // alias for backwards compatibility
+app.use('/api/business/site-designer', siteDesignerRoutes);
+app.use('/api/business/field-team', fieldTeamRoutes);
+app.use('/api/business/service-requests', serviceRequestsRoutes);
+app.use('/api/business/finance', financeRoutes);
+app.use('/api/business/insights', insightsRoutes);
+app.use('/api/business/surveys', surveysRoutes);
+app.use('/api/business/bom', bomRoutes);
+app.use('/api/business/catalog', catalogRoutes);
+app.use('/api/business/price-list', priceListRoutes);
+app.use('/api/business/assignments', assignmentsRoutes);
+app.use('/api/business/team', teamRoutes);
+app.use('/api/business/settings', settingsRoutes);
+app.use('/api/business/tools', toolsRoutes);
+
+// Installer Dispatch & Field Execution
+app.use('/api/installer/jobs', installerJobsRoutes);
+app.use('/api/installer/surveys', installerSurveyRoutes);
 
 // Global Error Handler
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {
