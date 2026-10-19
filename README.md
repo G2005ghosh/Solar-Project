@@ -92,15 +92,6 @@ npm install
 cp .env.example .env
 ```
 
-Configure your `.env`:
-```env
-PORT=5000
-DATABASE_URL=postgresql://postgres:password@localhost:5432/Solar-Project
-JWT_SECRET=your_jwt_secret_key_here
-SOLAR_AI_DEFAULT_PROVIDER=google-gemini
-GEMINI_API_KEY=your_google_gemini_api_key_here
-```
-
 Start the backend API server:
 ```bash
 npm run dev
@@ -117,14 +108,6 @@ npm install
 
 # Copy environment variables template
 cp .env.example .env.local
-```
-
-Configure your `.env.local`:
-```env
-NEXT_PUBLIC_API_URL=http://localhost:5000/api
-NEXT_PUBLIC_BACKEND_URL=http://localhost:5000
-SOLAR_AI_DEFAULT_PROVIDER=google-gemini
-GEMINI_API_KEY=your_google_gemini_api_key_here
 ```
 
 Start the Next.js development server:
