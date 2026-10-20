@@ -7,13 +7,17 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { 
   Sparkles, ChevronDown, Sun, ShieldCheck, Zap, 
-  ArrowRight, Gauge, Layers, BatteryCharging, CheckCircle2 
+  ArrowRight, Gauge, Layers, BatteryCharging, CheckCircle2,
+  Compass, Eye
 } from "lucide-react";
 
 export default function CombinedHeroSection() {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [activeStep, setActiveStep] = useState(0);
+  const [isExploded, setIsExploded] = useState(false);
+  const isExplodedRef = useRef(false);
+  isExplodedRef.current = isExploded;
 
   // Scroll tracking across pinned sticky experience
   const { scrollYProgress } = useScroll({
@@ -24,9 +28,9 @@ export default function CombinedHeroSection() {
   // Step sync for HUD
   useEffect(() => {
     const unsubscribe = scrollYProgress.on("change", (latest) => {
-      if (latest < 0.3) {
+      if (latest < 0.28) {
         setActiveStep(0);
-      } else if (latest < 0.65) {
+      } else if (latest < 0.62) {
         setActiveStep(1);
       } else {
         setActiveStep(2);
@@ -47,8 +51,8 @@ export default function CombinedHeroSection() {
     const width = canvas.clientWidth || 600;
     const height = canvas.clientHeight || 550;
 
-    const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 1000);
-    camera.position.set(0, 4.2, 11);
+    const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 1000);
+    camera.position.set(0, 5.0, 11.5);
 
     const renderer = new THREE.WebGLRenderer({
       canvas,
@@ -59,234 +63,310 @@ export default function CombinedHeroSection() {
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.25;
 
-    // 2. Lighting (Sunlight simulation)
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
+    // 2. Cinematic Dynamic Lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.95);
     scene.add(ambientLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfffbeb, 3.2);
-    sunLight.position.set(10, 16, 9);
+    const sunLight = new THREE.DirectionalLight(0xfffaea, 3.8);
+    sunLight.position.set(12, 20, 10);
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.width = 1024;
-    sunLight.shadow.mapSize.height = 1024;
-    sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 0.5;
+    sunLight.shadow.camera.far = 40;
+    sunLight.shadow.camera.left = -6;
+    sunLight.shadow.camera.right = 6;
+    sunLight.shadow.camera.top = 6;
+    sunLight.shadow.camera.bottom = -6;
+    sunLight.shadow.bias = -0.0004;
     scene.add(sunLight);
 
-    const blueFillLight = new THREE.DirectionalLight(0x60a5fa, 1.2);
-    blueFillLight.position.set(-10, 6, -8);
-    scene.add(blueFillLight);
+    const skyFill = new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 1.2);
+    scene.add(skyFill);
 
-    // 3. Root 3D Structure
+    const blueRimLight = new THREE.DirectionalLight(0x38bdf8, 1.4);
+    blueRimLight.position.set(-10, 8, -8);
+    scene.add(blueRimLight);
+
+    // 3. Root 3D Structure & Drag Interaction
     const rootGroup = new THREE.Group();
     scene.add(rootGroup);
 
-    // Roof Base (Modern Light Architecture)
-    const roofBaseGeo = new THREE.BoxGeometry(6.6, 0.35, 4.8);
+    // Mouse / Touch orbit drag interaction
+    let isDragging = false;
+    let prevMouseX = 0;
+    let prevMouseY = 0;
+    let dragRotY = 0;
+    let dragRotX = 0;
+
+    const onPointerDown = (e: PointerEvent) => {
+      isDragging = true;
+      prevMouseX = e.clientX;
+      prevMouseY = e.clientY;
+    };
+    const onPointerMove = (e: PointerEvent) => {
+      if (!isDragging) return;
+      const deltaX = e.clientX - prevMouseX;
+      const deltaY = e.clientY - prevMouseY;
+      prevMouseX = e.clientX;
+      prevMouseY = e.clientY;
+      dragRotY += deltaX * 0.008;
+      dragRotX = Math.max(-0.4, Math.min(0.4, dragRotX + deltaY * 0.008));
+    };
+    const onPointerUp = () => {
+      isDragging = false;
+    };
+
+    canvas.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+
+    // 4. Photorealistic Modern Villa Roof Architecture
+    const roofBaseGeo = new THREE.BoxGeometry(7.2, 0.45, 5.2);
     const roofBaseMat = new THREE.MeshStandardMaterial({
-      color: 0xf8fafc,
+      color: 0xf1f5f9,
       roughness: 0.85,
-      metalness: 0.1,
+      metalness: 0.08,
     });
     const roofBase = new THREE.Mesh(roofBaseGeo, roofBaseMat);
-    roofBase.position.y = -0.2;
+    roofBase.position.y = -0.3;
     roofBase.receiveShadow = true;
     rootGroup.add(roofBase);
 
-    // Pitched Roof Group (22 deg optimal angle)
+    // Under-roof subtle ambient shadow plane
+    const shadowPlaneGeo = new THREE.PlaneGeometry(10, 8);
+    const shadowPlaneMat = new THREE.ShadowMaterial({ opacity: 0.22 });
+    const shadowPlane = new THREE.Mesh(shadowPlaneGeo, shadowPlaneMat);
+    shadowPlane.rotation.x = -Math.PI / 2;
+    shadowPlane.position.y = -0.55;
+    shadowPlane.receiveShadow = true;
+    rootGroup.add(shadowPlane);
+
+    // Pitched Roof Group (22° optimal solar orientation)
     const pitchGroup = new THREE.Group();
     pitchGroup.rotation.x = THREE.MathUtils.degToRad(22);
     rootGroup.add(pitchGroup);
 
-    const roofDeckGeo = new THREE.BoxGeometry(6.3, 0.12, 4.4);
+    // Roof Deck with modern standing seam architectural texture
+    const roofDeckGeo = new THREE.BoxGeometry(6.8, 0.14, 4.8);
     const roofDeckMat = new THREE.MeshStandardMaterial({
       color: 0xe2e8f0,
-      roughness: 0.5,
-      metalness: 0.2,
+      roughness: 0.45,
+      metalness: 0.25,
     });
     const roofDeck = new THREE.Mesh(roofDeckGeo, roofDeckMat);
     roofDeck.receiveShadow = true;
     pitchGroup.add(roofDeck);
 
-    // Mounting Rails
+    // Standing seam metal ridges
+    const ridgeMat = new THREE.MeshStandardMaterial({
+      color: 0xcbd5e1,
+      roughness: 0.4,
+      metalness: 0.4,
+    });
+    for (let x = -3.2; x <= 3.2; x += 0.8) {
+      const ridgeGeo = new THREE.BoxGeometry(0.04, 0.06, 4.75);
+      const ridge = new THREE.Mesh(ridgeGeo, ridgeMat);
+      ridge.position.set(x, 0.08, 0);
+      roofDeck.add(ridge);
+    }
+
+    // Exploded layer groups for interactive architectural inspection
+    const railsLayer = new THREE.Group();
+    pitchGroup.add(railsLayer);
+
+    const panelsLayer = new THREE.Group();
+    pitchGroup.add(panelsLayer);
+
+    // 5. Heavy-Duty Anodized Aluminum Mounting Racking Rails
     const railMat = new THREE.MeshStandardMaterial({
       color: 0x94a3b8,
-      metalness: 0.85,
-      roughness: 0.25,
+      metalness: 0.92,
+      roughness: 0.18,
     });
 
-    [-1.2, 0, 1.2].forEach((zPos) => {
-      const railGeo = new THREE.BoxGeometry(5.9, 0.07, 0.05);
+    [-1.25, 0, 1.25].forEach((zPos) => {
+      const railGeo = new THREE.BoxGeometry(6.2, 0.08, 0.06);
       const rail = new THREE.Mesh(railGeo, railMat);
-      rail.position.set(0, 0.09, zPos);
+      rail.position.set(0, 0.11, zPos);
       rail.castShadow = true;
-      pitchGroup.add(rail);
+      rail.receiveShadow = true;
+      railsLayer.add(rail);
+
+      // Standoff L-feet brackets to roof
+      [-2.6, -1.3, 0, 1.3, 2.6].forEach(xPos => {
+        const footGeo = new THREE.BoxGeometry(0.08, 0.12, 0.08);
+        const foot = new THREE.Mesh(footGeo, railMat);
+        foot.position.set(xPos, -0.05, 0);
+        rail.add(foot);
+      });
     });
 
-    // 4. Solar Panels (4 x 2 Matrix) with Dynamic Charging Glow Shader
-    const panelWidth = 1.25;
-    const panelLength = 1.8;
-    const panelThickness = 0.04;
+    // 6. Photorealistic Solar Panels (4 x 2 High-Yield Tier-1 Bifacial Array)
+    const panelWidth = 1.32;
+    const panelLength = 1.88;
+    const panelThickness = 0.045;
 
+    // Matte black anodized aluminum panel frame
     const panelFrameMat = new THREE.MeshStandardMaterial({
-      color: 0x0f172a,
-      roughness: 0.4,
-      metalness: 0.8,
+      color: 0x090d16,
+      roughness: 0.35,
+      metalness: 0.85,
     });
 
-    // Monocrystalline PV Cells with glowing irradiance absorption
+    // Silicon Monocrystalline Wafer Shader
     const solarCellMat = new THREE.MeshPhysicalMaterial({
-      color: 0x0a1e3f,
-      roughness: 0.1,
-      metalness: 0.65,
-      reflectivity: 0.95,
+      color: 0x051229,
+      roughness: 0.08,
+      metalness: 0.72,
+      reflectivity: 0.98,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.08,
+      clearcoatRoughness: 0.05,
       emissive: new THREE.Color(0x0284c7),
-      emissiveIntensity: 0.25, // animated dynamically in render loop
+      emissiveIntensity: 0.25,
     });
 
-    const panelMeshList: THREE.Mesh[] = [];
+    const panelGroups: THREE.Group[] = [];
     const rows = 2;
     const cols = 4;
-    const startX = -((cols - 1) * (panelWidth + 0.1)) / 2;
-    const startZ = -((rows - 1) * (panelLength + 0.1)) / 2;
+    const startX = -((cols - 1) * (panelWidth + 0.08)) / 2;
+    const startZ = -((rows - 1) * (panelLength + 0.08)) / 2;
 
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const panelGroup = new THREE.Group();
 
-        // Aluminum frame
+        // 1. Outer Aluminum Frame with beveled appearance
         const frameGeo = new THREE.BoxGeometry(panelWidth, panelThickness, panelLength);
         const frame = new THREE.Mesh(frameGeo, panelFrameMat);
         frame.castShadow = true;
         frame.receiveShadow = true;
         panelGroup.add(frame);
 
-        // Photovoltaic cell
-        const cellGeo = new THREE.BoxGeometry(panelWidth - 0.05, 0.015, panelLength - 0.05);
+        // 2. High-Efficiency Photovoltaic Glass Surface
+        const cellGeo = new THREE.BoxGeometry(panelWidth - 0.05, 0.018, panelLength - 0.05);
         const cell = new THREE.Mesh(cellGeo, solarCellMat);
         cell.position.y = panelThickness / 2 + 0.005;
         cell.castShadow = true;
         cell.receiveShadow = true;
         panelGroup.add(cell);
-        panelMeshList.push(cell);
 
-        // Electric Busbar lines
+        // 3. Multi-Busbar Silver Contact Grid Wires
         const gridGeo = new THREE.PlaneGeometry(panelWidth - 0.07, panelLength - 0.07);
         const gridMat = new THREE.MeshBasicMaterial({
           color: 0x38bdf8,
           wireframe: true,
           transparent: true,
-          opacity: 0.22,
+          opacity: 0.28,
         });
         const grid = new THREE.Mesh(gridGeo, gridMat);
         grid.rotation.x = -Math.PI / 2;
-        grid.position.y = panelThickness / 2 + 0.014;
+        grid.position.y = panelThickness / 2 + 0.015;
         panelGroup.add(grid);
 
+        // 4. Module Mid-clamps between panels
+        const clampGeo = new THREE.BoxGeometry(0.06, 0.04, 0.08);
+        const clamp = new THREE.Mesh(clampGeo, railMat);
+        clamp.position.set(panelWidth / 2, panelThickness / 2 + 0.01, 0);
+        panelGroup.add(clamp);
+
         panelGroup.position.set(
-          startX + c * (panelWidth + 0.1),
-          0.2,
-          startZ + r * (panelLength + 0.1)
+          startX + c * (panelWidth + 0.08),
+          0.23,
+          startZ + r * (panelLength + 0.08)
         );
 
-        pitchGroup.add(panelGroup);
+        panelsLayer.add(panelGroup);
+        panelGroups.push(panelGroup);
       }
     }
 
-    // 5. NATURAL VOLUMETRIC SUNLIGHT CONE & SHIMMERING SOLAR ENERGY
-    const rayGroup = new THREE.Group();
-    pitchGroup.add(rayGroup);
-
-    // Broad soft translucent sunlight beam envelope
-    const sunBeamGeo = new THREE.CylinderGeometry(0.3, 3.2, 5.0, 32, 1, true);
+    // 7. Volumetric Sunlight Ray Cone & Laser Charging Sweep
+    const sunBeamGeo = new THREE.CylinderGeometry(0.4, 3.6, 6.0, 32, 1, true);
     const sunBeamMat = new THREE.MeshBasicMaterial({
-      color: 0xfffae0, // soft warm solar gold
+      color: 0xfffae5,
       transparent: true,
-      opacity: 0.12,
+      opacity: 0.14,
       blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
     const sunBeam = new THREE.Mesh(sunBeamGeo, sunBeamMat);
-    sunBeam.position.set(0, 2.6, 0);
-    sunBeam.rotation.x = THREE.MathUtils.degToRad(-15);
-    rayGroup.add(sunBeam);
+    sunBeam.position.set(0, 3.2, 0);
+    sunBeam.rotation.x = THREE.MathUtils.degToRad(-16);
+    pitchGroup.add(sunBeam);
 
-    // Sweeping energetic Charging Laser / Wavefront across the solar panels
-    const chargeSweepGeo = new THREE.BoxGeometry(6.0, 0.04, 0.12);
+    // Glowing electric photon wavefront scanning the array
+    const chargeSweepGeo = new THREE.BoxGeometry(6.4, 0.04, 0.16);
     const chargeSweepMat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8, // glowing electric cyan laser sweep
+      color: 0x38bdf8,
       transparent: true,
       opacity: 0.85,
       blending: THREE.AdditiveBlending,
     });
     const chargeSweep = new THREE.Mesh(chargeSweepGeo, chargeSweepMat);
-    chargeSweep.position.set(0, 0.24, 0);
+    chargeSweep.position.set(0, 0.26, 0);
     pitchGroup.add(chargeSweep);
 
-    // 6. Natural Shimmering Photons (Delicate solar dust flowing smoothly onto the cells)
-    const influxCount = 180;
-    const influxGeo = new THREE.BufferGeometry();
-    const influxPositions = new Float32Array(influxCount * 3);
-    const influxVelocities = new Float32Array(influxCount * 3);
+    // 8. GPU Particle Flow: Solar Photons Inflow & Current Electrons Outflow
+    const photonCount = 240;
+    const photonGeo = new THREE.BufferGeometry();
+    const photonPositions = new Float32Array(photonCount * 3);
+    const photonVelocities = new Float32Array(photonCount * 3);
 
-    for (let i = 0; i < influxCount; i++) {
-      influxPositions[i * 3] = (Math.random() - 0.5) * 5.6;
-      influxPositions[i * 3 + 1] = Math.random() * 3.5 + 0.3;
-      influxPositions[i * 3 + 2] = (Math.random() - 0.5) * 4.2;
+    for (let i = 0; i < photonCount; i++) {
+      photonPositions[i * 3] = (Math.random() - 0.5) * 6.0;
+      photonPositions[i * 3 + 1] = Math.random() * 4.2 + 0.3;
+      photonPositions[i * 3 + 2] = (Math.random() - 0.5) * 4.5;
 
-      influxVelocities[i * 3] = (Math.random() - 0.5) * 0.003;
-      influxVelocities[i * 3 + 1] = -(Math.random() * 0.02 + 0.012); // smooth downward drift
-      influxVelocities[i * 3 + 2] = (Math.random() - 0.5) * 0.003;
+      photonVelocities[i * 3] = (Math.random() - 0.5) * 0.004;
+      photonVelocities[i * 3 + 1] = -(Math.random() * 0.025 + 0.015);
+      photonVelocities[i * 3 + 2] = (Math.random() - 0.5) * 0.004;
     }
+    photonGeo.setAttribute("position", new THREE.BufferAttribute(photonPositions, 3));
 
-    influxGeo.setAttribute("position", new THREE.BufferAttribute(influxPositions, 3));
-
-    const influxMat = new THREE.PointsMaterial({
-      color: 0x38bdf8, // high-tech cyan/gold energy spark
-      size: 0.05,
+    const photonMat = new THREE.PointsMaterial({
+      color: 0x38bdf8,
+      size: 0.055,
       transparent: true,
-      opacity: 0.65,
+      opacity: 0.75,
       blending: THREE.AdditiveBlending,
     });
+    const photonParticles = new THREE.Points(photonGeo, photonMat);
+    pitchGroup.add(photonParticles);
 
-    const influxParticles = new THREE.Points(influxGeo, influxMat);
-    pitchGroup.add(influxParticles);
-
-    // 7. Output Energy Field (Soft rising sparkles from the charged surface)
-    const outCount = 80;
+    // Output rising energy particles
+    const outCount = 90;
     const outGeo = new THREE.BufferGeometry();
     const outPositions = new Float32Array(outCount * 3);
     const outVelocities = new Float32Array(outCount * 3);
 
     for (let i = 0; i < outCount; i++) {
-      outPositions[i * 3] = (Math.random() - 0.5) * 5.0;
-      outPositions[i * 3 + 1] = Math.random() * 1.5 + 0.25;
-      outPositions[i * 3 + 2] = (Math.random() - 0.5) * 3.6;
+      outPositions[i * 3] = (Math.random() - 0.5) * 5.4;
+      outPositions[i * 3 + 1] = Math.random() * 1.6 + 0.28;
+      outPositions[i * 3 + 2] = (Math.random() - 0.5) * 3.8;
 
-      outVelocities[i * 3] = (Math.random() - 0.5) * 0.002;
-      outVelocities[i * 3 + 1] = Math.random() * 0.012 + 0.006; // gentle upward rise
-      outVelocities[i * 3 + 2] = (Math.random() - 0.5) * 0.002;
+      outVelocities[i * 3] = (Math.random() - 0.5) * 0.003;
+      outVelocities[i * 3 + 1] = Math.random() * 0.015 + 0.008;
+      outVelocities[i * 3 + 2] = (Math.random() - 0.5) * 0.003;
     }
-
     outGeo.setAttribute("position", new THREE.BufferAttribute(outPositions, 3));
 
     const outMat = new THREE.PointsMaterial({
       color: 0x60a5fa,
-      size: 0.045,
+      size: 0.05,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.65,
       blending: THREE.AdditiveBlending,
     });
-
     const outParticles = new THREE.Points(outGeo, outMat);
     pitchGroup.add(outParticles);
 
-    // Resize Handler
+    // 9. Resize Handler
     const handleResize = () => {
       if (!canvas) return;
       const newWidth = canvas.clientWidth;
@@ -297,7 +377,7 @@ export default function CombinedHeroSection() {
     };
     window.addEventListener("resize", handleResize);
 
-    // Animation Loop
+    // 10. Smooth 60 FPS Render & Animation Loop
     let animationFrameId: number;
     const startTime = performance.now();
 
@@ -306,67 +386,74 @@ export default function CombinedHeroSection() {
       const elapsedTime = (performance.now() - startTime) / 1000;
       const scrollVal = scrollYProgress.get();
 
-      // Scroll-driven rotation interpolation
+      // Scroll-driven camera and target rotation
       const targetRotY = THREE.MathUtils.lerp(
-        THREE.MathUtils.degToRad(-22),
-        THREE.MathUtils.degToRad(35),
+        THREE.MathUtils.degToRad(-24),
+        THREE.MathUtils.degToRad(38),
         scrollVal
-      );
+      ) + dragRotY;
+
       const targetRotX = THREE.MathUtils.lerp(
-        THREE.MathUtils.degToRad(16),
+        THREE.MathUtils.degToRad(15),
         THREE.MathUtils.degToRad(28),
         scrollVal
-      );
-      const targetCamY = THREE.MathUtils.lerp(4.0, 6.8, scrollVal);
-      const targetCamZ = THREE.MathUtils.lerp(11.0, 9.2, scrollVal);
+      ) + dragRotX;
 
+      const targetCamY = THREE.MathUtils.lerp(4.6, 7.2, scrollVal);
+      const targetCamZ = THREE.MathUtils.lerp(11.5, 9.4, scrollVal);
+
+      // Smooth damping interpolation
       rootGroup.rotation.y += (targetRotY - rootGroup.rotation.y) * 0.08;
       rootGroup.rotation.x += (targetRotX - rootGroup.rotation.x) * 0.08;
       camera.position.y += (targetCamY - camera.position.y) * 0.08;
       camera.position.z += (targetCamZ - camera.position.z) * 0.08;
-      camera.lookAt(0, 0.4, 0);
+      camera.lookAt(0, 0.45, 0);
 
-      // Gentle floating breathing motion
+      // Weightless breathing float
       rootGroup.position.y = Math.sin(elapsedTime * 1.5) * 0.06;
 
-      // Sun Orbit motion
-      sunLight.position.x = 12 * Math.cos(elapsedTime * 0.2 + scrollVal * 2);
-      sunLight.position.z = 10 * Math.sin(elapsedTime * 0.2 + scrollVal * 2);
+      // Dynamic Sun Directional Light Path (Scroll + Time of day)
+      sunLight.position.x = 14 * Math.cos(elapsedTime * 0.2 + scrollVal * 2.2);
+      sunLight.position.z = 11 * Math.sin(elapsedTime * 0.2 + scrollVal * 2.2);
 
-      // SOLAR CHARGING SWEEP & GLOW EFFECT:
-      // Animate the laser charge wavefront scanning smoothly across the panels
-      chargeSweep.position.z = Math.sin(elapsedTime * 2.2) * 1.8;
-      chargeSweepMat.opacity = 0.55 + 0.35 * Math.cos(elapsedTime * 4.4);
+      // Exploded Layer Animation Toggle
+      const targetPanelLift = isExplodedRef.current ? 0.95 : 0;
+      const targetRailLift = isExplodedRef.current ? 0.45 : 0;
+      panelsLayer.position.y += (targetPanelLift - panelsLayer.position.y) * 0.1;
+      railsLayer.position.y += (targetRailLift - railsLayer.position.y) * 0.1;
 
-      // Animate solar panel emissive pulse as the charging wavefront passes
-      const chargeIntensity = 0.22 + 0.18 * Math.sin(elapsedTime * 3.0);
-      solarCellMat.emissiveIntensity = chargeIntensity;
+      // Laser charge wavefront sweep
+      chargeSweep.position.z = Math.sin(elapsedTime * 2.4) * 1.9;
+      chargeSweepMat.opacity = 0.55 + 0.35 * Math.cos(elapsedTime * 4.8);
 
-      // Soft sun beam pulsation
-      sunBeamMat.opacity = 0.10 + 0.05 * Math.sin(elapsedTime * 2.0);
+      // Silicon cell emissive pulse as laser traverses
+      solarCellMat.emissiveIntensity = 0.22 + 0.2 * Math.sin(elapsedTime * 3.2);
 
-      // Animate Downward Sun Ray Photons
-      const inAttr = influxGeo.attributes.position as THREE.BufferAttribute;
+      // Volumetric sunbeam pulsation
+      sunBeamMat.opacity = 0.11 + 0.05 * Math.sin(elapsedTime * 2.0);
+
+      // Photons falling onto solar cells
+      const inAttr = photonGeo.attributes.position as THREE.BufferAttribute;
       const inPos = inAttr.array as Float32Array;
-      for (let i = 0; i < influxCount; i++) {
-        inPos[i * 3 + 1] += influxVelocities[i * 3 + 1];
-        if (inPos[i * 3 + 1] < 0.22) {
-          inPos[i * 3 + 1] = 3.6;
-          inPos[i * 3] = (Math.random() - 0.5) * 5.6;
-          inPos[i * 3 + 2] = (Math.random() - 0.5) * 4.2;
+      for (let i = 0; i < photonCount; i++) {
+        inPos[i * 3 + 1] += photonVelocities[i * 3 + 1];
+        if (inPos[i * 3 + 1] < 0.24) {
+          inPos[i * 3 + 1] = 3.8;
+          inPos[i * 3] = (Math.random() - 0.5) * 6.0;
+          inPos[i * 3 + 2] = (Math.random() - 0.5) * 4.5;
         }
       }
       inAttr.needsUpdate = true;
 
-      // Animate Upward Electricity Yield Photons
+      // Electrons rising into clean electrical yield
       const outAttr = outGeo.attributes.position as THREE.BufferAttribute;
       const outPos = outAttr.array as Float32Array;
       for (let i = 0; i < outCount; i++) {
         outPos[i * 3 + 1] += outVelocities[i * 3 + 1];
-        if (outPos[i * 3 + 1] > 2.2) {
-          outPos[i * 3 + 1] = 0.25;
-          outPos[i * 3] = (Math.random() - 0.5) * 5.0;
-          outPos[i * 3 + 2] = (Math.random() - 0.5) * 3.6;
+        if (outPos[i * 3 + 1] > 2.4) {
+          outPos[i * 3 + 1] = 0.28;
+          outPos[i * 3] = (Math.random() - 0.5) * 5.4;
+          outPos[i * 3 + 2] = (Math.random() - 0.5) * 3.8;
         }
       }
       outAttr.needsUpdate = true;
@@ -379,27 +466,32 @@ export default function CombinedHeroSection() {
     return () => {
       cancelAnimationFrame(animationFrameId);
       window.removeEventListener("resize", handleResize);
+      canvas.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
       renderer.dispose();
       roofBaseGeo.dispose();
       roofBaseMat.dispose();
+      roofDeckGeo.dispose();
+      roofDeckMat.dispose();
       sunBeamGeo.dispose();
       sunBeamMat.dispose();
       chargeSweepGeo.dispose();
       chargeSweepMat.dispose();
-      influxGeo.dispose();
-      influxMat.dispose();
+      photonGeo.dispose();
+      photonMat.dispose();
       outGeo.dispose();
       outMat.dispose();
     };
   }, [scrollYProgress]);
 
   return (
-    <section ref={containerRef} className="relative h-[240vh] bg-gradient-to-b from-white via-slate-50/70 to-white">
+    <section ref={containerRef} className="relative h-[250vh] bg-gradient-to-b from-white via-slate-50/70 to-white">
       {/* Sticky Pinned Hero Viewport */}
       <div className="sticky top-0 h-screen w-full flex flex-col justify-between overflow-hidden px-4 md:px-10 lg:px-14 pt-24 pb-8">
         {/* Ambient Decorative Backdrops */}
-        <div className="absolute top-1/4 right-10 w-[500px] h-[500px] bg-blue-100/40 rounded-full blur-3xl pointer-events-none -z-10" />
-        <div className="absolute bottom-10 left-10 w-[450px] h-[450px] bg-amber-100/35 rounded-full blur-3xl pointer-events-none -z-10" />
+        <div className="absolute top-1/4 right-10 w-[550px] h-[550px] bg-blue-100/40 rounded-full blur-3xl pointer-events-none -z-10" />
+        <div className="absolute bottom-10 left-10 w-[480px] h-[480px] bg-amber-100/35 rounded-full blur-3xl pointer-events-none -z-10" />
 
         {/* Top Header Tag */}
         <div className="flex items-center justify-between w-full max-w-7xl mx-auto z-10 mb-2">
@@ -488,14 +580,23 @@ export default function CombinedHeroSection() {
           </div>
 
           {/* Right 3D Interactive Canvas & Floating HUD */}
-          <div className="lg:col-span-6 relative w-full h-[46vh] sm:h-[50vh] lg:h-[58vh] flex items-center justify-center">
+          <div className="lg:col-span-6 relative w-full h-[48vh] sm:h-[52vh] lg:h-[60vh] flex items-center justify-center">
             <canvas
               ref={canvasRef}
               className="w-full h-full cursor-grab active:cursor-grabbing block relative z-10"
+              title="Click and drag to rotate 360°"
             />
 
-            {/* Floating Live Solar Ray Efficiency Metric Pill */}
-            <div className="absolute top-2 right-2 sm:right-4 z-20">
+            {/* 360° Orbit Helper Pill Top Left */}
+            <div className="absolute top-2 left-2 sm:left-4 z-20 pointer-events-none">
+              <div className="bg-white/90 backdrop-blur-md border border-slate-200/80 px-3 py-1.5 rounded-full shadow-xs flex items-center gap-2 text-xs font-semibold text-slate-700">
+                <Compass className="w-3.5 h-3.5 text-blue-600 animate-spin" style={{ animationDuration: "10s" }} />
+                <span>360° Interactive 3D Model</span>
+              </div>
+            </div>
+
+            {/* Exploded Architecture Toggle Button */}
+            <div className="absolute top-2 right-2 sm:right-4 z-20 flex flex-col items-end gap-2">
               <div className="bg-white/95 backdrop-blur-md border border-slate-200/90 py-2 px-3.5 rounded-2xl shadow-md flex items-center gap-2.5">
                 <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
                   <BatteryCharging className="w-4 h-4 text-amber-500 animate-pulse" />
@@ -505,6 +606,20 @@ export default function CombinedHeroSection() {
                   <p className="text-xs font-bold text-slate-900">22.4% Monocrystalline</p>
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => setIsExploded(!isExploded)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all shadow-sm ${
+                  isExploded
+                    ? "bg-blue-600 text-white shadow-blue-500/25 scale-105"
+                    : "bg-white/90 text-slate-700 hover:bg-slate-100 border border-slate-200/80"
+                }`}
+                title="Explode/Assemble architectural layers"
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>{isExploded ? "Assemble Array" : "Explode Layers"}</span>
+              </button>
             </div>
 
             {/* Dynamic Step Callout Card (Updates on Scroll) */}
@@ -577,7 +692,7 @@ export default function CombinedHeroSection() {
           </div>
 
           <div className="flex items-center gap-1.5 text-slate-400 text-xs font-medium">
-            <span>Scroll to rotate 3D model</span>
+            <span>Scroll to rotate • Drag for 360°</span>
             <ChevronDown className="w-4 h-4 animate-bounce text-slate-500" />
           </div>
         </div>
