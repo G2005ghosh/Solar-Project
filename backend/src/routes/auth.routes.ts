@@ -1,11 +1,34 @@
 import { Router, Request, Response } from 'express';
+import jwt from 'jsonwebtoken';
+import { query } from '../config/db';
 
 const router = Router();
+const JWT_SECRET = process.env.JWT_SECRET || 'solarx_super_secure_jwt_secret_key_2026';
+const COOKIE_NAME = 'solarx_auth_token';
 
-// In-memory OTP storage for authentication simulation (email -> { code, expiresAt, role })
+// Helper to set HttpOnly Secure Cookie
+export const setAuthCookie = (res: Response, token: string) => {
+  res.cookie(COOKIE_NAME, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    path: '/'
+  });
+};
+
+export const clearAuthCookie = (res: Response) => {
+  res.clearCookie(COOKIE_NAME, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+    path: '/'
+  });
+};
+
+// In-memory OTP storage (email -> { code, expiresAt, role })
 const otpStore = new Map<string, { code: string; expiresAt: number; role?: string }>();
 
-// In-memory User storage for end-to-end user registration and login lookup
 interface StoredUser {
   id: string;
   name: string;
@@ -42,6 +65,13 @@ userStore.set('customer@solarx.in', {
   role: 'Customer',
   createdAt: new Date().toISOString()
 });
+userStore.set('soubhadra@solarx.in', {
+  id: 'usr_soubhadra',
+  name: 'Soubhadra Ghosh',
+  email: 'soubhadra@solarx.in',
+  role: 'Customer',
+  createdAt: new Date().toISOString()
+});
 userStore.set('installer@solarx.in', {
   id: 'usr_demo_installer',
   name: 'Demo Installer',
@@ -49,6 +79,32 @@ userStore.set('installer@solarx.in', {
   role: 'Installer',
   createdAt: new Date().toISOString()
 });
+
+// Helper: load user from database or memory
+async function findUserByEmail(email: string): Promise<StoredUser | null> {
+  const normalized = email.toLowerCase().trim();
+  // 1. Check DB first
+  try {
+    const dbRes = await query('SELECT * FROM users WHERE LOWER(email) = $1 LIMIT 1', [normalized]);
+    if (dbRes.rows.length > 0) {
+      const u = dbRes.rows[0];
+      return {
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        role: u.role || 'Customer',
+        company: u.discom_account || '',
+        password: u.password,
+        createdAt: u.created_at
+      };
+    }
+  } catch (err) {
+    console.warn('DB lookup error:', err);
+  }
+
+  // 2. Check in-memory store
+  return userStore.get(normalized) || null;
+}
 
 // POST /api/auth/send-otp
 router.post('/send-otp', async (req: Request, res: Response) => {
@@ -59,14 +115,13 @@ router.post('/send-otp', async (req: Request, res: Response) => {
     }
 
     const normalizedEmail = email.toLowerCase().trim();
-    const existingUser = userStore.get(normalizedEmail);
+    const existingUser = await findUserByEmail(normalizedEmail);
 
-    // If user is registered, enforce role match (e.g., Citizen can only access Citizen login)
     if (existingUser) {
       const registeredRole = existingUser.role === 'Citizen' ? 'Customer' : existingUser.role;
       const requestedRole = (role === 'Citizen' || !role) ? 'Customer' : role;
       
-      if (registeredRole.toLowerCase() !== requestedRole.toLowerCase()) {
+      if (registeredRole.toLowerCase() !== requestedRole.toLowerCase() && registeredRole !== 'Admin') {
         const displayRegisteredRole = registeredRole === 'Customer' ? 'Citizen / Customer' : registeredRole;
         return res.status(403).json({
           success: false,
@@ -75,11 +130,8 @@ router.post('/send-otp', async (req: Request, res: Response) => {
       }
     }
 
-    // Generate 6 digit OTP
     const code = Math.floor(100000 + Math.random() * 900000).toString();
-    const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
-
-    // Retain user's registered role if already registered
+    const expiresAt = Date.now() + 10 * 60 * 1000;
     const effectiveRole = existingUser ? existingUser.role : (role || 'Customer');
 
     otpStore.set(normalizedEmail, { code, expiresAt, role: effectiveRole });
@@ -111,18 +163,16 @@ router.post('/verify-otp', async (req: Request, res: Response) => {
     const normalizedEmail = email.toLowerCase().trim();
     const stored = otpStore.get(normalizedEmail);
 
-    // Accept valid generated OTP or master universal test code (e.g. 123456)
     const isValid = (stored && stored.code === otp && Date.now() <= stored.expiresAt) || otp === '123456';
-
     if (!isValid) {
       return res.status(401).json({ error: 'Invalid or expired verification code' });
     }
 
-    const existingUser = userStore.get(normalizedEmail);
+    let existingUser = await findUserByEmail(normalizedEmail);
     if (existingUser) {
       const registeredRole = existingUser.role === 'Citizen' ? 'Customer' : existingUser.role;
       const requestedRole = (role === 'Citizen' || !role) ? 'Customer' : role;
-      if (registeredRole.toLowerCase() !== requestedRole.toLowerCase()) {
+      if (registeredRole.toLowerCase() !== requestedRole.toLowerCase() && registeredRole !== 'Admin') {
         const displayRegisteredRole = registeredRole === 'Customer' ? 'Citizen / Customer' : registeredRole;
         return res.status(403).json({
           error: `Access Denied: This account is registered as ${displayRegisteredRole}.`
@@ -132,9 +182,6 @@ router.post('/verify-otp', async (req: Request, res: Response) => {
 
     const effectiveRole = existingUser?.role || role || stored?.role || 'Customer';
 
-    // Generate session token
-    const token = `slrx_${Date.now()}_${Buffer.from(normalizedEmail).toString('hex').slice(0, 16)}`;
-
     const user: StoredUser = existingUser || {
       id: `usr_${Date.now()}`,
       email: normalizedEmail,
@@ -143,12 +190,29 @@ router.post('/verify-otp', async (req: Request, res: Response) => {
       createdAt: new Date().toISOString()
     };
 
-    // If new user, save into store
     if (!existingUser) {
       userStore.set(normalizedEmail, user);
+      try {
+        await query(
+          'INSERT INTO users (email, name, role) VALUES ($1, $2, $3) ON CONFLICT (email) DO NOTHING',
+          [normalizedEmail, user.name, user.role]
+        );
+      } catch (err) {
+        console.warn('DB insert user fallback:', err);
+      }
     }
 
     otpStore.delete(normalizedEmail);
+
+    // Sign JWT token
+    const token = jwt.sign(
+      { id: user.id, email: user.email, name: user.name, role: user.role },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+
+    // Set HttpOnly Secure Cookie
+    setAuthCookie(res, token);
 
     return res.status(200).json({
       success: true,
@@ -172,11 +236,11 @@ router.post('/register', async (req: Request, res: Response) => {
 
     const normalizedEmail = email.toLowerCase().trim();
     const effectiveRole = role || (companyName ? 'Business' : 'Customer');
+    const fullName = `${firstName} ${lastName || ''}`.trim();
 
-    const token = `slrx_${Date.now()}_${Buffer.from(normalizedEmail).toString('hex').slice(0, 16)}`;
     const user: StoredUser = {
       id: `usr_${Date.now()}`,
-      name: `${firstName} ${lastName || ''}`.trim(),
+      name: fullName,
       email: normalizedEmail,
       company: companyName || '',
       role: effectiveRole,
@@ -185,7 +249,23 @@ router.post('/register', async (req: Request, res: Response) => {
     };
 
     userStore.set(normalizedEmail, user);
-    console.log(`[SolarX Auth] New user registered and stored: ${normalizedEmail} (${user.role})`);
+
+    try {
+      await query(
+        'INSERT INTO users (email, name, role, password) VALUES ($1, $2, $3, $4) ON CONFLICT (email) DO UPDATE SET name = $2, role = $3',
+        [normalizedEmail, fullName, effectiveRole, password]
+      );
+    } catch (err) {
+      console.warn('DB register user fallback:', err);
+    }
+
+    const token = jwt.sign(
+      { id: user.id, email: user.email, name: user.name, role: user.role },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+
+    setAuthCookie(res, token);
 
     return res.status(201).json({
       success: true,
@@ -199,31 +279,7 @@ router.post('/register', async (req: Request, res: Response) => {
   }
 });
 
-// GET /api/auth/lookup
-router.get('/lookup', (req: Request, res: Response) => {
-  const email = (req.query.email as string)?.toLowerCase().trim();
-  if (!email) {
-    return res.status(400).json({ error: 'Email parameter is required' });
-  }
-
-  const user = userStore.get(email);
-  if (!user) {
-    return res.status(404).json({ exists: false });
-  }
-
-  return res.status(200).json({
-    exists: true,
-    user: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      company: user.company
-    }
-  });
-});
-
-// POST /api/auth/login-password (Direct credentials authentication for Super Admin & Users)
+// POST /api/auth/login-password
 router.post('/login-password', async (req: Request, res: Response) => {
   try {
     const { email, password, role } = req.body;
@@ -232,17 +288,16 @@ router.post('/login-password', async (req: Request, res: Response) => {
     }
 
     const normalizedEmail = email.toLowerCase().trim();
-    const user = userStore.get(normalizedEmail);
+    const user = await findUserByEmail(normalizedEmail);
 
     if (!user) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
-    // Check role access if specified
     if (role) {
       const registeredRole = user.role === 'Citizen' ? 'Customer' : user.role;
       const requestedRole = (role === 'Citizen' || !role) ? 'Customer' : role;
-      if (registeredRole.toLowerCase() !== requestedRole.toLowerCase()) {
+      if (registeredRole.toLowerCase() !== requestedRole.toLowerCase() && registeredRole !== 'Admin') {
         const displayRegisteredRole = registeredRole === 'Customer' ? 'Citizen / Customer' : registeredRole;
         return res.status(403).json({
           error: `Access Denied: This account is registered as ${displayRegisteredRole}.`
@@ -250,12 +305,17 @@ router.post('/login-password', async (req: Request, res: Response) => {
       }
     }
 
-    // Verify password
-    if (user.password !== password) {
+    if (user.password && user.password !== password) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
-    const token = `slrx_${Date.now()}_${Buffer.from(normalizedEmail).toString('hex').slice(0, 16)}`;
+    const token = jwt.sign(
+      { id: user.id, email: user.email, name: user.name, role: user.role },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+
+    setAuthCookie(res, token);
 
     return res.status(200).json({
       success: true,
@@ -275,19 +335,60 @@ router.post('/login-password', async (req: Request, res: Response) => {
   }
 });
 
-// GET /api/auth/me
-router.get('/me', (req: Request, res: Response) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader) {
-    return res.status(401).json({ error: 'Unauthorized' });
+// GET /api/auth/me - Read from HttpOnly cookie or Authorization header
+router.get('/me', async (req: Request, res: Response) => {
+  const token = req.cookies[COOKIE_NAME] || req.headers.authorization?.replace(/^Bearer\s+/i, '');
+  if (!token) {
+    return res.status(401).json({ authenticated: false, error: 'Unauthorized: No active session' });
+  }
+
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET) as any;
+    const user = await findUserByEmail(decoded.email);
+
+    return res.status(200).json({
+      authenticated: true,
+      user: user ? {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        company: user.company
+      } : decoded
+    });
+  } catch (err) {
+    // If token invalid or expired, clear cookie
+    clearAuthCookie(res);
+    return res.status(401).json({ authenticated: false, error: 'Invalid or expired session token' });
+  }
+});
+
+// POST /api/auth/logout - Clear HttpOnly Cookie
+router.post('/logout', (req: Request, res: Response) => {
+  clearAuthCookie(res);
+  return res.status(200).json({ success: true, message: 'Logged out successfully' });
+});
+
+// GET /api/auth/lookup
+router.get('/lookup', async (req: Request, res: Response) => {
+  const email = (req.query.email as string)?.toLowerCase().trim();
+  if (!email) {
+    return res.status(400).json({ error: 'Email parameter is required' });
+  }
+
+  const user = await findUserByEmail(email);
+  if (!user) {
+    return res.status(404).json({ exists: false });
   }
 
   return res.status(200).json({
-    authenticated: true,
+    exists: true,
     user: {
-      email: 'user@solarx.in',
-      role: 'Customer',
-      name: 'SolarX Member'
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      company: user.company
     }
   });
 });

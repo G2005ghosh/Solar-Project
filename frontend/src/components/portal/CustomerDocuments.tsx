@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { api } from '@/lib/api';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { 
@@ -162,24 +163,48 @@ export const CustomerDocuments = () => {
     setTimeout(() => setNotification(null), 3500);
   };
 
-  // Sync with localStorage
+  // Sync with PostgreSQL backend (/api/portal/documents)
   useEffect(() => {
-    const timer = setTimeout(() => {
+    let isMounted = true;
+    async function fetchDocs() {
       try {
-        const raw = localStorage.getItem('solarx_documents');
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          setDocuments(parsed);
-        } else {
-          localStorage.setItem('solarx_documents', JSON.stringify(DEFAULT_DOCUMENTS));
-          setDocuments(DEFAULT_DOCUMENTS);
+        const data = await api.get<any[]>('/portal/documents');
+        if (isMounted) {
+          if (Array.isArray(data) && data.length > 0) {
+            const mapped: DocumentItem[] = data.map((d: any) => ({
+              id: d.id,
+              title: d.title,
+              category: d.category || 'Contracts',
+              size: d.size || '1.8 MB',
+              date: d.date_str || d.date || 'Oct 2026',
+              docRef: d.doc_ref || d.docRef,
+              issuer: d.issuer || 'SolarX Engineering',
+              verified: d.verified !== false,
+              sha256: d.sha256 || 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+              description: d.description || '',
+              contentHtml: d.content_html || d.contentHtml
+            }));
+            setDocuments(mapped);
+            localStorage.setItem('solarx_documents', JSON.stringify(mapped));
+            return;
+          }
+          const raw = localStorage.getItem('solarx_documents');
+          if (raw) {
+            setDocuments(JSON.parse(raw));
+          } else {
+            setDocuments([]);
+          }
         }
-      } catch (e) {
-        console.error(e);
-        setDocuments(DEFAULT_DOCUMENTS);
+      } catch (err) {
+        console.warn('Backend documents fetch failed, checking local cache:', err);
+        const raw = localStorage.getItem('solarx_documents');
+        if (raw && isMounted) {
+          setDocuments(JSON.parse(raw));
+        }
       }
-    }, 0);
-    return () => clearTimeout(timer);
+    }
+    fetchDocs();
+    return () => { isMounted = false; };
   }, []);
 
   const saveDocuments = (newDocs: DocumentItem[]) => {
@@ -262,10 +287,15 @@ export const CustomerDocuments = () => {
     showToast(`Downloading "${doc.title}"...`);
   };
 
-  // Action: Delete document
-  const handleDeleteDoc = (id: string, e: React.MouseEvent) => {
+  // Action: Delete document from PostgreSQL & local state
+  const handleDeleteDoc = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     if (confirm('Are you sure you want to remove this document from your vault?')) {
+      try {
+        await api.delete(`/portal/documents/${id}`);
+      } catch (err) {
+        console.warn('Backend delete error, falling back locally:', err);
+      }
       const updated = documents.filter(d => d.id !== id);
       saveDocuments(updated);
       if (selectedDoc?.id === id) {
@@ -288,40 +318,78 @@ export const CustomerDocuments = () => {
     }
   };
 
-  // Action: Save new document
-  const handleUploadSubmit = (e: React.FormEvent) => {
+  // Action: Save new document to PostgreSQL & local state
+  const handleUploadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim()) {
       alert('Please enter a document title.');
       return;
     }
 
-    const newDoc: DocumentItem = {
-      id: `DOC-0${documents.length + 1}`,
-      title: newTitle.trim(),
-      category: newCategory,
-      size: selectedFileSize || '1.8 MB',
-      date: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
-      docRef: `CUST-UPL-${Date.now().toString().slice(-5)}`,
-      issuer: 'Customer Verified Upload',
-      verified: true,
-      sha256: Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b => b.toString(16).padStart(2, '0')).join(''),
-      description: newDescription.trim() || `User uploaded ${newCategory.toLowerCase()} document for system record.`,
-      contentHtml: `
-        <h2>${newTitle.trim()}</h2>
-        <p><strong>Category:</strong> ${newCategory}</p>
-        <p><strong>Uploaded File:</strong> ${selectedFileName || 'document.pdf'}</p>
-        <p><strong>Description:</strong> ${newDescription || 'Uploaded verified documentation for Rooftop Solar System.'}</p>
-      `
-    };
+    try {
+      const created = await api.post<any>('/portal/documents', {
+        title: newTitle.trim(),
+        category: newCategory,
+        size: selectedFileSize || '1.8 MB',
+        description: newDescription.trim() || `User uploaded ${newCategory.toLowerCase()} document for system record.`,
+        content_html: `
+          <h2>${newTitle.trim()}</h2>
+          <p><strong>Category:</strong> ${newCategory}</p>
+          <p><strong>Uploaded File:</strong> ${selectedFileName || 'document.pdf'}</p>
+          <p><strong>Description:</strong> ${newDescription || 'Uploaded verified documentation for Rooftop Solar System.'}</p>
+        `
+      });
 
-    saveDocuments([newDoc, ...documents]);
-    setIsUploadModalOpen(false);
-    setNewTitle('');
-    setNewDescription('');
-    setSelectedFileName('');
-    setSelectedFileSize('');
-    showToast(`"${newDoc.title}" uploaded & secured in vault!`);
+      const newDoc: DocumentItem = {
+        id: created.id || `DOC-0${documents.length + 1}`,
+        title: created.title || newTitle.trim(),
+        category: created.category || newCategory,
+        size: created.size || selectedFileSize || '1.8 MB',
+        date: created.date_str || new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+        docRef: created.doc_ref || `CUST-UPL-${Date.now().toString().slice(-5)}`,
+        issuer: created.issuer || 'Customer Verified Upload',
+        verified: true,
+        sha256: created.sha256 || Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b => b.toString(16).padStart(2, '0')).join(''),
+        description: created.description || newDescription.trim(),
+        contentHtml: created.content_html
+      };
+
+      saveDocuments([newDoc, ...documents]);
+      setIsUploadModalOpen(false);
+      setNewTitle('');
+      setNewDescription('');
+      setSelectedFileName('');
+      setSelectedFileSize('');
+      showToast(`"${newDoc.title}" saved to PostgreSQL & secured in vault!`);
+    } catch (err) {
+      console.warn('Backend upload failed, saving locally:', err);
+      const newDoc: DocumentItem = {
+        id: `DOC-0${documents.length + 1}`,
+        title: newTitle.trim(),
+        category: newCategory,
+        size: selectedFileSize || '1.8 MB',
+        date: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+        docRef: `CUST-UPL-${Date.now().toString().slice(-5)}`,
+        issuer: 'Customer Verified Upload',
+        verified: true,
+        sha256: Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b => b.toString(16).padStart(2, '0')).join(''),
+        description: newDescription.trim() || `User uploaded ${newCategory.toLowerCase()} document for system record.`,
+        contentHtml: `
+          <h2>${newTitle.trim()}</h2>
+          <p><strong>Category:</strong> ${newCategory}</p>
+          <p><strong>Uploaded File:</strong> ${selectedFileName || 'document.pdf'}</p>
+          <p><strong>Description:</strong> ${newDescription || 'Uploaded verified documentation for Rooftop Solar System.'}</p>
+        `
+      };
+
+      saveDocuments([newDoc, ...documents]);
+      setIsUploadModalOpen(false);
+      setNewTitle('');
+      setNewDescription('');
+      setSelectedFileName('');
+      setSelectedFileSize('');
+      showToast(`"${newDoc.title}" secured in local vault!`);
+    }
   };
 
   // Get icon by category

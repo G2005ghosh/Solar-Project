@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { api } from "@/lib/api";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   MapPin, Clock, Battery, Calendar, CheckSquare, Plus, 
@@ -66,7 +67,7 @@ const METRICS = [
 export default function ProjectsPage() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [searchQuery, setSearchQuery] = useState("");
-  const [projects, setProjects] = useState<Project[]>(DUMMY_PROJECTS);
+  const [projects, setProjects] = useState<Project[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   
   // Assign Tech Modal State
@@ -75,10 +76,31 @@ export default function ProjectsPage() {
   const [assignTechId, setAssignTechId] = useState<string>("");
 
   useEffect(() => {
-    // Execute asynchronously to prevent 'cascading render' synchronous setState warnings
-    Promise.resolve().then(() => {
+    let isMounted = true;
+    async function loadProjects() {
+      try {
+        const dbProjects = await api.get<any[]>('/business/projects');
+        if (isMounted && Array.isArray(dbProjects) && dbProjects.length > 0) {
+          const normalized: Project[] = dbProjects.map((p: any) => ({
+            id: p.id || `PRJ-${Math.floor(100 + Math.random() * 900)}`,
+            name: p.title || p.name || "Residential Solar Installation",
+            size: p.system_capacity_kw ? `${parseFloat(p.system_capacity_kw)} kW` : (p.panels ? `${(Number(p.panels) * 0.54).toFixed(1)} kW` : "6.5 kW"),
+            type: p.type || "Residential",
+            address: p.address || "Location Unspecified",
+            status: ((p.status === "SURVEY_SCHEDULED" ? "Site Survey" : p.status === "COMPLETED" ? "Completed" : p.status) || "Site Survey") as ProjectStatus,
+            progress: typeof p.progress === "number" ? p.progress : (p.status === 'COMPLETED' ? 100 : 45),
+            daysLeft: typeof p.daysLeft === "number" ? p.daysLeft : 10,
+            team: Array.isArray(p.team) ? p.team : [p.assigned_to ? p.assigned_to.split(' ')[0] : "RK"]
+          }));
+          setProjects(normalized);
+          localStorage.setItem("solarx_projects", JSON.stringify(normalized));
+        }
+      } catch (err) {
+        console.warn('Backend business projects query failed, checking cache:', err);
+      }
+
       const saved = localStorage.getItem("solarx_projects");
-      if (saved) {
+      if (saved && isMounted && projects.length === 0) {
         try {
           const parsed: RawStoredProject[] = JSON.parse(saved);
           if (Array.isArray(parsed)) {
@@ -95,23 +117,23 @@ export default function ProjectsPage() {
             }));
             setProjects(normalized);
           }
-        } catch (err) {
-          console.error("Error parsing projects:", err);
-          setProjects(DUMMY_PROJECTS);
+        } catch (e) {
+          console.error(e);
         }
-      } else {
-        localStorage.setItem("solarx_projects", JSON.stringify(DUMMY_PROJECTS));
       }
 
       const savedTeam = localStorage.getItem("solarx_field_team");
-      if (savedTeam) {
+      if (savedTeam && isMounted) {
         try {
           setFieldTeam(JSON.parse(savedTeam));
         } catch {
           // ignore
         }
       }
-    });
+    }
+
+    loadProjects();
+    return () => { isMounted = false; };
   }, []);
 
   const handleAssignSubmit = (e: React.FormEvent) => {

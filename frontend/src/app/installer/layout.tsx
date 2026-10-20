@@ -1,52 +1,79 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Sun, Calendar, LayoutDashboard, ClipboardList, LogOut, Wrench, Bell, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import InstallerHeader from "@/components/layout/InstallerHeader";
 
 function getUnreadCount(): number {
-  const savedState: Record<string, { read: boolean; deleted: boolean }> = JSON.parse(
-    localStorage.getItem("solarx_notif_state") || "{}"
-  );
-  const savedTeam = localStorage.getItem("solarx_field_team");
+  if (typeof window === "undefined") return 0;
+  try {
+    const savedState: Record<string, { read: boolean; deleted: boolean }> = JSON.parse(
+      localStorage.getItem("solarx_notif_state") || "{}"
+    );
+    const savedTeam = localStorage.getItem("solarx_field_team");
 
-  let total = 0;
+    let total = 0;
 
-  if (savedTeam) {
-    const team: { id: string; assignedProjectId?: string; task?: string }[] = JSON.parse(savedTeam);
-    const me = team[0];
-    if (me?.assignedProjectId) {
-      const id = `assign-${me.assignedProjectId}`;
-      if (!savedState[id]?.read && !savedState[id]?.deleted) total++;
+    if (savedTeam) {
+      const team: { id: string; assignedProjectId?: string; task?: string }[] = JSON.parse(savedTeam);
+      const me = team[0];
+      if (me?.assignedProjectId) {
+        const id = `assign-${me.assignedProjectId}`;
+        if (!savedState[id]?.read && !savedState[id]?.deleted) total++;
+      }
+      if (me?.task) {
+        const id = `task-${me.id}`;
+        if (!savedState[id]?.read && !savedState[id]?.deleted) total++;
+      }
     }
-    if (me?.task) {
-      const id = `task-${me.id}`;
-      if (!savedState[id]?.read && !savedState[id]?.deleted) total++;
-    }
+
+    return total;
+  } catch {
+    return 0;
   }
-
-  return total;
 }
 
 export default function InstallerLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [currentUser, setCurrentUser] = useState<{ name: string; role: string } | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
 
+  const handleLogout = async () => {
+    try {
+      await fetch("http://localhost:5000/api/auth/logout", {
+        method: "POST",
+        credentials: "include"
+      });
+    } catch (e) {
+      console.warn(e);
+    }
+    if (typeof window !== "undefined") {
+      sessionStorage.removeItem("solarx_token");
+      sessionStorage.removeItem("solarx_user");
+      localStorage.removeItem("solarx_token");
+      localStorage.removeItem("solarx_user");
+    }
+    router.push("/login");
+  };
+
   useEffect(() => {
-    Promise.resolve().then(() => {
+    queueMicrotask(() => {
       const savedTeam = localStorage.getItem("solarx_field_team");
       if (savedTeam) {
-        const team: { name: string; role: string }[] = JSON.parse(savedTeam);
-        if (team.length > 0) setCurrentUser(team[0]);
+        try {
+          const team: { name: string; role: string }[] = JSON.parse(savedTeam);
+          if (team.length > 0) setCurrentUser(team[0]);
+        } catch {}
       }
       setUnreadCount(getUnreadCount());
     });
 
     const handleStorage = () => setUnreadCount(getUnreadCount());
     window.addEventListener("storage", handleStorage);
-    const interval = setInterval(() => setUnreadCount(getUnreadCount()), 2000);
+    const interval = setInterval(() => setUnreadCount(getUnreadCount()), 3000);
 
     return () => {
       window.removeEventListener("storage", handleStorage);
@@ -63,27 +90,15 @@ export default function InstallerLayout({ children }: { children: React.ReactNod
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 flex font-sans">
+    <div className="min-h-screen bg-slate-50 flex font-sans overflow-hidden">
       {/* Sidebar */}
       <aside className="w-64 bg-white border-r border-slate-200 flex flex-col justify-between h-screen sticky top-0 overflow-y-auto">
         <div>
           <div className="p-6 pb-2 flex items-center justify-between">
             <Link href="/" className="flex items-center gap-2">
               <Sun className="w-6 h-6 text-[#2563eb]" />
-              <h1 className="text-xl font-bold text-slate-900 tracking-tight">SolarX <span className="text-sm font-medium text-slate-500 ml-2 border-l border-slate-300 pl-2">Tech</span></h1>
+              <h1 className="text-xl font-bold text-slate-900 tracking-tight">SolarX <span className="text-sm font-medium text-slate-500 ml-2 border-l border-slate-300 pl-2">Field</span></h1>
             </Link>
-            <button
-              type="button"
-              onClick={() => {
-                if (typeof window !== "undefined") {
-                  window.location.reload();
-                }
-              }}
-              title="Refresh Page"
-              className="w-8 h-8 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500 hover:text-blue-600 transition-colors"
-            >
-              <RefreshCw className="w-3.5 h-3.5 active:animate-spin" />
-            </button>
           </div>
           
           <nav className="space-y-2 mt-8 mb-8">
@@ -125,21 +140,21 @@ export default function InstallerLayout({ children }: { children: React.ReactNod
                <div className="text-xs text-slate-500 truncate">{currentUser ? currentUser.role : "Lead Installer"}</div>
              </div>
           </div>
-          <Link href="/login">
-            <Button variant="ghost" className="w-full justify-start text-slate-600 hover:text-slate-900 hover:bg-black/5 rounded-xl h-12">
-              <LogOut className="w-5 h-5 mr-2" /> Sign Out
-            </Button>
-          </Link>
+          <Button onClick={handleLogout} variant="ghost" className="w-full justify-start text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-xl h-12">
+            <LogOut className="w-5 h-5 mr-2 text-rose-500" /> Sign Out
+          </Button>
         </div>
       </aside>
 
-      {/* Main Content */}
-      <main className="flex-1 overflow-y-auto bg-slate-50 p-4 sm:p-6 lg:p-8 overflow-x-hidden">
-        <div className="max-w-6xl mx-auto">
-          {children}
+      {/* Main Content Area with Unified Header */}
+      <main className="flex-1 flex flex-col h-screen min-w-0 bg-slate-50 overflow-x-hidden">
+        <InstallerHeader />
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+          <div className="max-w-7xl mx-auto">
+            {children}
+          </div>
         </div>
       </main>
     </div>
   );
 }
-

@@ -4,6 +4,7 @@ import React, { useState, useSyncExternalStore, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, Bell, LogOut, ShieldCheck, ChevronDown, User, Sparkles, Radio, RefreshCw } from "lucide-react";
+import PortalSwitcher from "./PortalSwitcher";
 
 export default function PortalHeader() {
   const router = useRouter();
@@ -56,7 +57,15 @@ export default function PortalHeader() {
     return displayName.slice(0, 2).toUpperCase();
   }, [displayName]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await fetch("http://localhost:5000/api/auth/logout", {
+        method: "POST",
+        credentials: "include"
+      });
+    } catch (e) {
+      console.warn("Logout error:", e);
+    }
     if (typeof window !== "undefined") {
       sessionStorage.removeItem("solarx_token");
       sessionStorage.removeItem("solarx_user");
@@ -91,6 +100,9 @@ export default function PortalHeader() {
       </div>
 
       <div className="flex items-center gap-3 sm:gap-4 ml-4 shrink-0">
+        {/* Cross-Portal Switcher */}
+        <PortalSwitcher />
+
         {/* Solar AI Pill matching image */}
         <Link 
           href="/portal/solar-ai" 

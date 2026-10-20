@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { api } from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CheckCircle2, Clock, MapPin, TrendingUp, Star, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
@@ -31,18 +32,41 @@ export default function InstallerDashboard() {
   const [weeklyData, setWeeklyData] = useState<{ day: string; hours: number; jobs: number }[]>([]);
 
   useEffect(() => {
-    Promise.resolve().then(() => {
-      const savedTeam = localStorage.getItem("solarx_field_team");
-      const savedProjects = localStorage.getItem("solarx_projects");
-
+    let isMounted = true;
+    async function loadInstallerData() {
       let allProjects: StoredProject[] = [];
-      if (savedProjects) allProjects = JSON.parse(savedProjects);
 
+      try {
+        const liveJobs = await api.get<any[]>('/installer/jobs/assigned');
+        if (isMounted && Array.isArray(liveJobs) && liveJobs.length > 0) {
+          allProjects = liveJobs.map(j => ({
+            id: j.id,
+            name: j.projectTitle || j.name || "Solar Rooftop Installation",
+            status: j.stage || j.status || "Site Survey",
+            progress: j.phase === 'completed' || j.status === 'COMPLETED' ? 100 : 45,
+            size: j.system_capacity_kw ? `${parseFloat(j.system_capacity_kw)} kW` : "6.5 kW",
+            address: j.address || "Sector 14, Gurugram",
+            daysLeft: 4
+          }));
+          if (allProjects.length > 0) {
+            setAssignedProject(allProjects[0]);
+          }
+        }
+      } catch (err) {
+        console.warn('Backend installer jobs fetch failed, falling back:', err);
+      }
+
+      if (allProjects.length === 0) {
+        const savedProjects = localStorage.getItem("solarx_projects");
+        if (savedProjects) allProjects = JSON.parse(savedProjects);
+      }
+
+      const savedTeam = localStorage.getItem("solarx_field_team");
       if (savedTeam) {
         const team: StoredTechMember[] = JSON.parse(savedTeam);
         if (team.length > 0) {
           setCurrentUser(team[0]);
-          if (team[0].assignedProjectId) {
+          if (!assignedProject && team[0].assignedProjectId) {
             const project = allProjects.find(p => p.id === team[0].assignedProjectId);
             if (project) setAssignedProject(project);
           }
@@ -69,7 +93,9 @@ export default function InstallerDashboard() {
       ];
       const scale = allProjects.length > 0 ? Math.min(1.5, allProjects.length / 3) : 0;
       setWeeklyData(dayBases.map(d => ({ ...d, hours: parseFloat((d.hours * scale).toFixed(1)), jobs: allProjects.length > 0 ? d.jobs : 0 })));
-    });
+    }
+    loadInstallerData();
+    return () => { isMounted = false; };
   }, []);
 
   const maxHours = Math.max(...weeklyData.map(d => d.hours), 10);

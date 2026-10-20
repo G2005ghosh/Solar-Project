@@ -188,6 +188,7 @@ function LoginFormContent() {
 
     try {
       const response = await fetch("http://localhost:5000/api/auth/login-password", {
+        credentials: "include",
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password, role })
@@ -257,6 +258,7 @@ function LoginFormContent() {
 
     try {
       const response = await fetch("http://localhost:5000/api/auth/send-otp", {
+        credentials: "include",
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, role })
@@ -316,6 +318,7 @@ function LoginFormContent() {
 
     try {
       const response = await fetch("http://localhost:5000/api/auth/verify-otp", {
+        credentials: "include",
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, otp: code, role, fullName: resolvedName })

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { api } from "@/lib/api";
 import { Wrench, AlertCircle } from "lucide-react";
 
 const STATUS_TO_PATH: Record<string, string> = {
@@ -9,7 +10,9 @@ const STATUS_TO_PATH: Record<string, string> = {
   "Installation": "installation",
   "Inspection": "inspection",
   "Commissioning": "commissioning",
-  "Completed": "completed"
+  "Completed": "completed",
+  "SURVEY_SCHEDULED": "survey",
+  "COMPLETED": "completed"
 };
 
 export default function JobsRedirect() {
@@ -17,26 +20,48 @@ export default function JobsRedirect() {
   const [noAssignment, setNoAssignment] = useState(false);
 
   useEffect(() => {
-    const savedTeam = localStorage.getItem("solarx_field_team");
-    if (savedTeam) {
-      const team = JSON.parse(savedTeam);
-      if (team.length > 0 && team[0].assignedProjectId) {
-        const savedProjects = localStorage.getItem("solarx_projects");
-        if (savedProjects) {
-          const projects = JSON.parse(savedProjects);
-          const project = projects.find((p: { id: string; status: string }) => p.id === team[0].assignedProjectId);
-          if (project) {
-            const path = STATUS_TO_PATH[project.status] || "survey";
-            router.replace(`/installer/job/${project.id}/${path}`);
-            return;
+    let isMounted = true;
+    async function routeToJob() {
+      try {
+        const liveJobs = await api.get<any[]>('/installer/jobs/assigned');
+        if (isMounted && Array.isArray(liveJobs) && liveJobs.length > 0) {
+          const firstJob = liveJobs[0];
+          const path = STATUS_TO_PATH[firstJob.stage || firstJob.status] || "survey";
+          router.replace(`/installer/job/${firstJob.id}/${path}`);
+          return;
+        }
+      } catch (err) {
+        console.warn('Backend installer job routing error:', err);
+      }
+
+      const savedTeam = localStorage.getItem("solarx_field_team");
+      if (savedTeam && isMounted) {
+        try {
+          const team = JSON.parse(savedTeam);
+          if (team.length > 0 && team[0].assignedProjectId) {
+            const savedProjects = localStorage.getItem("solarx_projects");
+            if (savedProjects) {
+              const projects = JSON.parse(savedProjects);
+              const project = projects.find((p: { id: string; status: string }) => p.id === team[0].assignedProjectId);
+              if (project) {
+                const path = STATUS_TO_PATH[project.status] || "survey";
+                router.replace(`/installer/job/${project.id}/${path}`);
+                return;
+              }
+            }
           }
+        } catch {
+          // ignore
         }
       }
+
+      if (isMounted) {
+        setNoAssignment(true);
+      }
     }
-    // No assignment found — show the no-assignment state
-    setTimeout(() => {
-      setNoAssignment(true);
-    }, 0);
+
+    routeToJob();
+    return () => { isMounted = false; };
   }, [router]);
 
   if (!noAssignment) {

@@ -44,7 +44,7 @@ const DEFAULT_PROJECTS: ProjectItem[] = [
 ];
 
 export const CustomerProjects = () => {
-  const [projects, setProjects] = useState<ProjectItem[]>(DEFAULT_PROJECTS);
+  const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [isDbSynced, setIsDbSynced] = useState(false);
 
   useEffect(() => {
@@ -68,20 +68,20 @@ export const CustomerProjects = () => {
         console.warn('Backend DB fetch failed, falling back to local state:', err);
       }
 
-      // 2. Fallback to localStorage
+      // 2. Fallback to localStorage if offline
       try {
         const raw = localStorage.getItem('solarx_projects');
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setProjects([...parsed, ...DEFAULT_PROJECTS.filter(d => !parsed.some((p: ProjectItem) => p.id === d.id))]);
+          if (Array.isArray(parsed)) {
+            setProjects(parsed);
             return;
           }
         }
       } catch (e) {
         console.error(e);
       }
-      setProjects(DEFAULT_PROJECTS);
+      setProjects([]);
     }
 
     loadProjects();

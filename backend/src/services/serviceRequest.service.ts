@@ -10,17 +10,24 @@ export class ServiceRequestService {
     }
   }
 
-  async createTicket(data: { customerName: string; issue: string; priority: string }) {
-    const id = `TCK-${Date.now().toString().slice(-4)}`;
+  async createTicket(data: { customerName?: string; title?: string; issue?: string; category?: string; priority?: string; description?: string }) {
+    const id = `TKT-${Math.floor(1000 + Math.random() * 9000)}`;
+    const title = data.title || data.issue || 'Service Inspection';
+    const category = data.category || 'Maintenance';
+    const priority = data.priority || 'Medium';
+    const desc = data.description || data.issue || 'Customer submitted request';
+    const dateStr = new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+
     try {
       const res = await query(
-        `INSERT INTO service_tickets (id, customer_name, issue, priority, status, created_at)
-         VALUES ($1, $2, $3, $4, 'Open', NOW()) RETURNING *`,
-        [id, data.customerName, data.issue, data.priority]
+        `INSERT INTO service_tickets (id, title, category, priority, status, description, date_str, created_at)
+         VALUES ($1, $2, $3, $4, 'Open', $5, $6, NOW()) RETURNING *`,
+        [id, title, category, priority, desc, dateStr]
       );
       return res.rows[0];
-    } catch {
-      return { id, ...data, status: 'Open' };
+    } catch (err: any) {
+      console.warn('DB createTicket fallback:', err.message);
+      return { id, title, category, priority, status: 'Open', description: desc, date_str: dateStr };
     }
   }
 }

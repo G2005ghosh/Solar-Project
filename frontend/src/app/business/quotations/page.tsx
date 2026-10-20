@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { api } from "@/lib/api";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   FileText, Plus, Search, Download, Send, 
@@ -40,11 +41,43 @@ const METRICS = [
 ];
 
 export default function QuotationsPage() {
-  const [quotesList, setQuotesList] = useState<Quote[]>(DUMMY_QUOTES);
+  const [quotesList, setQuotesList] = useState<Quote[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("All");
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
   const [activeModalView, setActiveModalView] = useState<"list" | "create">("list");
+
+  useEffect(() => {
+    let isMounted = true;
+    async function fetchBusinessQuotes() {
+      try {
+        const dbQuotes = await api.get<any[]>('/business/quotations');
+        if (isMounted && Array.isArray(dbQuotes) && dbQuotes.length > 0) {
+          const mapped: Quote[] = dbQuotes.map((q: any) => ({
+            id: q.id || `QTN-${Math.floor(100 + Math.random() * 900)}`,
+            customer: q.customer_name || q.title || "Solar Prospect",
+            project: q.title || "Turnkey Rooftop Solar",
+            amount: parseFloat(q.gross_price || q.total_amount || 345000),
+            status: (q.status === 'SENT' ? 'Sent' : q.status === 'ACCEPTED' ? 'Accepted' : q.status || 'Sent') as QuoteStatus,
+            date: q.created_at ? new Date(q.created_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : 'Recent',
+            expiry: '30 Days',
+            systemSize: q.system_size || `${q.panel_count ? (q.panel_count * 0.54).toFixed(1) : 6.5} kW`
+          }));
+          setQuotesList(mapped);
+          return;
+        }
+      } catch (err) {
+        console.warn('Backend business quotations fetch failed, checking cache:', err);
+      }
+
+      if (isMounted && quotesList.length === 0) {
+        setQuotesList(DUMMY_QUOTES);
+      }
+    }
+
+    fetchBusinessQuotes();
+    return () => { isMounted = false; };
+  }, []);
   
   // Template Creation States
   // Template Creation States

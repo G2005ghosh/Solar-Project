@@ -1,27 +1,56 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { 
   Search, Plus, Landmark, Receipt, CheckCircle, 
-  FileText, CalendarX, Edit2, ChevronDown, Download, MoreHorizontal, Send
+  FileText, CalendarX, Edit2, ChevronDown, Download, MoreHorizontal
 } from "lucide-react";
 import Link from "next/link";
 
+interface InvoiceRecord {
+  id: string;
+  customer: string;
+  amount: number;
+  dueDate: string;
+  status: string;
+}
+
 export default function FinancePage() {
   const [activeTab, setActiveTab] = useState("invoice");
+
+  React.useEffect(() => {
+    if (typeof window !== "undefined") {
+      const savedTab = sessionStorage.getItem("solarx_finance_tab");
+      if (savedTab) {
+        queueMicrotask(() => {
+          setActiveTab(savedTab);
+        });
+      }
+    }
+  }, []);
+
+  const handleSelectTab = (tab: string) => {
+    setActiveTab(tab);
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("solarx_finance_tab", tab);
+    }
+  };
   const [activeFollowUp, setActiveFollowUp] = useState("all");
-  const [invoices, setInvoices] = useState<any[]>([]);
+  const [invoices, setInvoices] = useState<InvoiceRecord[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const saved = localStorage.getItem("solarx_invoices");
+        if (saved) return JSON.parse(saved);
+      } catch {}
+    }
+    return [];
+  });
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All statuses");
   const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
 
-  useEffect(() => {
-    const saved = JSON.parse(localStorage.getItem("solarx_invoices") || "[]");
-    setInvoices(saved);
-  }, []);
-
-  const handleDownloadInvoice = (inv: any) => {
+  const handleDownloadInvoice = (inv: InvoiceRecord) => {
     const content = `INVOICE\n\nID: ${inv.id}\nCustomer: ${inv.customer}\nAmount: ₹${inv.amount.toLocaleString('en-IN')}\nDue Date: ${inv.dueDate}\nStatus: ${inv.status}\n`;
     const blob = new Blob([content], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
@@ -244,7 +273,7 @@ export default function FinancePage() {
           {/* Tabs */}
           <div className="flex items-center gap-6 mb-4">
             <button 
-              onClick={() => setActiveTab("invoice")}
+              onClick={() => handleSelectTab("invoice")}
               className={`flex items-center gap-2 pb-2 font-bold text-sm transition-all border-b-2 ${
                 activeTab === "invoice" 
                   ? "border-[#1C64F2] text-[#1C64F2]" 
@@ -255,7 +284,7 @@ export default function FinancePage() {
               <span className="text-xs">{invoices.length}</span>
             </button>
             <button 
-              onClick={() => setActiveTab("payment")}
+              onClick={() => handleSelectTab("payment")}
               className={`flex items-center gap-2 pb-2 font-bold text-sm transition-all border-b-2 ${
                 activeTab === "payment" 
                   ? "border-[#1C64F2] text-[#1C64F2]" 

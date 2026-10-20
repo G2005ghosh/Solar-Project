@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { api } from "@/lib/api";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   Wrench, AlertTriangle, CheckCircle2, Clock, 
@@ -38,15 +39,41 @@ export default function ServiceRequestsPage() {
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
 
   React.useEffect(() => {
-    Promise.resolve().then(() => {
-      const saved = localStorage.getItem("solarx_service_requests");
-      if (saved) {
-        setRequests(JSON.parse(saved));
-      } else {
-        setRequests(INITIAL_REQUESTS);
-        localStorage.setItem("solarx_service_requests", JSON.stringify(INITIAL_REQUESTS));
+    let isMounted = true;
+    async function loadTickets() {
+      try {
+        const dbTickets = await api.get<any[]>('/business/service-requests');
+        if (isMounted && Array.isArray(dbTickets) && dbTickets.length > 0) {
+          const mapped: ServiceRequest[] = dbTickets.map((t: any) => ({
+            id: t.id,
+            customer: t.title || "Solar Customer",
+            address: t.address || "Sector 8, Gurugram",
+            issue: t.description || t.title || "System check",
+            priority: (t.priority || "Medium") as any,
+            status: (t.status === 'Under Review' ? 'Open' : t.status || 'Open') as any,
+            date: t.date_str || "Oct 2026",
+            system: "6.5 kW Residential Rooftop",
+            phone: t.phone || "+91 98765 43210",
+            notes: t.description || ""
+          }));
+          setRequests(mapped);
+          localStorage.setItem("solarx_service_requests", JSON.stringify(mapped));
+          return;
+        }
+      } catch (err) {
+        console.warn('Backend business service-requests query failed:', err);
       }
-    });
+
+      const saved = localStorage.getItem("solarx_service_requests");
+      if (saved && isMounted) {
+        setRequests(JSON.parse(saved));
+      } else if (isMounted) {
+        setRequests(INITIAL_REQUESTS);
+      }
+    }
+
+    loadTickets();
+    return () => { isMounted = false; };
   }, []);
 
   const filteredRequests = requests.filter(req => 

@@ -72,40 +72,50 @@ export default function Monitoring() {
   };
 
   useEffect(() => {
-    const timer = setTimeout(() => {
+    let isMounted = true;
+    async function loadTelemetry() {
       try {
-        // Read project capacity if available
-        const rawProjects = localStorage.getItem('solarx_projects');
-        let projectCapacity = 5.0;
-        let totalPanels = 12;
-        if (rawProjects) {
-          const list = JSON.parse(rawProjects);
-          if (list.length > 0 && list[0].panels) {
-            totalPanels = Number(list[0].panels) || 12;
-            projectCapacity = Number((totalPanels * 0.54).toFixed(1));
+        const res = await fetch('http://localhost:5000/api/portal/monitoring/telemetry');
+        if (res.ok) {
+          const t = await res.json();
+          if (isMounted && t) {
+            const mapped: TelemetryData = {
+              isHardwareConnected: Boolean(t.is_hardware_connected),
+              inverterSerial: t.inverter_serial,
+              inverterModel: t.inverter_model,
+              instantOutputKw: parseFloat(t.instant_output_kw ?? 0),
+              maxCapacityKw: parseFloat(t.max_capacity_kw ?? 5.0),
+              homeLoadKw: parseFloat(t.home_load_kw ?? 0),
+              exportKw: parseFloat(t.export_kw ?? 0),
+              arrayVoltageV: parseFloat(t.array_voltage_v ?? 0),
+              gridFrequencyHz: parseFloat(t.grid_frequency_hz ?? 0),
+              internalTempC: parseFloat(t.internal_temp_c ?? 0),
+              wifiSignalDbm: parseInt(t.wifi_signal_dbm ?? 0),
+              totalOptimizers: parseInt(t.total_optimizers ?? 12),
+              activeOptimizers: parseInt(t.active_optimizers ?? 0),
+              lastSyncTime: t.last_sync_time || (t.is_hardware_connected ? "Live sync active" : "No hardware connected")
+            };
+            setTelemetry(mapped);
+            localStorage.setItem('solarx_telemetry', JSON.stringify(mapped));
+            return;
           }
         }
+      } catch (err) {
+        console.warn('Backend telemetry fetch failed, checking local cache:', err);
+      }
 
-        // Read stored telemetry
+      try {
         const rawTelemetry = localStorage.getItem('solarx_telemetry');
-        if (rawTelemetry) {
-          const parsed = JSON.parse(rawTelemetry);
-          setTelemetry(parsed);
-        } else {
-          // Initialize as Option A: No hardware connected
-          const initial: TelemetryData = {
-            ...DEFAULT_OFFLINE_TELEMETRY,
-            maxCapacityKw: projectCapacity,
-            totalOptimizers: totalPanels
-          };
-          setTelemetry(initial);
-          localStorage.setItem('solarx_telemetry', JSON.stringify(initial));
+        if (rawTelemetry && isMounted) {
+          setTelemetry(JSON.parse(rawTelemetry));
         }
       } catch (e) {
         console.error(e);
       }
-    }, 0);
-    return () => clearTimeout(timer);
+    }
+
+    loadTelemetry();
+    return () => { isMounted = false; };
   }, []);
 
   const saveTelemetry = (data: TelemetryData) => {

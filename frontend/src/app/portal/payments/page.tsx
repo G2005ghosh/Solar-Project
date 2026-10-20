@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from "react";
+import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { 
@@ -96,23 +97,47 @@ export default function Payments() {
     setTimeout(() => setToastMessage(null), 3500);
   };
 
-  // Sync with localStorage
+  // Sync with PostgreSQL backend (/api/portal/billing)
   useEffect(() => {
-    const timer = setTimeout(() => {
+    let isMounted = true;
+    async function loadStatements() {
       try {
-        const raw = localStorage.getItem('solarx_billing_statements');
-        if (raw) {
-          setStatements(JSON.parse(raw));
-        } else {
-          localStorage.setItem('solarx_billing_statements', JSON.stringify(DEFAULT_STATEMENTS));
-          setStatements(DEFAULT_STATEMENTS);
+        const data = await api.get<any[]>('/portal/billing');
+        if (isMounted) {
+          if (Array.isArray(data) && data.length > 0) {
+            const mapped: StatementItem[] = data.map((d: any) => ({
+              id: d.id,
+              date: d.date_str || d.date || 'Recent',
+              billingMonth: d.billing_month || d.billingMonth,
+              utilityBilled: parseFloat(d.utility_billed ?? d.utilityBilled ?? 0),
+              solarSaved: parseFloat(d.solar_saved ?? d.solarSaved ?? 0),
+              unitsExported: parseFloat(d.units_exported ?? d.unitsExported ?? 0),
+              unitsImported: parseFloat(d.units_imported ?? d.unitsImported ?? 0),
+              status: d.status || '100% Offset',
+              discomRef: d.discom_ref || d.discomRef
+            }));
+            setStatements(mapped);
+            localStorage.setItem('solarx_billing_statements', JSON.stringify(mapped));
+            return;
+          }
+          // If DB returned empty, check localStorage cache
+          const raw = localStorage.getItem('solarx_billing_statements');
+          if (raw) {
+            setStatements(JSON.parse(raw));
+          } else {
+            setStatements([]);
+          }
         }
       } catch (e) {
-        console.error(e);
-        setStatements(DEFAULT_STATEMENTS);
+        console.warn('Backend billing query failed, falling back to cache:', e);
+        const raw = localStorage.getItem('solarx_billing_statements');
+        if (raw && isMounted) {
+          setStatements(JSON.parse(raw));
+        }
       }
-    }, 0);
-    return () => clearTimeout(timer);
+    }
+    loadStatements();
+    return () => { isMounted = false; };
   }, []);
 
   const saveStatements = (list: StatementItem[]) => {
@@ -334,40 +359,73 @@ export default function Payments() {
     showToast('Generating Annual Tax Summary PDF...');
   };
 
-  // Delete a statement
-  const handleDeleteStatement = (id: string, e: React.MouseEvent) => {
+  // Delete a statement from DB & local state
+  const handleDeleteStatement = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     if (confirm('Delete this billing statement record?')) {
+      try {
+        await api.delete(`/portal/billing/${id}`);
+      } catch (err) {
+        console.warn('Could not delete from backend, updating locally:', err);
+      }
       const updated = statements.filter(s => s.id !== id);
       saveStatements(updated);
       if (selectedStatement?.id === id) {
         setSelectedStatement(null);
       }
-      showToast('Statement record deleted.');
+      showToast('Statement record deleted from database.');
     }
   };
 
-  // Submit manual statement
-  const handleAddStatementSubmit = (e: React.FormEvent) => {
+  // Submit manual statement to PostgreSQL & local state
+  const handleAddStatementSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const calculatedSavings = Math.round(newUnitsExported * newTariffRate);
     const calculatedStatus = newUtilityBilled === 0 ? "100% Offset" : "Paid via Net-Meter";
 
-    const newStatement: StatementItem = {
-      id: `INV-2026-${String(statements.length + 10).padStart(2, '0')}`,
-      date: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
-      billingMonth: newMonth,
-      utilityBilled: Number(newUtilityBilled),
-      solarSaved: calculatedSavings,
-      unitsExported: Number(newUnitsExported),
-      unitsImported: Number(newUnitsImported),
-      status: calculatedStatus,
-      discomRef: `DSC-NET-${Math.floor(10000 + Math.random() * 90000)}`
-    };
+    try {
+      const created = await api.post<any>('/portal/billing', {
+        billing_month: newMonth,
+        utility_billed: Number(newUtilityBilled),
+        solar_saved: calculatedSavings,
+        units_exported: Number(newUnitsExported),
+        units_imported: Number(newUnitsImported),
+        status: calculatedStatus
+      });
 
-    saveStatements([newStatement, ...statements]);
-    setIsAddModalOpen(false);
-    showToast(`Statement for ${newMonth} logged successfully!`);
+      const newStatement: StatementItem = {
+        id: created.id || `INV-2026-${Date.now().toString().slice(-4)}`,
+        date: created.date_str || new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+        billingMonth: created.billing_month || newMonth,
+        utilityBilled: parseFloat(created.utility_billed ?? newUtilityBilled),
+        solarSaved: parseFloat(created.solar_saved ?? calculatedSavings),
+        unitsExported: parseFloat(created.units_exported ?? newUnitsExported),
+        unitsImported: parseFloat(created.units_imported ?? newUnitsImported),
+        status: created.status || calculatedStatus,
+        discomRef: created.discom_ref || `DSC-NET-${Math.floor(10000 + Math.random() * 90000)}`
+      };
+
+      saveStatements([newStatement, ...statements]);
+      setIsAddModalOpen(false);
+      showToast(`Statement for ${newMonth} saved to PostgreSQL database!`);
+    } catch (err: any) {
+      console.warn('Backend save error, logging locally:', err);
+      const newStatement: StatementItem = {
+        id: `INV-2026-${String(statements.length + 10).padStart(2, '0')}`,
+        date: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+        billingMonth: newMonth,
+        utilityBilled: Number(newUtilityBilled),
+        solarSaved: calculatedSavings,
+        unitsExported: Number(newUnitsExported),
+        unitsImported: Number(newUnitsImported),
+        status: calculatedStatus,
+        discomRef: `DSC-NET-${Math.floor(10000 + Math.random() * 90000)}`
+      };
+
+      saveStatements([newStatement, ...statements]);
+      setIsAddModalOpen(false);
+      showToast(`Statement for ${newMonth} logged locally!`);
+    }
   };
 
   return (

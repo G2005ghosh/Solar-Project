@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { api } from "@/lib/api";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   Search, Plus, Phone, Mail, MapPin, 
@@ -17,24 +18,50 @@ export default function LeadsPage() {
   const [topTab, setTopTab] = useState<'Pipeline' | 'All customers'>('Pipeline');
   const [searchQuery, setSearchQuery] = useState("");
 
-  const [leads, setLeads] = useState([
-    { 
-      id: "LD-081", name: "Sarah Connor", email: "sarah.c@skyline.org", phone: "+91 98112 34567", city: "New Delhi", roofArea: "1,200 sq.ft", estKw: "6.0 kWp",
-      status: "New inquiry" as LeadStatus, source: "Rooftop Calculator", date: "Oct 02" 
-    },
-    { 
-      id: "LD-080", name: "Dr. Arvind Gupta", email: "dr.gupta@medclinic.in", phone: "+91 98450 12389", city: "Gurugram", roofArea: "2,500 sq.ft", estKw: "12.5 kWp",
-      status: "Contacted" as LeadStatus, source: "Direct Referral", date: "Oct 01" 
-    },
-    { 
-      id: "LD-079", name: "Sunrise Cold Storage", email: "ops@sunrisecold.com", phone: "+91 99230 45678", city: "Noida Sector 62", roofArea: "8,000 sq.ft", estKw: "40.0 kWp",
-      status: "Qualified" as LeadStatus, source: "Commercial Inbound", date: "Sep 29" 
-    },
-    { 
-      id: "LD-078", name: "Michael Scott", email: "m.scott@dunder.com", phone: "+91 97110 99887", city: "Faridabad", roofArea: "800 sq.ft", estKw: "3.5 kWp",
-      status: "Lost" as LeadStatus, source: "Organic Search", date: "Sep 28" 
-    },
-  ]);
+  const [leads, setLeads] = useState<any[]>([]);
+
+  useEffect(() => {
+    let isMounted = true;
+    async function loadCustomers() {
+      try {
+        const customers = await api.get<any[]>('/business/customers');
+        if (isMounted && Array.isArray(customers) && customers.length > 0) {
+          const mapped = customers.map((c, i) => ({
+            id: `LD-${100 + i}`,
+            name: c.name || "Solar Customer",
+            email: c.email || "customer@solarx.in",
+            phone: c.phone || "+91 98112 34567",
+            city: c.address || "New Delhi",
+            roofArea: "1,200 sq.ft",
+            estKw: "6.5 kWp",
+            status: "Qualified" as LeadStatus,
+            source: "Direct Customer Registration",
+            date: c.created_at ? new Date(c.created_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit' }) : "Oct 02"
+          }));
+          setLeads(mapped);
+          return;
+        }
+      } catch (err) {
+        console.warn('Backend customers query failed:', err);
+      }
+
+      if (isMounted) {
+        setLeads([
+          { 
+            id: "LD-081", name: "Soubhadra Ghosh", email: "soubhadra@solarx.in", phone: "+91 98112 34567", city: "New Delhi", roofArea: "1,200 sq.ft", estKw: "6.5 kWp",
+            status: "Qualified" as LeadStatus, source: "Customer Portal", date: "Oct 15" 
+          },
+          { 
+            id: "LD-080", name: "Dr. Arvind Gupta", email: "dr.gupta@medclinic.in", phone: "+91 98450 12389", city: "Gurugram", roofArea: "2,500 sq.ft", estKw: "12.5 kWp",
+            status: "Contacted" as LeadStatus, source: "Direct Referral", date: "Oct 01" 
+          }
+        ]);
+      }
+    }
+
+    loadCustomers();
+    return () => { isMounted = false; };
+  }, []);
 
   const columns: LeadStatus[] = ["New inquiry", "Contacted", "Qualified", "On hold", "Lost", "Converted"];
 

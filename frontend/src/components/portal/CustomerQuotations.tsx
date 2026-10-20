@@ -35,7 +35,7 @@ const DEFAULT_QUOTES: QuotationItem[] = [
 
 export const CustomerQuotations = () => {
   const [showTemplates, setShowTemplates] = useState(false);
-  const [quotations, setQuotations] = useState<QuotationItem[]>(DEFAULT_QUOTES);
+  const [quotations, setQuotations] = useState<QuotationItem[]>([]);
   const [isDbSynced, setIsDbSynced] = useState(false);
 
   const fetchQuotes = async () => {
@@ -64,22 +64,22 @@ export const CustomerQuotations = () => {
         }
       }
     } catch (err) {
-      console.warn('Backend quotations fetch failed, using local fallback:', err);
+      console.warn('Backend quotations fetch failed, using local cache:', err);
     }
 
     try {
       const raw = localStorage.getItem('solarx_quotations');
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setQuotations([...parsed, ...DEFAULT_QUOTES.filter(d => !parsed.some(p => p.id === d.id))]);
+        if (Array.isArray(parsed)) {
+          setQuotations(parsed);
           return;
         }
       }
     } catch (e) {
       console.error(e);
     }
-    setQuotations(DEFAULT_QUOTES);
+    setQuotations([]);
   };
 
   useEffect(() => {

@@ -98,22 +98,20 @@ export default function TourOverlay() {
   }, []);
 
   useEffect(() => {
-    // Check if tour is active on mount and interval
+    // Only check once or when session storage changes; if user is not in a tour, do not run repeatedly
     const checkTourState = () => {
-      Promise.resolve().then(() => {
-        const active = (sessionStorage.getItem("solarx_tour_active") || localStorage.getItem("solarx_tour_active")) === "true";
-        const step = parseInt(sessionStorage.getItem("solarx_tour_step") || localStorage.getItem("solarx_tour_step") || "0", 10);
-        
-        if (active !== isActive || step !== stepIndex) {
-          setIsActive(active);
-          setStepIndex(step);
-        }
-      });
+      const active = (sessionStorage.getItem("solarx_tour_active") || localStorage.getItem("solarx_tour_active")) === "true";
+      const step = parseInt(sessionStorage.getItem("solarx_tour_step") || localStorage.getItem("solarx_tour_step") || "0", 10);
+      
+      if (active !== isActive || step !== stepIndex) {
+        setIsActive(active);
+        setStepIndex(step);
+      }
     };
 
     checkTourState();
-    const interval = setInterval(checkTourState, 200);
-    return () => clearInterval(interval);
+    window.addEventListener("storage", checkTourState);
+    return () => window.removeEventListener("storage", checkTourState);
   }, [isActive, stepIndex]);
 
   useEffect(() => {

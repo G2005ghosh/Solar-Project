@@ -10,17 +10,23 @@ export class QuotationService {
     }
   }
 
-  async createQuotation(data: { customerName: string; systemKw: number; price: number }) {
-    const id = `QUO-${Date.now().toString().slice(-5)}`;
+  async createQuotation(data: { customerName?: string; title?: string; systemKw?: number; price?: number; grossPrice?: number; subsidy?: number; netPayable?: number }) {
+    const id = `QTN-2026-${Date.now().toString().slice(-4)}`;
     try {
+      const title = data.title || (data.customerName ? `Solar System for ${data.customerName}` : 'Turnkey Rooftop Solar 6.5 kWp');
+      const gross = data.price || data.grossPrice || 345000;
+      const sub = data.subsidy || 78000;
+      const net = data.netPayable || (gross - sub);
+
       const res = await query(
-        `INSERT INTO quotations (id, customer_name, system_kw, total_amount, status, created_at)
-         VALUES ($1, $2, $3, $4, 'Draft Proposal', NOW()) RETURNING *`,
-        [id, data.customerName, data.systemKw, data.price]
+        `INSERT INTO quotations (id, title, gross_price, subsidy, net_payable, status, created_at)
+         VALUES ($1, $2, $3, $4, $5, 'SENT', NOW()) RETURNING *`,
+        [id, title, gross, sub, net]
       );
       return res.rows[0];
-    } catch {
-      return { id, ...data, status: 'Draft Proposal' };
+    } catch (err: any) {
+      console.warn('DB create quotation fallback:', err.message);
+      return { id, ...data, status: 'SENT' };
     }
   }
 }

@@ -140,6 +140,13 @@ export function JobPhaseRenderer({ projectId, currentPath }: { projectId: string
     const nextStatus = phaseKeys[currentIdx + 1] ?? "Completed";
     const nextProgress = nextStatus === "Completed" ? 100 : Math.round(((currentIdx + 1) / PHASES.length) * 100);
 
+    // Update project in PostgreSQL backend
+    fetch(`http://localhost:5000/api/installer/jobs/${assignedProject.id}/phase`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: nextStatus, phase: nextStatus === "Completed" ? "completed" : "installation", progress: nextProgress })
+    }).catch(e => console.warn(e));
+
     // Update project in localStorage
     const savedProjects = localStorage.getItem("solarx_projects");
     if (savedProjects) {

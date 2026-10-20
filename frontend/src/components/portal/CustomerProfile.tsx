@@ -44,56 +44,69 @@ interface UserProfileData {
 }
 
 const getInitialProfile = (): UserProfileData => {
-  let loadedName = 'John Doe';
-  let loadedEmail = 'john.doe@example.com';
+  let loadedName = 'Customer';
+  let loadedEmail = 'customer@solarx.in';
   let loadedRole = 'Consumer / Residential';
 
   if (typeof window !== 'undefined') {
-    // 1. Check logged-in user session
+    // 1. Check logged-in user session (Highest precedence)
     const storedUser = sessionStorage.getItem('solarx_user') || localStorage.getItem('solarx_user');
+    let sessionUser: { name?: string; email?: string; role?: string } | null = null;
     if (storedUser) {
       try {
-        const parsed = JSON.parse(storedUser);
-        if (parsed.name) loadedName = parsed.name;
-        if (parsed.email) loadedEmail = parsed.email;
-        if (parsed.role) {
-          loadedRole = parsed.role === 'Customer' || parsed.role === 'Citizen' 
-            ? 'Consumer / Residential' 
-            : parsed.role;
-        }
+        sessionUser = JSON.parse(storedUser);
       } catch {}
-    } else {
-      // 2. Check registered user fallback
-      const regUser = sessionStorage.getItem('solarx_registered_user') || localStorage.getItem('solarx_registered_user');
-      if (regUser) {
-        try {
-          const parsed = JSON.parse(regUser);
-          if (parsed.name) loadedName = parsed.name;
-          if (parsed.email) loadedEmail = parsed.email;
-        } catch {}
+    }
+
+    // 2. Check registered user fallback
+    const regUser = sessionStorage.getItem('solarx_registered_user') || localStorage.getItem('solarx_registered_user');
+    let registeredUser: { name?: string; email?: string; role?: string } | null = null;
+    if (regUser) {
+      try {
+        registeredUser = JSON.parse(regUser);
+      } catch {}
+    }
+
+    const effectiveUser = sessionUser || registeredUser;
+    if (effectiveUser) {
+      if (effectiveUser.name) loadedName = effectiveUser.name;
+      if (effectiveUser.email) loadedEmail = effectiveUser.email;
+      if (effectiveUser.role) {
+        loadedRole = effectiveUser.role === 'Customer' || effectiveUser.role === 'Citizen' 
+          ? 'Consumer / Residential' 
+          : effectiveUser.role;
       }
     }
 
-    // 3. Check customer profile custom overrides
+    // 3. Check customer profile custom overrides (ONLY if matching the current user's email)
     const savedProfile = localStorage.getItem('solarx_customer_profile');
     let customProfile: Partial<UserProfileData> = {};
     if (savedProfile) {
       try {
-        customProfile = JSON.parse(savedProfile);
+        const parsed = JSON.parse(savedProfile);
+        // Only use customProfile if it belongs to the same email or if no session email exists
+        if (!effectiveUser?.email || !parsed.email || parsed.email.toLowerCase() === effectiveUser.email.toLowerCase()) {
+          customProfile = parsed;
+        }
       } catch {}
     }
 
+    // Default or user-specific address/consumer id
+    const finalName = customProfile.name || loadedName;
+    const finalEmail = customProfile.email || loadedEmail;
+    const isNewUser = !customProfile.consumerId && !savedProfile;
+
     return {
-      name: customProfile.name || loadedName,
-      email: customProfile.email || loadedEmail,
-      phone: customProfile.phone || '+91 98765 43210',
-      address: customProfile.address || 'Plot 42, Green Valley Enclave, Sector 8, New Delhi - 110001',
+      name: finalName,
+      email: finalEmail,
+      phone: customProfile.phone || (isNewUser ? '+91 98765 43210' : '+91 98765 43210'),
+      address: customProfile.address || (isNewUser ? 'Installation Address Not Provided' : 'Plot 42, Green Valley Enclave, Sector 8, New Delhi - 110001'),
       role: customProfile.role || loadedRole,
-      consumerId: customProfile.consumerId || 'CX-89210',
-      discomCaNo: customProfile.discomCaNo || '102938475',
-      sanctionedLoad: customProfile.sanctionedLoad || '5 kW Single Phase',
-      systemCapacity: customProfile.systemCapacity || '6.4 kW Rooftop Solar',
-      installationType: customProfile.installationType || 'On-Grid Net Metering'
+      consumerId: customProfile.consumerId || (isNewUser ? 'CX-PENDING' : 'CX-89210'),
+      discomCaNo: customProfile.discomCaNo || (isNewUser ? 'Pending Connection' : '102938475'),
+      sanctionedLoad: customProfile.sanctionedLoad || (isNewUser ? 'Under Assessment' : '5 kW Single Phase'),
+      systemCapacity: customProfile.systemCapacity || (isNewUser ? 'Pending Survey' : '6.4 kW Rooftop Solar'),
+      installationType: customProfile.installationType || (isNewUser ? 'On-Grid Net Metering (Planned)' : 'On-Grid Net Metering')
     };
   }
 
@@ -101,13 +114,13 @@ const getInitialProfile = (): UserProfileData => {
     name: loadedName,
     email: loadedEmail,
     phone: '+91 98765 43210',
-    address: 'Plot 42, Green Valley Enclave, Sector 8, New Delhi - 110001',
+    address: 'Installation Address Not Provided',
     role: loadedRole,
-    consumerId: 'CX-89210',
-    discomCaNo: '102938475',
-    sanctionedLoad: '5 kW Single Phase',
-    systemCapacity: '6.4 kW Rooftop Solar',
-    installationType: 'On-Grid Net Metering'
+    consumerId: 'CX-PENDING',
+    discomCaNo: 'Pending Connection',
+    sanctionedLoad: 'Under Assessment',
+    systemCapacity: 'Pending Survey',
+    installationType: 'On-Grid Net Metering (Planned)'
   };
 };
 
@@ -117,6 +130,18 @@ export const CustomerProfile = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState<UserProfileData>(getInitialProfile);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+
+  // Sync with user session changes from storage via listener
+  React.useEffect(() => {
+    const handleStorageChange = () => {
+      const updated = getInitialProfile();
+      setProfile(updated);
+      setFormData(updated);
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
 
   // Active Subscription sync from storage
   const storedPlanJson = useSyncExternalStore(
@@ -148,9 +173,12 @@ export const CustomerProfile = () => {
     }
   }, [storedPlanJson]);
 
-  const activePlanName = activeSubscription?.planName || 'Enterprise Operations';
-  const activePlanPrice = activeSubscription?.price || '₹14,999';
-  const activePlanCycle = activeSubscription?.cycle === 'monthly' ? 'Billed monthly' : 'Billed annually';
+  const hasActiveSubscription = !!activeSubscription;
+  const activePlanName = activeSubscription?.planName || 'No Active Subscription';
+  const activePlanPrice = activeSubscription?.price || '₹0';
+  const activePlanCycle = activeSubscription 
+    ? (activeSubscription.cycle === 'monthly' ? 'Billed monthly' : 'Billed annually')
+    : 'Free Tier / No active plan';
 
   // Security tab state
   const [currentPassword, setCurrentPassword] = useState('');
@@ -267,15 +295,21 @@ export const CustomerProfile = () => {
         <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-blue-500/10 to-indigo-500/10 blur-3xl rounded-full pointer-events-none" />
         <div className="relative z-10 flex flex-col md:flex-row justify-between md:items-center gap-6">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-bold mb-3 border border-blue-100 dark:border-blue-800/50">
+            <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full ${
+              hasActiveSubscription 
+                ? 'bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-100 dark:border-blue-800/50' 
+                : 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-200/60 dark:border-amber-800/50'
+            } text-xs font-bold mb-3 border`}>
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Current Plan</span>
+              <span>{hasActiveSubscription ? 'Current Plan' : 'Free Tier / No Plan'}</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-1">
               {activePlanName}
             </h2>
             <p className="text-slate-500 dark:text-slate-400 text-sm">
-              {activePlanCycle}. Next cycle on Dec 1, 2026.
+              {hasActiveSubscription 
+                ? `${activePlanCycle}. Next cycle on Dec 1, 2026.`
+                : 'You have not subscribed to any plan yet. Choose a plan or activate the 1st Month Free Pass below.'}
             </p>
           </div>
 
@@ -288,7 +322,7 @@ export const CustomerProfile = () => {
               onClick={() => setActiveTab('subscription')}
               className="mt-3 px-6 py-2.5 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white text-sm font-bold shadow-lg shadow-blue-500/25 transition-all hover:-translate-y-0.5 active:translate-y-0"
             >
-              Manage Subscription
+              {hasActiveSubscription ? 'Manage Subscription' : 'Explore Plans'}
             </button>
           </div>
         </div>
@@ -795,12 +829,12 @@ export const CustomerProfile = () => {
 
                 {/* 2. Growth Pro - 999 Subscription (Light Theme Most Popular) */}
                 <div className={`bg-white rounded-[32px] p-7 border-2 ${
-                  (!activeSubscription?.planId || activeSubscription?.planId === 'starter-999' || activeSubscription?.planId === 'enterprise')
+                  activeSubscription?.planId === 'starter-999'
                     ? 'border-blue-600 shadow-xl shadow-blue-500/10 ring-4 ring-blue-50 scale-100 md:-translate-y-2'
                     : 'border-slate-200/90 shadow-sm'
                 } flex flex-col justify-between hover:shadow-md transition-all relative`}>
                   <div className="absolute top-5 right-5">
-                    {(!activeSubscription?.planId || activeSubscription?.planId === 'starter-999' || activeSubscription?.planId === 'enterprise') ? (
+                    {activeSubscription?.planId === 'starter-999' ? (
                       <span className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 bg-blue-100 px-3 py-1 rounded-full border border-blue-300">
                         <Sparkles className="w-3.5 h-3.5 text-blue-600" />
                         Active Plan
@@ -808,7 +842,7 @@ export const CustomerProfile = () => {
                     ) : (
                       <span className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200">
                         <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-                        After 1st Month
+                        Most Popular
                       </span>
                     )}
                   </div>
@@ -846,7 +880,7 @@ export const CustomerProfile = () => {
                     </ul>
                   </div>
 
-                  {(!activeSubscription?.planId || activeSubscription?.planId === 'starter-999' || activeSubscription?.planId === 'enterprise') ? (
+                  {activeSubscription?.planId === 'starter-999' ? (
                     <button 
                       type="button" 
                       disabled 
