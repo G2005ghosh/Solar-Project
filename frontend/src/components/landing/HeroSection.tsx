@@ -369,12 +369,21 @@ export default function CombinedHeroSection() {
     // 9. Resize Handler
     const handleResize = () => {
       if (!canvas) return;
-      const newWidth = canvas.clientWidth;
-      const newHeight = canvas.clientHeight;
+      const newWidth = canvas.clientWidth || 300;
+      const newHeight = canvas.clientHeight || 300;
       camera.aspect = newWidth / newHeight;
+      // Responsive dynamic camera distance & FOV adjustment for smaller mobile screens
+      if (newWidth < 640) {
+        camera.fov = 44;
+      } else if (newWidth < 1024) {
+        camera.fov = 40;
+      } else {
+        camera.fov = 36;
+      }
       camera.updateProjectionMatrix();
       renderer.setSize(newWidth, newHeight);
     };
+    handleResize();
     window.addEventListener("resize", handleResize);
 
     // 10. Smooth 60 FPS Render & Animation Loop
@@ -486,21 +495,21 @@ export default function CombinedHeroSection() {
   }, [scrollYProgress]);
 
   return (
-    <section ref={containerRef} className="relative h-[250vh] bg-gradient-to-b from-white via-slate-50/70 to-white">
+    <section ref={containerRef} className="relative min-h-[180vh] md:h-[250vh] bg-gradient-to-b from-white via-slate-50/70 to-white">
       {/* Sticky Pinned Hero Viewport */}
-      <div className="sticky top-0 h-screen w-full flex flex-col justify-between overflow-hidden px-4 md:px-10 lg:px-14 pt-24 pb-8">
+      <div className="sticky top-0 min-h-screen w-full flex flex-col justify-between overflow-hidden px-4 sm:px-6 md:px-10 lg:px-14 pt-20 sm:pt-24 pb-6 sm:pb-8">
         {/* Ambient Decorative Backdrops */}
-        <div className="absolute top-1/4 right-10 w-[550px] h-[550px] bg-blue-100/40 rounded-full blur-3xl pointer-events-none -z-10" />
-        <div className="absolute bottom-10 left-10 w-[480px] h-[480px] bg-amber-100/35 rounded-full blur-3xl pointer-events-none -z-10" />
+        <div className="absolute top-1/4 right-10 w-[300px] sm:w-[550px] h-[300px] sm:h-[550px] bg-blue-100/40 rounded-full blur-3xl pointer-events-none -z-10" />
+        <div className="absolute bottom-10 left-10 w-[260px] sm:w-[480px] h-[260px] sm:h-[480px] bg-amber-100/35 rounded-full blur-3xl pointer-events-none -z-10" />
 
         {/* Top Header Tag */}
-        <div className="flex items-center justify-between w-full max-w-7xl mx-auto z-10 mb-2">
+        <div className="flex items-center justify-between w-full max-w-7xl mx-auto z-10 mb-2 sm:mb-3">
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-slate-200/90 shadow-xs text-xs font-semibold text-slate-800"
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-white/90 border border-slate-200/90 shadow-xs text-[11px] sm:text-xs font-semibold text-slate-800"
           >
-            <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+            <Sparkles className="w-3 sm:w-3.5 h-3 sm:h-3.5 text-blue-600" />
             <span>The Next Generation of Clean Energy</span>
           </motion.div>
 
@@ -511,16 +520,16 @@ export default function CombinedHeroSection() {
         </div>
 
         {/* Split Hero Layout: Left Text & CTA | Right 3D Model */}
-        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center max-w-7xl mx-auto w-full z-10 my-auto">
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center max-w-7xl mx-auto w-full z-10 my-auto py-2">
           {/* Left Hero Content */}
           <div className="lg:col-span-6 flex flex-col items-start text-left">
             <motion.h1
               initial={{ opacity: 0, y: 25 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7 }}
-              className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 leading-[1.12] mb-5"
+              className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 leading-[1.12] mb-3 sm:mb-5"
             >
-              Power Your Future With <br />
+              Power Your Future With <br className="hidden sm:inline" />
               <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 bg-clip-text text-transparent">
                 Clean Energy
               </span>
@@ -530,7 +539,7 @@ export default function CombinedHeroSection() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, delay: 0.15 }}
-              className="text-base sm:text-lg text-slate-600 max-w-xl mb-7 leading-relaxed"
+              className="text-sm sm:text-base md:text-lg text-slate-600 max-w-xl mb-5 sm:mb-7 leading-relaxed"
             >
               Smart solar solutions designed to reduce your electricity costs and build a sustainable future. Tesla-level engineering tailored precisely to your rooftop.
             </motion.p>
@@ -540,22 +549,22 @@ export default function CombinedHeroSection() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, delay: 0.3 }}
-              className="flex flex-col sm:flex-row gap-3.5 w-full sm:w-auto mb-8"
+              className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto mb-6 sm:mb-8"
             >
-              <Link href="/book-survey">
+              <Link href="/book-survey" className="w-full sm:w-auto">
                 <Button
                   size="lg"
-                  className="rounded-full h-12 px-7 text-base font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/25 hover:scale-[1.02] transition-all w-full sm:w-auto flex items-center justify-center gap-2"
+                  className="rounded-full h-11 sm:h-12 px-6 sm:px-7 text-sm sm:text-base font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/25 hover:scale-[1.02] transition-all w-full sm:w-auto flex items-center justify-center gap-2"
                 >
                   <span>Get Your Solar Quote</span>
                   <ArrowRight className="w-4 h-4" />
                 </Button>
               </Link>
-              <Link href="#calculator">
+              <Link href="#calculator" className="w-full sm:w-auto">
                 <Button
                   size="lg"
                   variant="outline"
-                  className="rounded-full h-12 px-7 text-base font-medium bg-white/80 border-slate-200 text-slate-800 hover:bg-slate-100 hover:text-slate-900 transition-all w-full sm:w-auto"
+                  className="rounded-full h-11 sm:h-12 px-6 sm:px-7 text-sm sm:text-base font-medium bg-white/80 border-slate-200 text-slate-800 hover:bg-slate-100 hover:text-slate-900 transition-all w-full sm:w-auto"
                 >
                   Explore Solar
                 </Button>
@@ -563,103 +572,103 @@ export default function CombinedHeroSection() {
             </motion.div>
 
             {/* Quick Metrics Trust Bar */}
-            <div className="grid grid-cols-3 gap-4 pt-4 border-t border-slate-200/80 w-full max-w-lg">
+            <div className="grid grid-cols-3 gap-2 sm:gap-4 pt-3 sm:pt-4 border-t border-slate-200/80 w-full max-w-lg">
               <div>
-                <p className="text-xl font-extrabold text-slate-900">22.4%</p>
-                <p className="text-xs text-slate-500 font-medium">Cell Efficiency</p>
+                <p className="text-base sm:text-xl font-extrabold text-slate-900">22.4%</p>
+                <p className="text-[10px] sm:text-xs text-slate-500 font-medium">Cell Efficiency</p>
               </div>
               <div>
-                <p className="text-xl font-extrabold text-slate-900">₹78,000</p>
-                <p className="text-xs text-slate-500 font-medium">Govt. Subsidy</p>
+                <p className="text-base sm:text-xl font-extrabold text-slate-900">₹78,000</p>
+                <p className="text-[10px] sm:text-xs text-slate-500 font-medium">Govt. Subsidy</p>
               </div>
               <div>
-                <p className="text-xl font-extrabold text-slate-900">25 Years</p>
-                <p className="text-xs text-slate-500 font-medium">Performance SLA</p>
+                <p className="text-base sm:text-xl font-extrabold text-slate-900">25 Years</p>
+                <p className="text-[10px] sm:text-xs text-slate-500 font-medium">Performance SLA</p>
               </div>
             </div>
           </div>
 
           {/* Right 3D Interactive Canvas & Floating HUD */}
-          <div className="lg:col-span-6 relative w-full h-[48vh] sm:h-[52vh] lg:h-[60vh] flex items-center justify-center">
+          <div className="lg:col-span-6 relative w-full h-[36vh] sm:h-[46vh] lg:h-[60vh] flex items-center justify-center">
             <canvas
               ref={canvasRef}
-              className="w-full h-full cursor-grab active:cursor-grabbing block relative z-10"
+              className="w-full h-full cursor-grab active:cursor-grabbing block relative z-10 touch-none"
               title="Click and drag to rotate 360°"
             />
 
             {/* 360° Orbit Helper Pill Top Left */}
-            <div className="absolute top-2 left-2 sm:left-4 z-20 pointer-events-none">
-              <div className="bg-white/90 backdrop-blur-md border border-slate-200/80 px-3 py-1.5 rounded-full shadow-xs flex items-center gap-2 text-xs font-semibold text-slate-700">
-                <Compass className="w-3.5 h-3.5 text-blue-600 animate-spin" style={{ animationDuration: "10s" }} />
-                <span>360° Interactive 3D Model</span>
+            <div className="absolute top-1 sm:top-2 left-1 sm:left-4 z-20 pointer-events-none">
+              <div className="bg-white/90 backdrop-blur-md border border-slate-200/80 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full shadow-xs flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs font-semibold text-slate-700">
+                <Compass className="w-3 sm:w-3.5 h-3 sm:h-3.5 text-blue-600 animate-spin" style={{ animationDuration: "10s" }} />
+                <span>360° 3D Model</span>
               </div>
             </div>
 
             {/* Exploded Architecture Toggle Button */}
-            <div className="absolute top-2 right-2 sm:right-4 z-20 flex flex-col items-end gap-2">
-              <div className="bg-white/95 backdrop-blur-md border border-slate-200/90 py-2 px-3.5 rounded-2xl shadow-md flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
-                  <BatteryCharging className="w-4 h-4 text-amber-500 animate-pulse" />
+            <div className="absolute top-1 sm:top-2 right-1 sm:right-4 z-20 flex flex-col items-end gap-1.5 sm:gap-2">
+              <div className="hidden sm:flex bg-white/95 backdrop-blur-md border border-slate-200/90 py-1.5 sm:py-2 px-2.5 sm:px-3.5 rounded-2xl shadow-md items-center gap-2 sm:gap-2.5">
+                <div className="w-6 sm:w-7 h-6 sm:h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                  <BatteryCharging className="w-3.5 sm:w-4 h-3.5 sm:w-4 text-amber-500 animate-pulse" />
                 </div>
                 <div>
-                  <p className="text-[10px] text-slate-500 uppercase font-semibold">Live Ray Charging</p>
-                  <p className="text-xs font-bold text-slate-900">22.4% Monocrystalline</p>
+                  <p className="text-[9px] sm:text-[10px] text-slate-500 uppercase font-semibold">Live Ray Charging</p>
+                  <p className="text-[11px] sm:text-xs font-bold text-slate-900">22.4% Monocrystalline</p>
                 </div>
               </div>
 
               <button
                 type="button"
                 onClick={() => setIsExploded(!isExploded)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all shadow-sm ${
+                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-bold transition-all shadow-sm ${
                   isExploded
                     ? "bg-blue-600 text-white shadow-blue-500/25 scale-105"
                     : "bg-white/90 text-slate-700 hover:bg-slate-100 border border-slate-200/80"
                 }`}
                 title="Explode/Assemble architectural layers"
               >
-                <Layers className="w-3.5 h-3.5" />
+                <Layers className="w-3 sm:w-3.5 h-3 sm:h-3.5" />
                 <span>{isExploded ? "Assemble Array" : "Explode Layers"}</span>
               </button>
             </div>
 
             {/* Dynamic Step Callout Card (Updates on Scroll) */}
-            <div className="absolute bottom-2 left-2 sm:left-4 z-20 max-w-xs pointer-events-none">
+            <div className="absolute bottom-1 sm:bottom-2 left-1 sm:left-4 z-20 max-w-[240px] sm:max-w-xs pointer-events-none">
               <motion.div
                 key={activeStep}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35 }}
-                className="bg-white/95 backdrop-blur-md border border-slate-200/90 p-4 rounded-2xl shadow-lg pointer-events-auto"
+                className="bg-white/95 backdrop-blur-md border border-slate-200/90 p-2.5 sm:p-4 rounded-xl sm:rounded-2xl shadow-lg pointer-events-auto"
               >
                 {activeStep === 0 && (
                   <div>
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-600 uppercase tracking-wider mb-1">
-                      <Sun className="w-3.5 h-3.5 text-amber-500" /> Step 1: Solar Ray Absorption
+                    <div className="flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-semibold text-amber-600 uppercase tracking-wider mb-0.5 sm:mb-1">
+                      <Sun className="w-3 sm:w-3.5 h-3 sm:h-3.5 text-amber-500" /> Step 1: Solar Ray Flow
                     </div>
-                    <h4 className="text-sm font-bold text-slate-900">Incoming Irradiance Flow</h4>
-                    <p className="text-xs text-slate-600 mt-0.5">
+                    <h4 className="text-xs sm:text-sm font-bold text-slate-900">Incoming Irradiance Flow</h4>
+                    <p className="text-[11px] sm:text-xs text-slate-600 mt-0.5 hidden xs:block sm:block line-clamp-2">
                       Direct solar rays shower the photovoltaic cells, exciting silicon electrons into clean DC current.
                     </p>
                   </div>
                 )}
                 {activeStep === 1 && (
                   <div>
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-indigo-600 uppercase tracking-wider mb-1">
-                      <ShieldCheck className="w-3.5 h-3.5 text-indigo-500" /> Step 2: High-Yield Array
+                    <div className="flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-semibold text-indigo-600 uppercase tracking-wider mb-0.5 sm:mb-1">
+                      <ShieldCheck className="w-3 sm:w-3.5 h-3 sm:h-3.5 text-indigo-500" /> Step 2: High-Yield Array
                     </div>
-                    <h4 className="text-sm font-bold text-slate-900">Precision Rail Mount</h4>
-                    <p className="text-xs text-slate-600 mt-0.5">
+                    <h4 className="text-xs sm:text-sm font-bold text-slate-900">Precision Rail Mount</h4>
+                    <p className="text-[11px] sm:text-xs text-slate-600 mt-0.5 hidden xs:block sm:block line-clamp-2">
                       Anodized aluminum racking withstands high wind loads with zero roof leakage.
                     </p>
                   </div>
                 )}
                 {activeStep === 2 && (
                   <div>
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 uppercase tracking-wider mb-1">
-                      <Zap className="w-3.5 h-3.5 text-emerald-500" /> Step 3: Clean Power
+                    <div className="flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-semibold text-emerald-600 uppercase tracking-wider mb-0.5 sm:mb-1">
+                      <Zap className="w-3 sm:w-3.5 h-3 sm:h-3.5 text-emerald-500" /> Step 3: Clean Power
                     </div>
-                    <h4 className="text-sm font-bold text-slate-900">Grid Sync & Net Metering</h4>
-                    <p className="text-xs text-slate-600 mt-0.5">
+                    <h4 className="text-xs sm:text-sm font-bold text-slate-900">Grid Sync & Net Metering</h4>
+                    <p className="text-[11px] sm:text-xs text-slate-600 mt-0.5 hidden xs:block sm:block line-clamp-2">
                       Direct DC to AC grid sync powers home loads and sells surplus back to the grid.
                     </p>
                   </div>
@@ -671,7 +680,7 @@ export default function CombinedHeroSection() {
 
         {/* Bottom Pinned Bar: Scroll to Explore & Interactive Step Switcher */}
         <div className="w-full max-w-7xl mx-auto flex items-center justify-between z-10 pt-2 border-t border-slate-100">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             {[
               { label: "01", name: "Solar Rays" },
               { label: "02", name: "Mounting" },
@@ -679,7 +688,7 @@ export default function CombinedHeroSection() {
             ].map((st, idx) => (
               <div
                 key={idx}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-all duration-300 ${
+                className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-medium transition-all duration-300 ${
                   activeStep === idx
                     ? "bg-blue-600 text-white shadow-xs scale-105"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200/80"
@@ -691,9 +700,10 @@ export default function CombinedHeroSection() {
             ))}
           </div>
 
-          <div className="flex items-center gap-1.5 text-slate-400 text-xs font-medium">
-            <span>Scroll to rotate • Drag for 360°</span>
-            <ChevronDown className="w-4 h-4 animate-bounce text-slate-500" />
+          <div className="flex items-center gap-1 sm:gap-1.5 text-slate-400 text-[11px] sm:text-xs font-medium">
+            <span className="hidden xs:inline sm:inline">Scroll or drag 360°</span>
+            <span className="xs:hidden sm:hidden">Scroll</span>
+            <ChevronDown className="w-3.5 sm:w-4 h-3.5 sm:h-4 animate-bounce text-slate-500" />
           </div>
         </div>
       </div>
