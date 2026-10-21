@@ -7,8 +7,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { 
   Sparkles, ChevronDown, Sun, ShieldCheck, Zap, 
-  ArrowRight, Gauge, Layers, BatteryCharging, CheckCircle2,
-  Compass, Eye
+  ArrowRight, Layers, BatteryCharging, Compass
 } from "lucide-react";
 
 export default function CombinedHeroSection() {
@@ -17,7 +16,10 @@ export default function CombinedHeroSection() {
   const [activeStep, setActiveStep] = useState(0);
   const [isExploded, setIsExploded] = useState(false);
   const isExplodedRef = useRef(false);
-  isExplodedRef.current = isExploded;
+
+  useEffect(() => {
+    isExplodedRef.current = isExploded;
+  }, [isExploded]);
 
   // Scroll tracking across pinned sticky experience
   const { scrollYProgress } = useScroll({
@@ -63,7 +65,7 @@ export default function CombinedHeroSection() {
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.25;
 
