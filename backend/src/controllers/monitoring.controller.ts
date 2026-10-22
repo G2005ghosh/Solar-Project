@@ -88,10 +88,34 @@ export const disconnectInverter = async (req: Request, res: Response) => {
 
 export const getDailyGeneration = async (req: Request, res: Response) => {
   try {
-    const result = await query('SELECT * FROM daily_generation ORDER BY id ASC');
+    const projectId = req.query.projectId as string | undefined;
+    let queryStr = 'SELECT * FROM daily_generation';
+    const params: any[] = [];
+    if (projectId) {
+      queryStr += ' WHERE project_id = $1';
+      params.push(projectId);
+    }
+    queryStr += ' ORDER BY id ASC';
+    const result = await query(queryStr, params);
     res.json(result.rows);
   } catch (error: any) {
     console.error('Error in getDailyGeneration controller:', error);
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const recordDailyGeneration = async (req: Request, res: Response) => {
+  try {
+    const { project_id, day_label, date_str, kwh } = req.body;
+    const result = await query(
+      `INSERT INTO daily_generation (project_id, day_label, date_str, kwh)
+       VALUES ($1, $2, $3, $4)
+       RETURNING *`,
+      [project_id || null, day_label, date_str, kwh]
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (error: any) {
+    console.error('Error in recordDailyGeneration controller:', error);
     res.status(500).json({ error: error.message });
   }
 };

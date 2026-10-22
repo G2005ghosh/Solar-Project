@@ -15,20 +15,29 @@ import {
   Layers
 } from 'lucide-react';
 
-interface ProjectRecord {
-  id: string;
-  title: string;
-  address?: string;
-  status: string;
-  phase?: string;
-  submittedDate?: string;
-  panels?: string | number;
-  estimatedSavings?: string;
-  netPayable?: string;
-  totalAmount?: string;
-  assignedTo?: string;
-  quoteRef?: string;
-}
+  interface ProjectRecord {
+    id: string;
+    user_id?: string | null;
+    title: string;
+    address?: string;
+    status: string;
+    phase?: string;
+    submittedDate?: string;
+    submitted_date?: string;
+    panels?: string | number;
+    panel_type?: string;
+    inverter_type?: string;
+    roof_type?: string;
+    estimatedSavings?: string;
+    netPayable?: string;
+    net_payable?: string;
+    totalAmount?: string;
+    total_amount?: string;
+    subsidy?: string | number;
+    assignedTo?: string;
+    assigned_to?: string;
+    quoteRef?: string;
+  }
 
 interface QuotationRecord {
   id: string;
@@ -151,9 +160,12 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
   ];
 
   const systemCapacity = quoteDetails?.systemSize || (typeof project.panels === 'number' || (typeof project.panels === 'string' && !isNaN(Number(project.panels))) ? `${(Number(project.panels) * 0.54).toFixed(1)} kWp` : '6.5 kWp');
-  const panelDescription = quoteDetails?.panelType ? `${quoteDetails.panelCount || project.panels || 12} x ${quoteDetails.panelType}` : `${project.panels || 13} x 540W Mono PERC`;
-  const inverterDescription = quoteDetails?.inverterType ? `${quoteDetails.systemSize || '6'} kW ${quoteDetails.inverterType} Inverter` : '6 kW Hybrid Solar Inverter';
-  const estimatedSubsidy = quoteDetails?.subsidy ? `₹${parseFloat(quoteDetails.subsidy).toLocaleString('en-IN')}` : '₹78,000';
+  const panelDescription = quoteDetails?.panelType ? `${quoteDetails.panelCount || project.panels || 12} x ${quoteDetails.panelType}` : (project.panel_type ? `${project.panels || 12} x ${project.panel_type}` : `${project.panels || 12} x 540W Mono PERC`);
+  const inverterDescription = quoteDetails?.inverterType ? `${quoteDetails.systemSize || '6'} kW ${quoteDetails.inverterType} Inverter` : (project.inverter_type ? project.inverter_type : '6 kW Hybrid Solar Inverter');
+  const estimatedSubsidy = quoteDetails?.subsidy 
+    ? `₹${parseFloat(quoteDetails.subsidy).toLocaleString('en-IN')}` 
+    : (project.subsidy ? `₹${parseFloat(String(project.subsidy)).toLocaleString('en-IN')}` : '₹78,000');
+  const assignedTechnician = project.assigned_to || project.assignedTo || 'Rajesh Kumar (Lead Tech)';
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-16">
@@ -281,7 +293,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
               </span>
             </div>
             <p className="text-xs text-blue-950 leading-relaxed">
-              Certified installer <strong>{project.assignedTo || 'Rajesh Kumar (Lead Tech)'}</strong> has been allocated to conduct physical roof analysis, shadow shading simulations, and structural verification.
+              Certified installer <strong>{assignedTechnician}</strong> has been allocated to conduct physical roof analysis, shadow shading simulations, and structural verification.
             </p>
             <div className="pt-2 border-t border-blue-200/60 flex items-center justify-between text-[11px] text-blue-800">
               <span className="flex items-center gap-1 font-semibold">

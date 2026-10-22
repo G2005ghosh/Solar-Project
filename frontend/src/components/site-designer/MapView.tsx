@@ -155,12 +155,15 @@ export const MapView: React.FC<MapViewProps> = ({
     } else {
       const map = mapInstanceRef.current;
       // Pan smoothly to updated location or zoom if changed
-      if (map.getZoom() !== zoomLevel) {
-        map.setZoom(zoomLevel, { animate: true });
-      }
       const center = map.getCenter();
-      if (Math.abs(center.lat - location.lat) > 0.0001 || Math.abs(center.lng - location.lng) > 0.0001) {
+      const distanceDelta = Math.hypot(center.lat - location.lat, center.lng - location.lng);
+
+      if (distanceDelta > 0.00001 || map.getZoom() !== zoomLevel) {
         map.setView([location.lat, location.lng], zoomLevel, { animate: true });
+        // Trigger invalidateSize to ensure tiles render immediately when resizing or switching tabs
+        setTimeout(() => {
+          map.invalidateSize();
+        }, 100);
       }
       if (markerRef.current) {
         markerRef.current.setLatLng([location.lat, location.lng]);

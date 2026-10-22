@@ -1,8 +1,9 @@
 "use client";
-import { useState, Suspense, useSyncExternalStore, useMemo } from "react";
+import { useState, useEffect, Suspense, useSyncExternalStore, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
+import AuthSuccess3D from "@/components/auth/AuthSuccess3D";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { 
@@ -125,6 +126,33 @@ function LoginFormContent() {
   const [authError, setAuthError] = useState("");
   const [backendFeedback, setBackendFeedback] = useState("");
   const [roleUnlocked, setRoleUnlocked] = useState(false);
+  const [autofetchedEmail, setAutofetchedEmail] = useState("");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    try {
+      const stored = sessionStorage.getItem("solarx_registered_user") || localStorage.getItem("solarx_registered_user");
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (parsed.email && !email) {
+          setEmail(parsed.email);
+          setAutofetchedEmail(parsed.email);
+        }
+        if (parsed.name && !fullName) {
+          setFullName(parsed.name);
+        }
+        if (parsed.role && !paramRole) {
+          const mappedRole = parsed.role === "Customer" ? "Citizen" : parsed.role;
+          setRole(mappedRole);
+        }
+      } else if (paramEmail && !email) {
+        setEmail(paramEmail);
+      }
+    } catch (e) {
+      console.warn("Error reading autofetch data:", e);
+    }
+  }, [email, fullName, paramEmail, paramRole]);
   const isMounted = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -628,7 +656,15 @@ function LoginFormContent() {
                 {loginMethod === "otp" ? (
                   <div className="space-y-4">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-slate-700 block">Email Address</label>
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold text-slate-700 block">Email Address</label>
+                        {autofetchedEmail && email === autofetchedEmail && (
+                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60 inline-flex items-center gap-1">
+                            <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
+                            Autofetched
+                          </span>
+                        )}
+                      </div>
                       <Input 
                         type="email" 
                         value={email}
@@ -648,7 +684,15 @@ function LoginFormContent() {
                 ) : (
                   <form onSubmit={handlePasswordLogin} className="space-y-4">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-slate-700 block">Email Address</label>
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold text-slate-700 block">Email Address</label>
+                        {autofetchedEmail && email === autofetchedEmail && (
+                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60 inline-flex items-center gap-1">
+                            <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
+                            Autofetched
+                          </span>
+                        )}
+                      </div>
                       <Input 
                         type="email" 
                         value={email}
@@ -789,22 +833,42 @@ function LoginFormContent() {
             )}
 
             {step === 5 && (
-              <motion.div key="step5" {...slideVars} transition={{duration: 0.3}} className="flex flex-col items-center justify-center text-center py-6">
+              <motion.div key="step5" {...slideVars} transition={{duration: 0.3}} className="flex flex-col items-center justify-center text-center py-2">
+                {/* 3D WebGL Animated Success Gyroscope & Particle Core */}
                 <motion.div 
-                  initial={{ scale: 0 }} 
-                  animate={{ scale: 1 }} 
-                  transition={{ type: "spring", bounce: 0.5 }}
+                  initial={{ scale: 0.3, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ type: "spring", stiffness: 220, damping: 18 }}
+                  className="mb-2 relative"
                 >
-                  <CheckCircle2 className="w-16 h-16 text-emerald-500 mb-4" />
+                  <AuthSuccess3D />
                 </motion.div>
-                <h2 className="text-2xl font-extrabold text-slate-900 mb-1">Authenticated!</h2>
-                <p className="text-slate-500 text-xs">Opening your {role} control panel...</p>
-                <div className="mt-6 w-48 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+
+                <motion.h2 
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.25 }}
+                  className="text-3xl font-black text-slate-900 tracking-tight mb-1.5"
+                >
+                  Authenticated!
+                </motion.h2>
+
+                <motion.p 
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.35 }}
+                  className="text-slate-500 text-sm font-medium"
+                >
+                  Opening your {role === "Citizen" ? "Citizen" : role} control panel...
+                </motion.p>
+
+                {/* Animated Neon Progress Bar (Matches the user's uploaded image) */}
+                <div className="mt-6 w-56 h-2 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/60 shadow-inner">
                   <motion.div 
-                    initial={{ width: 0 }} 
+                    initial={{ width: "0%" }} 
                     animate={{ width: "100%" }} 
-                    transition={{ duration: 1.5 }}
-                    className="h-full bg-blue-600"
+                    transition={{ duration: 1.6, ease: "easeInOut" }}
+                    className="h-full bg-blue-600 rounded-full shadow-md shadow-blue-500/50"
                   />
                 </div>
               </motion.div>

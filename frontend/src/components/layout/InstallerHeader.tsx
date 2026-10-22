@@ -21,8 +21,7 @@ export default function InstallerHeader() {
       try {
         return (
           sessionStorage.getItem("solarx_user") ||
-          localStorage.getItem("solarx_user") ||
-          localStorage.getItem("solarx_field_team")
+          localStorage.getItem("solarx_user")
         );
       } catch {
         return null;
@@ -35,9 +34,6 @@ export default function InstallerHeader() {
     if (!storedUserJson) return null;
     try {
       const parsed = JSON.parse(storedUserJson);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return { name: parsed[0].name, role: parsed[0].role || "Field Technician" };
-      }
       return parsed as { name?: string; email?: string; role?: string };
     } catch {
       return null;

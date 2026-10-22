@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Sun, Calendar, LayoutDashboard, ClipboardList, LogOut, Wrench, Bell, RefreshCw } from "lucide-react";
+import { Sun, Calendar, LayoutDashboard, ClipboardList, LogOut, Wrench, Bell, RefreshCw, UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import InstallerHeader from "@/components/layout/InstallerHeader";
 
@@ -61,6 +61,18 @@ export default function InstallerLayout({ children }: { children: React.ReactNod
 
   useEffect(() => {
     queueMicrotask(() => {
+      const storedUser = sessionStorage.getItem("solarx_user") || localStorage.getItem("solarx_user");
+      if (storedUser) {
+        try {
+          const u = JSON.parse(storedUser);
+          if (u.name) {
+            setCurrentUser({ name: u.name, role: u.role || "Lead Installer" });
+            setUnreadCount(getUnreadCount());
+            return;
+          }
+        } catch {}
+      }
+
       const savedTeam = localStorage.getItem("solarx_field_team");
       if (savedTeam) {
         try {
@@ -87,6 +99,7 @@ export default function InstallerLayout({ children }: { children: React.ReactNod
     { name: "Active Jobs", href: "/installer/jobs", icon: Wrench },
     { name: "Reports", href: "/installer/reports", icon: ClipboardList },
     { name: "Notifications", href: "/installer/notifications", icon: Bell },
+    { name: "Profile", href: "/installer/profile", icon: UserCheck },
   ];
 
   return (
@@ -131,15 +144,17 @@ export default function InstallerLayout({ children }: { children: React.ReactNod
         </div>
 
         <div className="p-4 border-t border-slate-100 mb-4">
-          <div className="flex items-center gap-3 px-4 py-3 mb-4 bg-slate-50 rounded-xl overflow-hidden">
-             <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold shrink-0">
-               {currentUser ? currentUser.name.charAt(0) : "M"}
+          <Link href="/installer/profile" className="flex items-center gap-3 px-4 py-3 mb-4 bg-slate-50 hover:bg-blue-50/70 border border-slate-100 rounded-xl overflow-hidden transition-colors group">
+             <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold shrink-0 shadow-sm shadow-blue-500/20 group-hover:scale-105 transition-transform">
+               {currentUser?.name ? currentUser.name.trim().split(/\s+/).map(n => n[0]).slice(0, 2).join('').toUpperCase() : "IT"}
              </div>
-             <div className="min-w-0">
-               <div className="text-sm font-bold text-slate-900 truncate">{currentUser ? currentUser.name : "Mike Tech"}</div>
+             <div className="min-w-0 flex-1">
+               <div className="text-sm font-bold text-slate-900 truncate group-hover:text-blue-600 transition-colors">
+                 {currentUser ? currentUser.name : "Installer Specialist"}
+               </div>
                <div className="text-xs text-slate-500 truncate">{currentUser ? currentUser.role : "Lead Installer"}</div>
              </div>
-          </div>
+          </Link>
           <Button onClick={handleLogout} variant="ghost" className="w-full justify-start text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-xl h-12">
             <LogOut className="w-5 h-5 mr-2 text-rose-500" /> Sign Out
           </Button>

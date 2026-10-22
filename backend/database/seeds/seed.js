@@ -33,19 +33,8 @@ async function seed() {
     ON CONFLICT (id) DO NOTHING;
   `);
 
-  // 4. Daily Generation
-  await c.query(`
-    DELETE FROM daily_generation;
-    INSERT INTO daily_generation (day_label, date_str, kwh)
-    VALUES 
-      ('Mon', 'Oct 09', 22.4),
-      ('Tue', 'Oct 10', 26.1),
-      ('Wed', 'Oct 11', 28.5),
-      ('Thu', 'Oct 12', 19.8),
-      ('Fri', 'Oct 13', 24.2),
-      ('Sat', 'Oct 14', 27.6),
-      ('Sun', 'Oct 15', 24.5);
-  `);
+  // 4. Daily Generation - start empty for new user sessions (populated when system goes live)
+  // await c.query(`DELETE FROM daily_generation;`);
 
   // 5. System Documents
   await c.query(`

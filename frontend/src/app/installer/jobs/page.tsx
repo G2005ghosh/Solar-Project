@@ -22,37 +22,33 @@ export default function JobsRedirect() {
   useEffect(() => {
     let isMounted = true;
     async function routeToJob() {
+      // 1. Identify the logged-in installer
+      const sessionUserRaw = sessionStorage.getItem("solarx_user") || sessionStorage.getItem("solarx_registered_user") || localStorage.getItem("solarx_user");
+      let activeUserName: string | null = null;
+      if (sessionUserRaw) {
+        try {
+          const u = JSON.parse(sessionUserRaw);
+          activeUserName = u.name || null;
+        } catch {}
+      }
+
       try {
         const liveJobs = await api.get<any[]>('/installer/jobs/assigned');
         if (isMounted && Array.isArray(liveJobs) && liveJobs.length > 0) {
-          const firstJob = liveJobs[0];
-          const path = STATUS_TO_PATH[firstJob.stage || firstJob.status] || "survey";
-          router.replace(`/installer/job/${firstJob.id}/${path}`);
-          return;
+          // If we have an active logged-in user, route to THEIR assigned job only
+          if (activeUserName) {
+            const myJob = liveJobs.find(j => 
+              j.assignedTech && j.assignedTech.toLowerCase().includes(activeUserName!.toLowerCase().split(' ')[0])
+            );
+            if (myJob) {
+              const path = STATUS_TO_PATH[myJob.stage || myJob.status] || "survey";
+              router.replace(`/installer/job/${myJob.id}/${path}`);
+              return;
+            }
+          }
         }
       } catch (err) {
         console.warn('Backend installer job routing error:', err);
-      }
-
-      const savedTeam = localStorage.getItem("solarx_field_team");
-      if (savedTeam && isMounted) {
-        try {
-          const team = JSON.parse(savedTeam);
-          if (team.length > 0 && team[0].assignedProjectId) {
-            const savedProjects = localStorage.getItem("solarx_projects");
-            if (savedProjects) {
-              const projects = JSON.parse(savedProjects);
-              const project = projects.find((p: { id: string; status: string }) => p.id === team[0].assignedProjectId);
-              if (project) {
-                const path = STATUS_TO_PATH[project.status] || "survey";
-                router.replace(`/installer/job/${project.id}/${path}`);
-                return;
-              }
-            }
-          }
-        } catch {
-          // ignore
-        }
       }
 
       if (isMounted) {

@@ -56,42 +56,48 @@ const DEFAULT_FIELD_TEAM: TeamMember[] = [
 
 export default function BusinessDashboard() {
   const [activeTeams, setActiveTeams] = useState<TeamMember[]>([]);
-  const [installations, setInstallations] = useState(DEFAULT_INSTALLATIONS);
+  const [installations, setInstallations] = useState<any[]>([]);
   const [isExporting, setIsExporting] = useState(false);
 
   // Dynamic KPI state
   const [kpis, setKpis] = useState({
-    grossRevenue: 4285000,
-    activeProjectsKw: 114.5,
-    activeProjectsCount: 18,
-    qualifiedLeads: 284,
-    closeRate: 3.8,
+    grossRevenue: 0,
+    activeProjectsKw: 0,
+    activeProjectsCount: 0,
+    qualifiedLeads: 0,
+    closeRate: 0,
   });
 
   useEffect(() => {
     let isMounted = true;
 
     async function loadRealDashboardData() {
-      // 1. Fetch real metrics from PostgreSQL backend
+      // 1. Fetch real metrics from PostgreSQL backend and sync with sessionStorage
       try {
         const metrics = await api.get<any>('/business/dashboard/metrics');
         if (isMounted && metrics) {
-          setKpis({
-            grossRevenue: metrics.revenueYtd || 4285000,
-            activeProjectsKw: metrics.activeProjectsKw || 16.5,
-            activeProjectsCount: metrics.activeProjects || 2,
-            qualifiedLeads: metrics.qualifiedLeads || 28,
-            closeRate: metrics.closeRate || 34.2,
-          });
+          const loadedKpis = {
+            grossRevenue: metrics.revenueYtd || 0,
+            activeProjectsKw: metrics.activeProjectsKw || 0,
+            activeProjectsCount: metrics.activeProjects || 0,
+            qualifiedLeads: metrics.qualifiedLeads || 0,
+            closeRate: metrics.closeRate || 0,
+          };
+          setKpis(loadedKpis);
+          sessionStorage.setItem('solarx_business_kpis', JSON.stringify(loadedKpis));
         }
       } catch (err) {
-        console.warn('Backend metrics fetch failed:', err);
+        console.warn('Backend metrics fetch failed, trying sessionStorage:', err);
+        const cachedKpis = sessionStorage.getItem('solarx_business_kpis');
+        if (cachedKpis && isMounted) {
+          try { setKpis(JSON.parse(cachedKpis)); } catch {}
+        }
       }
 
       // 2. Fetch live projects for installations table
       try {
         const dbProjects = await api.get<any[]>('/business/projects');
-        if (isMounted && Array.isArray(dbProjects) && dbProjects.length > 0) {
+        if (isMounted && Array.isArray(dbProjects)) {
           const statusColors: Record<string, string> = {
             "Site Survey": "bg-blue-50 text-blue-700 border-blue-200",
             "Permitting": "bg-indigo-50 text-indigo-700 border-indigo-200",
@@ -104,40 +110,54 @@ export default function BusinessDashboard() {
 
           const mapped = dbProjects.slice(0, 6).map(p => ({
             name: p.title || p.name || "Solar Project",
-            addr: p.address || "Sector 8, Gurugram",
+            addr: p.address || "Location on record",
             size: p.system_capacity_kw ? `${parseFloat(p.system_capacity_kw)} kW` : "6.5 kW",
             status: p.status === 'SURVEY_SCHEDULED' ? 'Site Survey' : (p.status === 'COMPLETED' ? 'Completed' : p.status),
             color: statusColors[p.status] || "bg-slate-50 text-slate-700 border-slate-200",
-            val: parseFloat(p.total_amount || 345000),
+            val: parseFloat(p.total_amount || 0),
             projectId: p.id,
           }));
 
           setInstallations(mapped);
+          sessionStorage.setItem('solarx_business_installations', JSON.stringify(mapped));
           return;
         }
       } catch (err) {
         console.warn('Backend projects fetch for dashboard failed:', err);
       }
 
-      // Fallback to localStorage if offline
-      const savedProjects = localStorage.getItem("solarx_projects");
+      // Fallback to sessionStorage / localStorage
+      const savedProjects = sessionStorage.getItem("solarx_business_installations") || sessionStorage.getItem("solarx_projects") || localStorage.getItem("solarx_projects");
       if (savedProjects && isMounted) {
         try {
-          const projects: DashProject[] = JSON.parse(savedProjects);
-          if (projects.length > 0) {
-            const mapped = projects.slice(0, 6).map(p => ({
-              name: p.name,
-              addr: p.address || "Address Pending",
-              size: p.size || "TBD",
-              status: p.status || "Site Survey",
-              color: "bg-blue-50 text-blue-700 border-blue-200",
-              val: 345000,
-              projectId: p.id,
-            }));
-            setInstallations(mapped);
+          const projects = JSON.parse(savedProjects);
+          if (Array.isArray(projects) && projects.length > 0) {
+            setInstallations(projects);
           }
         } catch {
           // ignore
+        }
+      }
+
+      // 3. Fetch live active field team members from database
+      try {
+        const teamData = await api.get<any[]>('/business/team');
+        if (isMounted && Array.isArray(teamData)) {
+          const mappedTeam: TeamMember[] = teamData.map(t => ({
+            name: t.name,
+            role: t.role || 'Field Engineer',
+            location: t.phone || 'Active on field',
+            status: t.status === 'Active' ? 'Available' : 'Pending',
+            color: t.status === 'Active' ? 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20' : 'text-amber-500 bg-amber-500/10 border-amber-500/20'
+          }));
+          setActiveTeams(mappedTeam);
+          sessionStorage.setItem('solarx_business_active_team', JSON.stringify(mappedTeam));
+        }
+      } catch (err) {
+        console.warn('Backend team fetch for dashboard failed:', err);
+        const cachedTeam = sessionStorage.getItem('solarx_business_active_team');
+        if (cachedTeam && isMounted) {
+          try { setActiveTeams(JSON.parse(cachedTeam)); } catch {}
         }
       }
     }

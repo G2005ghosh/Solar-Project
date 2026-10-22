@@ -8,6 +8,7 @@ interface DesignerState {
   isEngineerMode: boolean; // True for Stage C (Finalize), False for Stage A (Customer Draft)
   
   // Actions
+  loadDesign: (design: Partial<RoofDesign>) => void;
   updateRoofPoints: (points: Point2D[]) => void;
   addObstacle: (obstacle: Obstacle) => void;
   addPanel: (panel: SolarPanel) => void;
@@ -26,6 +27,17 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
   },
   isEngineerMode: false,
   
+  loadDesign: (loadedDesign) => set((state) => {
+    const updated = {
+      ...state.design,
+      ...loadedDesign,
+      points: loadedDesign.points || state.design.points || [],
+      obstacles: loadedDesign.obstacles || state.design.obstacles || [],
+      panels: loadedDesign.panels || state.design.panels || []
+    };
+    return { design: updated };
+  }),
+
   updateRoofPoints: (points: Point2D[]) => set((state) => ({ design: { ...state.design, points }})),
   
   addObstacle: (obstacle) => set((state) => ({ 

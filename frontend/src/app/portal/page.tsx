@@ -38,14 +38,14 @@ export interface DailyGenerationItem {
   kwh: number;
 }
 
-const DEFAULT_WEEKLY_GENERATION: DailyGenerationItem[] = [
-  { day: 'Mon', dateStr: 'Oct 09', kwh: 22.4 },
-  { day: 'Tue', dateStr: 'Oct 10', kwh: 26.1 },
-  { day: 'Wed', dateStr: 'Oct 11', kwh: 28.5 },
-  { day: 'Thu', dateStr: 'Oct 12', kwh: 19.8 },
-  { day: 'Fri', dateStr: 'Oct 13', kwh: 24.2 },
-  { day: 'Sat', dateStr: 'Oct 14', kwh: 27.6 },
-  { day: 'Sun', dateStr: 'Oct 15', kwh: 24.5 },
+const DEFAULT_EMPTY_GENERATION: DailyGenerationItem[] = [
+  { day: 'Mon', dateStr: 'Oct 19', kwh: 0 },
+  { day: 'Tue', dateStr: 'Oct 20', kwh: 0 },
+  { day: 'Wed', dateStr: 'Oct 21', kwh: 0 },
+  { day: 'Thu', dateStr: 'Oct 22', kwh: 0 },
+  { day: 'Fri', dateStr: 'Oct 23', kwh: 0 },
+  { day: 'Sat', dateStr: 'Oct 24', kwh: 0 },
+  { day: 'Sun', dateStr: 'Oct 25', kwh: 0 },
 ];
 
 export default function CustomerDashboard() {
@@ -90,32 +90,33 @@ export default function CustomerDashboard() {
   const [totalCycles, setTotalCycles] = useState(11);
   const [co2Tons, setCo2Tons] = useState(2.8);
 
-  // Real 7-day generation log stored in localStorage
-  const [generationLogs, setGenerationLogs] = useState<DailyGenerationItem[]>(DEFAULT_WEEKLY_GENERATION);
+  // Real 7-day generation log stored in sessionStorage
+  const [generationLogs, setGenerationLogs] = useState<DailyGenerationItem[]>(DEFAULT_EMPTY_GENERATION);
   const [activeDayIdx, setActiveDayIdx] = useState<number | null>(6); // Default highlight Sunday (Today)
 
   useEffect(() => {
     let isMountedLocal = true;
     const timer = setTimeout(async () => {
       try {
-        // 1. Read profile
-        const rawProfile = localStorage.getItem('solarx_customer_profile');
+        // 1. Read profile from sessionStorage first, then fallback to localStorage
+        const rawProfile = sessionStorage.getItem('solarx_customer_profile') || localStorage.getItem('solarx_customer_profile');
         if (rawProfile && isMountedLocal) {
           const profile = JSON.parse(rawProfile);
           if (profile.name) setProfileName(profile.name);
         }
 
-        // 2. Read projects from backend
+        // 2. Read projects from backend and cache to sessionStorage
         try {
           const pRes = await fetch('http://localhost:5000/api/portal/projects');
           if (pRes.ok) {
             const dbProjects = await pRes.json();
             if (isMountedLocal && Array.isArray(dbProjects) && dbProjects.length > 0) {
               setLatestProject(dbProjects[0]);
+              sessionStorage.setItem('solarx_projects', JSON.stringify(dbProjects));
             }
           }
         } catch {
-          const rawProjects = localStorage.getItem('solarx_projects');
+          const rawProjects = sessionStorage.getItem('solarx_projects') || localStorage.getItem('solarx_projects');
           if (rawProjects && isMountedLocal) {
             const projects: ProjectRecord[] = JSON.parse(rawProjects);
             if (projects.length > 0) {
@@ -124,49 +125,68 @@ export default function CustomerDashboard() {
           }
         }
 
-        // 3. Read billing statements
-        const rawBilling = localStorage.getItem('solarx_billing_statements');
-        if (rawBilling && isMountedLocal) {
-          const statements: StatementItem[] = JSON.parse(rawBilling);
-          if (statements.length > 0) {
-            const sumSavings = statements.reduce((acc, s) => acc + (s.solarSaved || 0), 0);
-            setLifetimeSavings(sumSavings);
-            setTotalCycles(statements.length);
+        // 3. Read billing statements directly from PostgreSQL backend API and cache to sessionStorage
+        try {
+          const bRes = await fetch('http://localhost:5000/api/portal/billing');
+          if (bRes.ok) {
+            const dbBilling = await bRes.json();
+            if (isMountedLocal && Array.isArray(dbBilling) && dbBilling.length > 0) {
+              const sumSavings = dbBilling.reduce((acc: number, s: any) => acc + (Number(s.solar_saved) || 0), 0);
+              setLifetimeSavings(sumSavings);
+              setTotalCycles(dbBilling.length);
 
-            // Compute environmental impact based on exported units
-            const totalExport = statements.reduce((acc, s) => acc + (s.unitsExported || 0), 0);
-            const calculatedCo2 = Number(((totalExport * 0.82) / 1000).toFixed(1));
-            if (calculatedCo2 > 0) setCo2Tons(calculatedCo2);
+              const totalExport = dbBilling.reduce((acc: number, s: any) => acc + (Number(s.units_exported) || 0), 0);
+              const calculatedCo2 = Number(((totalExport * 0.82) / 1000).toFixed(1));
+              if (calculatedCo2 > 0) setCo2Tons(calculatedCo2);
+
+              sessionStorage.setItem('solarx_billing_statements', JSON.stringify(dbBilling));
+            }
+          }
+        } catch {
+          const rawBilling = sessionStorage.getItem('solarx_billing_statements') || localStorage.getItem('solarx_billing_statements');
+          if (rawBilling && isMountedLocal) {
+            const statements: StatementItem[] = JSON.parse(rawBilling);
+            if (statements.length > 0) {
+              const sumSavings = statements.reduce((acc, s) => acc + (s.solarSaved || 0), 0);
+              setLifetimeSavings(sumSavings);
+              setTotalCycles(statements.length);
+
+              const totalExport = statements.reduce((acc, s) => acc + (s.unitsExported || 0), 0);
+              const calculatedCo2 = Number(((totalExport * 0.82) / 1000).toFixed(1));
+              if (calculatedCo2 > 0) setCo2Tons(calculatedCo2);
+            }
           }
         }
 
-        // 4. Read real daily energy generation logs from PostgreSQL backend
+        // 4. Read real daily energy generation logs from PostgreSQL backend and cache to sessionStorage
         try {
           const genRes = await fetch('http://localhost:5000/api/portal/monitoring/daily-generation');
           if (genRes.ok) {
             const dbGen = await genRes.json();
             if (isMountedLocal && Array.isArray(dbGen) && dbGen.length > 0) {
-              const mapped = dbGen.map(g => ({
+              const mapped = dbGen.map((g: any) => ({
                 day: g.day_label,
                 dateStr: g.date_str,
                 kwh: Number(g.kwh)
               }));
               setGenerationLogs(mapped);
+              sessionStorage.setItem('solarx_daily_generation', JSON.stringify(mapped));
               return;
             }
           }
         } catch {
-          // Fallback to localStorage
+          // Fallback to sessionStorage
         }
 
-        const rawGen = localStorage.getItem('solarx_daily_generation');
+        const rawGen = sessionStorage.getItem('solarx_daily_generation');
         if (rawGen && isMountedLocal) {
           const parsed = JSON.parse(rawGen);
           if (Array.isArray(parsed) && parsed.length > 0) {
             setGenerationLogs(parsed);
           }
-        } else {
-          localStorage.setItem('solarx_daily_generation', JSON.stringify(DEFAULT_WEEKLY_GENERATION));
+        } else if (isMountedLocal) {
+          setGenerationLogs(DEFAULT_EMPTY_GENERATION);
+          sessionStorage.setItem('solarx_daily_generation', JSON.stringify(DEFAULT_EMPTY_GENERATION));
         }
       } catch (err) {
         console.error(err);
@@ -179,7 +199,7 @@ export default function CustomerDashboard() {
   }, []);
 
   // Today's generation is the latest day in generationLogs (Sun or last element)
-  const todayItem = generationLogs[generationLogs.length - 1] || DEFAULT_WEEKLY_GENERATION[6];
+  const todayItem = generationLogs[generationLogs.length - 1] || DEFAULT_EMPTY_GENERATION[6];
   const todayGenerationKwh = todayItem.kwh;
   const currentPowerKw = (todayGenerationKwh * 0.171).toFixed(1); // Real-time derived kW
   const homeLoadKw = (Number(currentPowerKw) * 0.66).toFixed(1);
@@ -187,7 +207,7 @@ export default function CustomerDashboard() {
 
   // Total 7-day calculation
   const total7DayKwh = generationLogs.reduce((acc, curr) => acc + curr.kwh, 0).toFixed(1);
-  const maxDayKwh = Math.max(...generationLogs.map(g => g.kwh), 30);
+  const maxDayKwh = Math.max(...generationLogs.map(g => g.kwh), 10);
 
   // Function to simulate dynamic IoT sync or refresh
   const handleSimulateIoTTelemetricReading = () => {
@@ -200,7 +220,7 @@ export default function CustomerDashboard() {
       return item;
     });
     setGenerationLogs(updated);
-    localStorage.setItem('solarx_daily_generation', JSON.stringify(updated));
+    sessionStorage.setItem('solarx_daily_generation', JSON.stringify(updated));
   };
 
   // Derive dynamic timeline stages from active project
@@ -349,7 +369,7 @@ export default function CustomerDashboard() {
 
           <div className="h-64 flex items-end justify-between px-2 pt-6 gap-3">
             {generationLogs.map((d, i) => {
-              const heightPct = Math.round((d.kwh / maxDayKwh) * 90);
+              const heightPct = maxDayKwh > 0 && d.kwh > 0 ? Math.max(Math.round((d.kwh / maxDayKwh) * 90), 8) : 4;
               const isSelected = activeDayIdx === i;
 
               return (
@@ -361,7 +381,9 @@ export default function CustomerDashboard() {
                   <div className="w-full bg-slate-100 rounded-2xl h-48 flex items-end p-1.5 overflow-hidden transition-all group-hover:bg-blue-50/50">
                     <div 
                       className={`w-full rounded-xl transition-all duration-500 relative shadow-sm ${
-                        isSelected 
+                        d.kwh === 0
+                          ? 'bg-slate-300/60'
+                          : isSelected 
                           ? 'bg-gradient-to-t from-blue-600 via-indigo-600 to-blue-400 ring-2 ring-blue-400/50' 
                           : 'bg-gradient-to-t from-blue-600 to-indigo-500 group-hover:from-blue-500 group-hover:to-cyan-400'
                       }`}

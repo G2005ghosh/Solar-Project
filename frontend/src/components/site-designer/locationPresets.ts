@@ -106,10 +106,10 @@ export async function searchGeocodeLocation(query: string): Promise<LocationPres
 
   // 2. Query OpenStreetMap Nominatim for real geocoding anywhere
   try {
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5&countrycodes=in`, {
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=6&addressdetails=1`, {
       headers: {
         'Accept': 'application/json',
-        'User-Agent': 'SolarX-SiteDesigner/1.0'
+        'User-Agent': 'SolarX-SiteDesigner/2.0 (solarx-solar-platform)'
       }
     });
 
@@ -120,10 +120,11 @@ export async function searchGeocodeLocation(query: string): Promise<LocationPres
           const lat = parseFloat(item.lat);
           const lng = parseFloat(item.lon);
           const approxElevation = Math.max(35, Math.min(78, Math.round(90 - Math.abs(lat - 23.4))));
+          const shortTitle = item.address?.suburb || item.address?.road || item.address?.city || item.display_name.split(',')[0] || query;
 
           return {
             id: `geo-${idx}-${Date.now()}`,
-            title: item.display_name.split(',')[0] || query,
+            title: shortTitle,
             address: item.display_name,
             lat,
             lng,
@@ -131,7 +132,7 @@ export async function searchGeocodeLocation(query: string): Promise<LocationPres
             tariffRate: lat > 20 ? 8.20 : 8.75,
             irradiance: '5.1 kWh/m²/day',
             sunElevationNoon: approxElevation,
-            satelliteImage: `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/17/${lat2tile(lat, 17)}/${lon2tile(lng, 17)}`,
+            satelliteImage: `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/${lat2tile(lat, 18)}/${lon2tile(lng, 18)}`,
             suggestedRoofAreaSqFt: 650
           };
         });
@@ -149,26 +150,26 @@ export async function searchGeocodeLocation(query: string): Promise<LocationPres
 export async function reverseGeocodeLocation(lat: number, lng: number): Promise<LocationPreset> {
   const approxElevation = Math.max(35, Math.min(78, Math.round(90 - Math.abs(lat - 23.4))));
   try {
-    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`, {
+    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`, {
       headers: {
         'Accept': 'application/json',
-        'User-Agent': 'SolarX-SiteDesigner/1.0'
+        'User-Agent': 'SolarX-SiteDesigner/2.0 (solarx-solar-platform)'
       }
     });
     if (res.ok) {
       const item: NominatimItem = await res.json();
-      const title = item.address?.suburb || item.address?.road || item.address?.city || item.display_name.split(',')[0] || 'My Location';
+      const title = item.address?.suburb || item.address?.road || item.address?.city || item.display_name.split(',')[0] || 'Current Location';
       return {
         id: `current-loc-${Date.now()}`,
         title: `${title} (Current Location)`,
-        address: item.display_name || `Lat ${lat.toFixed(4)}, Lon ${lng.toFixed(4)}`,
+        address: item.display_name || `Lat ${lat.toFixed(5)}, Lon ${lng.toFixed(5)}`,
         lat,
         lng,
         discom: item.address?.state ? `${item.address.state} DISCOM` : 'Local Power DISCOM',
         tariffRate: lat > 20 ? 8.25 : 8.70,
         irradiance: '5.2 kWh/m²/day',
         sunElevationNoon: approxElevation,
-        satelliteImage: `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/17/${lat2tile(lat, 17)}/${lon2tile(lng, 17)}`,
+        satelliteImage: `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/19/${lat2tile(lat, 19)}/${lon2tile(lng, 19)}`,
         suggestedRoofAreaSqFt: 640
       };
     }
@@ -176,17 +177,18 @@ export async function reverseGeocodeLocation(lat: number, lng: number): Promise<
     console.warn('Reverse geocode failed:', err);
   }
 
+  // High precision coordinates fallback
   return {
     id: `current-loc-${Date.now()}`,
-    title: `My Current Rooftop Site`,
-    address: `Coordinates: ${lat.toFixed(4)}° N, ${lng.toFixed(4)}° E`,
+    title: `My Current Rooftop Site (${lat.toFixed(4)}°, ${lng.toFixed(4)}°)`,
+    address: `Exact GPS Coordinates: ${lat.toFixed(5)}° N, ${lng.toFixed(5)}° E`,
     lat,
     lng,
     discom: 'Regional DISCOM Net-Meter',
     tariffRate: 8.50,
     irradiance: '5.2 kWh/m²/day',
     sunElevationNoon: approxElevation,
-    satelliteImage: `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/17/${lat2tile(lat, 17)}/${lon2tile(lng, 17)}`,
+    satelliteImage: `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/19/${lat2tile(lat, 19)}/${lon2tile(lng, 19)}`,
     suggestedRoofAreaSqFt: 640
   };
 }

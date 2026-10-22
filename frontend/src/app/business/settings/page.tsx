@@ -7,8 +7,19 @@ import QRCode from "qrcode";
 import { 
   Building2, Users, Bell, Shield, Wallet, Mail, 
   Save, Plus, MoreVertical, CheckCircle2, AlertCircle, Sparkles, X, Loader2, CreditCard,
-  ChevronRight, Lock, Key, Globe, UploadCloud, Trash2, Camera
+  ChevronRight, Lock, Key, Globe, UploadCloud, Trash2, Camera, Search, UserPlus, Send
 } from "lucide-react";
+import { api } from "@/lib/api";
+
+interface TeamMember {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  status: string;
+  phone?: string;
+  created_at?: string;
+}
 
 export default function SettingsPage() {
   const isMounted = useSyncExternalStore(
@@ -150,18 +161,141 @@ export default function SettingsPage() {
     }
   };
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  const [isInviteExistingModalOpen, setIsInviteExistingModalOpen] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleInvite = (e: React.FormEvent) => {
+  // Invite Existing Account Form fields
+  const [inviteExistingEmail, setInviteExistingEmail] = useState("");
+  const [inviteExistingRole, setInviteExistingRole] = useState("Sales Rep");
+
+  // Real Database-backed Team Members State
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+  const [loadingTeam, setLoadingTeam] = useState(false);
+  const [teamSearchQuery, setTeamSearchQuery] = useState("");
+  const [teamStatusFilter, setTeamStatusFilter] = useState("All");
+
+  // New Account Creation Form fields
+  const [newMemberName, setNewMemberName] = useState("");
+  const [newMemberEmail, setNewMemberEmail] = useState("");
+  const [newMemberRole, setNewMemberRole] = useState("Sales Rep");
+  const [newMemberPhone, setNewMemberPhone] = useState("");
+  const [newMemberStatus, setNewMemberStatus] = useState("Active");
+
+  const fetchTeamMembers = React.useCallback(async () => {
+    try {
+      setLoadingTeam(true);
+      const res = await api.get<TeamMember[]>('/business/team');
+      if (Array.isArray(res)) {
+        setTeamMembers(res);
+      }
+    } catch (err) {
+      console.warn("Failed to fetch team members from backend:", err);
+    } finally {
+      setLoadingTeam(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    fetchTeamMembers();
+  }, [fetchTeamMembers]);
+
+  const handleCreateAccount = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
+    if (!newMemberName.trim() || !newMemberEmail.trim()) {
+      alert("Please provide both name and email.");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      await api.post('/business/team', {
+        name: newMemberName.trim(),
+        email: newMemberEmail.trim(),
+        role: newMemberRole,
+        phone: newMemberPhone.trim(),
+        status: newMemberStatus
+      });
+
+      alert("New team account created successfully!");
       setIsInviteModalOpen(false);
-      alert("Invitation sent successfully!");
-    }, 1500);
+      setNewMemberName("");
+      setNewMemberEmail("");
+      setNewMemberPhone("");
+      setNewMemberRole("Sales Rep");
+      setNewMemberStatus("Active");
+      fetchTeamMembers();
+    } catch (err: any) {
+      console.error("Create account error:", err);
+      alert(err.message || "Failed to create account. Make sure email is unique.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  const handleInviteExistingAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inviteExistingEmail.trim()) {
+      alert("Please provide the user's email address.");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      await api.post('/business/team', {
+        name: inviteExistingEmail.split('@')[0],
+        email: inviteExistingEmail.trim(),
+        role: inviteExistingRole,
+        status: "Pending"
+      });
+
+      alert(`Invitation sent to existing account: ${inviteExistingEmail}!`);
+      setIsInviteExistingModalOpen(false);
+      setInviteExistingEmail("");
+      setInviteExistingRole("Sales Rep");
+      fetchTeamMembers();
+    } catch (err: any) {
+      console.error("Invite existing account error:", err);
+      alert(err.message || "Failed to invite account. User may already be part of the team.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteMember = async (id: string, name: string) => {
+    if (!confirm(`Are you sure you want to remove ${name}?`)) return;
+    try {
+      await api.delete(`/business/team/${id}`);
+      setTeamMembers(prev => prev.filter(m => m.id !== id));
+    } catch (err) {
+      console.error("Delete member error:", err);
+      alert("Failed to delete member.");
+    }
+  };
+
+  // Filtered members calculation
+  const filteredMembers = useMemo(() => {
+    return teamMembers.filter(m => {
+      const q = teamSearchQuery.toLowerCase();
+      const matchesSearch = !q || 
+        m.name?.toLowerCase().includes(q) || 
+        m.email?.toLowerCase().includes(q) || 
+        m.role?.toLowerCase().includes(q);
+      
+      const matchesStatus = teamStatusFilter === "All" || 
+        m.status?.toLowerCase() === teamStatusFilter.toLowerCase();
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [teamMembers, teamSearchQuery, teamStatusFilter]);
+
+  const activeMembersCount = useMemo(() => {
+    return teamMembers.filter(m => m.status?.toLowerCase() === "active").length;
+  }, [teamMembers]);
+
+  const pendingMembersCount = useMemo(() => {
+    return teamMembers.filter(m => m.status?.toLowerCase() === "pending" || m.status?.toLowerCase() === "pending verification").length;
+  }, [teamMembers]);
 
   const handlePaymentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -494,52 +628,128 @@ export default function SettingsPage() {
                 <div className="p-7 border-b border-slate-100 dark:border-slate-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                   <div>
                     <h2 className="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                      Team Members <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 border border-blue-200/60 dark:bg-blue-900/30 dark:text-blue-400">3 Active</span>
+                      Team Members <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-600 border border-blue-200/60 dark:bg-blue-900/30 dark:text-blue-400">{activeMembersCount} Active</span>
                     </h2>
                     <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Manage operator access, field crew permissions, and RBAC policies.</p>
                   </div>
-                  <button onClick={() => setIsInviteModalOpen(true)} className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold shadow-lg shadow-blue-500/25 transition-all hover:-translate-y-0.5 shrink-0">
-                    <Plus className="w-4 h-4" /> Invite User
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <button 
+                      onClick={() => setIsInviteExistingModalOpen(true)} 
+                      className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all shadow-xs hover:-translate-y-0.5 shrink-0 cursor-pointer"
+                    >
+                      <Send className="w-3.5 h-3.5" /> Invite existing account
+                    </button>
+                    <button 
+                      onClick={() => setIsInviteModalOpen(true)} 
+                      className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-lg shadow-blue-500/25 transition-all hover:-translate-y-0.5 shrink-0 cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" /> Create account
+                    </button>
+                  </div>
+                </div>
+
+                {/* Status KPI Summary Bar + Search & Filter Inputs (from screenshot 1, 2, 3) */}
+                <div className="p-5 bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  {/* Metric Pill: 1 Active members | 0 Pending invitations */}
+                  <div className="flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg font-black text-slate-900 dark:text-white font-mono">{activeMembersCount}</span>
+                      <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">Active members</span>
+                    </div>
+                    <div className="w-[1px] h-4 bg-slate-300 dark:bg-slate-700" />
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg font-black text-slate-900 dark:text-white font-mono">{pendingMembersCount}</span>
+                      <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">Pending invitations</span>
+                    </div>
+                  </div>
+
+                  {/* Search and Status Dropdown Controls */}
+                  <div className="flex items-center gap-3">
+                    <div className="relative w-full sm:w-64">
+                      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                      <input 
+                        type="text" 
+                        value={teamSearchQuery}
+                        onChange={(e) => setTeamSearchQuery(e.target.value)}
+                        placeholder="Name, email or role" 
+                        className="w-full pl-9 pr-3.5 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all shadow-xs"
+                      />
+                    </div>
+
+                    <div className="relative">
+                      <select 
+                        value={teamStatusFilter}
+                        onChange={(e) => setTeamStatusFilter(e.target.value)}
+                        className="py-2 pl-3.5 pr-8 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/40 appearance-none cursor-pointer shadow-xs"
+                      >
+                        <option value="All">All Statuses</option>
+                        <option value="Active">Active</option>
+                        <option value="Pending">Pending</option>
+                      </select>
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 rotate-90 pointer-events-none" />
+                    </div>
+                  </div>
                 </div>
                 
+                {/* Real Team Members List */}
                 <div className="divide-y divide-slate-100 dark:divide-slate-800/60">
-                  {[
-                    { name: "John Doe", email: "john@solar-ai.com", role: "Super Admin", status: "Active", badge: "bg-purple-50 text-purple-700 border-purple-200/80 dark:bg-purple-900/30 dark:text-purple-300" },
-                    { name: "Jane Smith", email: "jane@solar-ai.com", role: "Sales Rep", status: "Active", badge: "bg-blue-50 text-blue-700 border-blue-200/80 dark:bg-blue-900/30 dark:text-blue-300" },
-                    { name: "Mike Johnson", email: "mike@solar-ai.com", role: "Field Lead", status: "Pending Verification", badge: "bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-900/30 dark:text-amber-300" },
-                  ].map((member, i) => (
-                    <div key={i} className="p-5 flex items-center justify-between hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">
-                      <div className="flex items-center gap-4 min-w-0">
-                        <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 font-extrabold text-sm border border-slate-200/70 dark:border-slate-700 shrink-0">
-                          {member.name.split(' ').map(n => n[0]).join('')}
-                        </div>
-                        <div className="truncate">
-                          <p className="font-bold text-slate-900 dark:text-white text-sm tracking-tight">{member.name}</p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate">{member.email}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-4 shrink-0">
-                        <span className={`px-3 py-1 text-[11px] font-bold rounded-full border ${member.badge}`}>
-                          {member.role}
-                        </span>
-                        {member.status === "Active" ? (
-                          <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                            <CheckCircle2 className="w-4 h-4" />
-                            <span className="hidden sm:inline">Active</span>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
-                            <AlertCircle className="w-4 h-4" />
-                            <span className="hidden sm:inline">Pending</span>
-                          </div>
-                        )}
-                        <button className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-                          <MoreVertical className="w-4 h-4" />
-                        </button>
-                      </div>
+                  {loadingTeam ? (
+                    <div className="p-8 text-center text-slate-400">
+                      <Loader2 className="w-6 h-6 animate-spin text-blue-600 mx-auto mb-2" />
+                      <p className="text-xs font-semibold">Loading real team members...</p>
                     </div>
-                  ))}
+                  ) : filteredMembers.length === 0 ? (
+                    <div className="p-8 text-center text-slate-400">
+                      <p className="text-xs font-semibold">No team members match your filters.</p>
+                    </div>
+                  ) : (
+                    filteredMembers.map((member) => {
+                      const isActive = member.status?.toLowerCase() === "active";
+                      const roleBadgeClass = 
+                        member.role?.toLowerCase().includes("admin")
+                          ? "bg-purple-50 text-purple-700 border-purple-200/80 dark:bg-purple-900/30 dark:text-purple-300"
+                          : member.role?.toLowerCase().includes("sales")
+                          ? "bg-blue-50 text-blue-700 border-blue-200/80 dark:bg-blue-900/30 dark:text-blue-300"
+                          : "bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-900/30 dark:text-amber-300";
+
+                      return (
+                        <div key={member.id} className="p-5 flex items-center justify-between hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">
+                          <div className="flex items-center gap-4 min-w-0">
+                            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-blue-50 to-indigo-100 dark:from-slate-800 dark:to-slate-700 flex items-center justify-center text-blue-700 dark:text-blue-300 font-extrabold text-sm border border-blue-200/50 dark:border-slate-700 shrink-0">
+                              {member.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
+                            </div>
+                            <div className="truncate">
+                              <p className="font-bold text-slate-900 dark:text-white text-sm tracking-tight">{member.name}</p>
+                              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate">{member.email}</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-4 shrink-0">
+                            <span className={`px-3 py-1 text-[11px] font-bold rounded-full border ${roleBadgeClass}`}>
+                              {member.role}
+                            </span>
+                            {isActive ? (
+                              <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                                <CheckCircle2 className="w-4 h-4" />
+                                <span className="hidden sm:inline">Active</span>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
+                                <AlertCircle className="w-4 h-4" />
+                                <span className="hidden sm:inline">Pending</span>
+                              </div>
+                            )}
+                            <button 
+                              onClick={() => handleDeleteMember(member.id, member.name)}
+                              className="text-slate-400 hover:text-red-600 dark:hover:text-red-400 p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+                              title="Delete Member"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
               </div>
             </div>
@@ -873,36 +1083,194 @@ export default function SettingsPage() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-[24px] shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800"
+              className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-[28px] shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800"
             >
               <div className="flex items-center justify-between p-6 border-b border-slate-100 dark:border-slate-800">
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white">Invite Team Member</h3>
-                <button onClick={() => setIsInviteModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                    <UserPlus className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">Create Team Account</h3>
+                    <p className="text-xs text-slate-500">Save operator directly to PostgreSQL database</p>
+                  </div>
+                </div>
+                <button onClick={() => setIsInviteModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1 rounded-lg">
                   <X className="w-5 h-5" />
                 </button>
               </div>
               
-              <form onSubmit={handleInvite} className="p-6 space-y-5">
-                <div className="space-y-2">
-                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Email Address</label>
-                  <input required type="email" placeholder="colleague@solar-ai.com" className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all dark:text-white" />
+              <form onSubmit={handleCreateAccount} className="p-6 space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Full Name</label>
+                  <input 
+                    required 
+                    type="text" 
+                    placeholder="e.g. Rahul Sharma" 
+                    value={newMemberName}
+                    onChange={(e) => setNewMemberName(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-xs font-semibold focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all dark:text-white" 
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Email Address</label>
+                  <input 
+                    required 
+                    type="email" 
+                    placeholder="rahul.sharma@solarx.in" 
+                    value={newMemberEmail}
+                    onChange={(e) => setNewMemberEmail(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-xs font-semibold focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all dark:text-white" 
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Assign Role</label>
+                    <select 
+                      value={newMemberRole}
+                      onChange={(e) => setNewMemberRole(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-xs font-semibold focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all dark:text-white cursor-pointer"
+                    >
+                      <option value="Admin">Administrator (Full Access)</option>
+                      <option value="Sales Rep">Sales Rep (Leads & Quotes)</option>
+                      <option value="Field Lead">Field Lead (Installer Jobs)</option>
+                      <option value="Technician">Certified Technician</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Initial Status</label>
+                    <select 
+                      value={newMemberStatus}
+                      onChange={(e) => setNewMemberStatus(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-xs font-semibold focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all dark:text-white cursor-pointer"
+                    >
+                      <option value="Active">Active</option>
+                      <option value="Pending">Pending</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Phone Number (Optional)</label>
+                  <input 
+                    type="text" 
+                    placeholder="+91 98765 43210" 
+                    value={newMemberPhone}
+                    onChange={(e) => setNewMemberPhone(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-xs font-semibold focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all dark:text-white" 
+                  />
                 </div>
                 
-                <div className="space-y-2">
-                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Assign Role</label>
-                  <select required className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all dark:text-white appearance-none cursor-pointer">
-                    <option value="admin">Administrator (Full Access)</option>
-                    <option value="sales">Sales Rep (Leads & Quotes)</option>
-                    <option value="installer">Installer (Field Tasks Only)</option>
-                  </select>
-                </div>
-                
-                <div className="pt-4 flex items-center justify-end gap-3">
-                  <button type="button" onClick={() => setIsInviteModalOpen(false)} className="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-100 dark:border-slate-800">
+                  <button type="button" onClick={() => setIsInviteModalOpen(false)} className="px-5 py-2.5 rounded-full text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
                     Cancel
                   </button>
-                  <button disabled={isSubmitting} type="submit" className="flex items-center justify-center min-w-[120px] gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 disabled:cursor-not-allowed text-white text-sm font-medium shadow-lg shadow-blue-500/25 transition-all">
-                    {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Send Invite'}
+                  <button 
+                    disabled={isSubmitting} 
+                    type="submit" 
+                    className="flex items-center justify-center min-w-[140px] gap-2 px-6 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 disabled:cursor-not-allowed text-white text-xs font-bold shadow-lg shadow-blue-500/25 transition-all cursor-pointer"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Creating...</span>
+                      </>
+                    ) : (
+                      'Create Account'
+                    )}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+
+        {isInviteExistingModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+              onClick={() => setIsInviteExistingModalOpen(false)}
+            />
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-[28px] shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800"
+            >
+              <div className="flex items-center justify-between p-6 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 flex items-center justify-center">
+                    <Send className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">Invite Existing Account</h3>
+                    <p className="text-xs text-slate-500">Send collaboration invite to registered user</p>
+                  </div>
+                </div>
+                <button onClick={() => setIsInviteExistingModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1 rounded-lg">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              
+              <form onSubmit={handleInviteExistingAccount} className="p-6 space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Registered Email Address</label>
+                  <input 
+                    required 
+                    type="email" 
+                    placeholder="member@solarx.in" 
+                    value={inviteExistingEmail}
+                    onChange={(e) => setInviteExistingEmail(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-xs font-semibold focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all dark:text-white" 
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Assign Role</label>
+                  <select 
+                    value={inviteExistingRole}
+                    onChange={(e) => setInviteExistingRole(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-xs font-semibold focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all dark:text-white cursor-pointer"
+                  >
+                    <option value="Admin">Administrator (Full Access)</option>
+                    <option value="Sales Rep">Sales Rep (Leads & Quotes)</option>
+                    <option value="Field Lead">Field Lead (Installer Jobs)</option>
+                    <option value="Technician">Certified Technician</option>
+                  </select>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/60 text-blue-900 text-xs space-y-1">
+                  <p className="font-bold flex items-center gap-1.5">
+                    <Mail className="w-3.5 h-3.5 text-blue-600" /> Instant Access Notification
+                  </p>
+                  <p className="text-[11px] text-blue-700">
+                    The user will receive an automated invitation link to join this workspace with their existing credentials.
+                  </p>
+                </div>
+                
+                <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-100 dark:border-slate-800">
+                  <button type="button" onClick={() => setIsInviteExistingModalOpen(false)} className="px-5 py-2.5 rounded-full text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    Cancel
+                  </button>
+                  <button 
+                    disabled={isSubmitting} 
+                    type="submit" 
+                    className="flex items-center justify-center min-w-[140px] gap-2 px-6 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 dark:text-slate-900 text-white text-xs font-bold shadow-md transition-all cursor-pointer"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Inviting...</span>
+                      </>
+                    ) : (
+                      'Send Invitation'
+                    )}
                   </button>
                 </div>
               </form>

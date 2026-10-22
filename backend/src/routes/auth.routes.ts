@@ -172,7 +172,13 @@ router.post('/verify-otp', async (req: Request, res: Response) => {
     if (existingUser) {
       const registeredRole = existingUser.role === 'Citizen' ? 'Customer' : existingUser.role;
       const requestedRole = (role === 'Citizen' || !role) ? 'Customer' : role;
-      if (registeredRole.toLowerCase() !== requestedRole.toLowerCase() && registeredRole !== 'Admin') {
+      
+      const isRoleAllowed = 
+        registeredRole.toLowerCase() === requestedRole.toLowerCase() ||
+        registeredRole.toLowerCase().includes('admin') ||
+        requestedRole.toLowerCase().includes('admin') && registeredRole.toLowerCase().includes('admin');
+
+      if (!isRoleAllowed) {
         const displayRegisteredRole = registeredRole === 'Customer' ? 'Citizen / Customer' : registeredRole;
         return res.status(403).json({
           error: `Access Denied: This account is registered as ${displayRegisteredRole}.`
@@ -297,7 +303,14 @@ router.post('/login-password', async (req: Request, res: Response) => {
     if (role) {
       const registeredRole = user.role === 'Citizen' ? 'Customer' : user.role;
       const requestedRole = (role === 'Citizen' || !role) ? 'Customer' : role;
-      if (registeredRole.toLowerCase() !== requestedRole.toLowerCase() && registeredRole !== 'Admin') {
+
+      const isRoleAllowed = 
+        registeredRole.toLowerCase() === requestedRole.toLowerCase() ||
+        (registeredRole.toLowerCase().includes('admin') && requestedRole.toLowerCase().includes('admin')) ||
+        registeredRole.toLowerCase() === 'admin' ||
+        registeredRole.toLowerCase() === 'super admin';
+
+      if (!isRoleAllowed) {
         const displayRegisteredRole = registeredRole === 'Customer' ? 'Citizen / Customer' : registeredRole;
         return res.status(403).json({
           error: `Access Denied: This account is registered as ${displayRegisteredRole}.`

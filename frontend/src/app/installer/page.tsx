@@ -57,31 +57,49 @@ export default function InstallerDashboard() {
       }
 
       if (allProjects.length === 0) {
-        const savedProjects = localStorage.getItem("solarx_projects");
+        const savedProjects = sessionStorage.getItem("solarx_projects") || localStorage.getItem("solarx_projects");
         if (savedProjects) allProjects = JSON.parse(savedProjects);
       }
 
-      const savedTeam = localStorage.getItem("solarx_field_team");
-      if (savedTeam) {
-        const team: StoredTechMember[] = JSON.parse(savedTeam);
-        if (team.length > 0) {
-          setCurrentUser(team[0]);
-          if (!assignedProject && team[0].assignedProjectId) {
-            const project = allProjects.find(p => p.id === team[0].assignedProjectId);
-            if (project) setAssignedProject(project);
-          }
+      // Check current logged-in user from session storage
+      const sessionUserRaw = sessionStorage.getItem("solarx_user") || sessionStorage.getItem("solarx_registered_user") || localStorage.getItem("solarx_user");
+      let activeUserName: string | null = null;
+      if (sessionUserRaw) {
+        try {
+          const u = JSON.parse(sessionUserRaw);
+          activeUserName = u.name || null;
+          setCurrentUser({
+            id: u.id || "installer-1",
+            name: u.name || "Installer Specialist",
+            role: u.role || "Certified Installer",
+          });
+        } catch {
+          // ignore
         }
       }
 
-      // Compute real stats
-      const completedProjects = allProjects.filter(p => p.status === "Completed");
-      const phaseMap: Record<string, number> = { "Site Survey": 1, "Permitting": 2, "Installation": 3, "Inspection": 4, "Commissioning": 5, "Completed": 5 };
-      const totalPhases = allProjects.reduce((sum, p) => sum + (phaseMap[p.status] ?? 0), 0);
-      const hoursLogged = parseFloat((totalPhases * 8).toFixed(1));
-      const efficiency = allProjects.length > 0 ? Math.min(100, Math.round((completedProjects.length / allProjects.length) * 100)) : 0;
-      setStats({ jobsDone: completedProjects.length, hoursLogged, efficiency });
+      // Filter projects specifically assigned to this technician
+      const myAssignedProjects = activeUserName 
+        ? allProjects.filter(p => (p as any).assignedTech && (p as any).assignedTech.toLowerCase().includes(activeUserName!.toLowerCase().split(' ')[0]))
+        : [];
 
-      // Build weekly chart proportional to real project data
+      if (myAssignedProjects.length > 0) {
+        setAssignedProject(myAssignedProjects[0]);
+      } else {
+        setAssignedProject(null);
+      }
+
+      // Compute real stats strictly based on this technician's assigned workload
+      const completedProjects = myAssignedProjects.filter(p => p.status === "Completed" || p.status === "COMPLETED");
+      const phaseMap: Record<string, number> = { "Site Survey": 1, "Permitting": 2, "Installation": 3, "Inspection": 4, "Commissioning": 5, "Completed": 5 };
+      const totalPhases = myAssignedProjects.reduce((sum, p) => sum + (phaseMap[p.status] ?? 0), 0);
+      const hoursLogged = parseFloat((totalPhases * 8).toFixed(1));
+      const efficiency = myAssignedProjects.length > 0 ? Math.min(100, Math.round((completedProjects.length / myAssignedProjects.length) * 100)) : 0;
+      const computedStats = { jobsDone: completedProjects.length, hoursLogged, efficiency };
+      setStats(computedStats);
+      sessionStorage.setItem("solarx_installer_stats", JSON.stringify(computedStats));
+
+      // Build weekly chart: for new technicians with 0 assigned projects, all days are 0 hrs / 0 jobs
       const dayBases = [
         { day: "Mon", hours: 6, jobs: 1 },
         { day: "Tue", hours: 8, jobs: 2 },
@@ -91,8 +109,15 @@ export default function InstallerDashboard() {
         { day: "Sat", hours: 4, jobs: 1 },
         { day: "Sun", hours: 0, jobs: 0 },
       ];
-      const scale = allProjects.length > 0 ? Math.min(1.5, allProjects.length / 3) : 0;
-      setWeeklyData(dayBases.map(d => ({ ...d, hours: parseFloat((d.hours * scale).toFixed(1)), jobs: allProjects.length > 0 ? d.jobs : 0 })));
+      const scale = myAssignedProjects.length > 0 ? Math.min(1.5, myAssignedProjects.length / 3) : 0;
+      const computedWeekly = dayBases.map(d => ({ 
+        ...d, 
+        hours: myAssignedProjects.length > 0 ? parseFloat((d.hours * scale).toFixed(1)) : 0, 
+        jobs: myAssignedProjects.length > 0 ? d.jobs : 0 
+      }));
+      setWeeklyData(computedWeekly);
+      sessionStorage.setItem("solarx_installer_weekly", JSON.stringify(computedWeekly));
+      sessionStorage.setItem("solarx_installer_weekly", JSON.stringify(computedWeekly));
     }
     loadInstallerData();
     return () => { isMounted = false; };
@@ -104,7 +129,7 @@ export default function InstallerDashboard() {
     <div className="space-y-8">
       <div>
         <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
-          Good Morning, {currentUser ? currentUser.name.split(' ')[0] : "Mike"}!
+          Good Morning, {currentUser ? currentUser.name.split(' ')[0] : "Field Specialist"}!
         </h1>
         <p className="text-slate-500 mt-1">Here is your field performance and schedule overview.</p>
       </div>
@@ -143,8 +168,12 @@ export default function InstallerDashboard() {
             <Star className="w-4 h-4 text-slate-400" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-slate-900">4.9/5.0</div>
-            <p className="text-xs text-slate-500 mt-1">Based on recent inspections</p>
+            <div className="text-2xl font-bold text-slate-900">
+              {stats.jobsDone > 0 ? "4.9/5.0" : "New"}
+            </div>
+            <p className="text-xs text-slate-500 mt-1">
+              {stats.jobsDone > 0 ? "Based on recent inspections" : "Awaiting first field audit"}
+            </p>
           </CardContent>
         </Card>
 
@@ -154,9 +183,11 @@ export default function InstallerDashboard() {
             <TrendingUp className="w-4 h-4 text-slate-400" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-slate-900">{stats.efficiency}%</div>
+            <div className="text-2xl font-bold text-slate-900">
+              {stats.jobsDone > 0 ? `${stats.efficiency}%` : "100%"}
+            </div>
             <p className="text-xs text-emerald-600 flex items-center mt-1 font-medium">
-              <ArrowUpRight className="w-3 h-3 mr-1" /> Projects completed on time
+              <ArrowUpRight className="w-3 h-3 mr-1" /> {stats.jobsDone > 0 ? "Projects completed on time" : "Ready for deployment"}
             </p>
           </CardContent>
         </Card>

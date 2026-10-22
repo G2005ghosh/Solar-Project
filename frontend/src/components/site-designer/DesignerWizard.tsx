@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState, useEffect } from 'react';
+import { useRouter, useParams } from 'next/navigation';
 import { useDesignerStore } from '../../store/designerStore';
 import ResultsSummary from './ResultsSummary';
 import Scene3D from './view3d/Scene3D';
@@ -53,6 +53,9 @@ const MapView = dynamic(
 
 export const DesignerWizard = () => {
   const router = useRouter();
+  const params = useParams();
+  const editDesignId = params?.id as string | undefined;
+
   const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLocatingUser, setIsLocatingUser] = useState(false);
@@ -92,19 +95,33 @@ export const DesignerWizard = () => {
     setIsLocatingUser(true);
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
-        const { latitude, longitude } = pos.coords;
+        const { latitude, longitude, accuracy } = pos.coords;
+        console.log(`[SiteDesigner] Detected GPS: lat=${latitude}, lng=${longitude}, accuracy=±${accuracy}m`);
+
         const currentLoc = await reverseGeocodeLocation(latitude, longitude);
         setSelectedLocation(currentLoc);
         setSearchQuery(currentLoc.title);
         setSunElevation(currentLoc.sunElevationNoon);
+        
+        // Auto-switch to high resolution 2D Map view and zoom directly to rooftop level (zoom 19)
+        setViewMode('2d');
+        setZoomLevel(19);
+
+        // Prepend current detected location to top of search results for easy 1-click re-selection
+        setSearchResults(prev => [currentLoc, ...prev.filter(p => p.id !== currentLoc.id)]);
+
         setIsLocatingUser(false);
       },
       (err) => {
         console.warn("Geolocation lookup denied or failed:", err);
         setIsLocatingUser(false);
-        alert("Location access was blocked. Please select from the location list or type your address.");
+        if (err.code === err.PERMISSION_DENIED) {
+          alert("Location permission was blocked in your browser. Please enable location permissions in your browser URL bar or search your address manually.");
+        } else {
+          alert("Unable to acquire high accuracy GPS. Please search your address manually.");
+        }
       },
-      { timeout: 10000, enableHighAccuracy: true }
+      { timeout: 15000, enableHighAccuracy: true, maximumAge: 0 }
     );
   };
 
@@ -134,12 +151,48 @@ export const DesignerWizard = () => {
     isEngineerMode,
     calculateResults,
     design,
+    loadDesign,
     addPanel,
     removePanel,
     updatePanels,
     addObstacle,
     updateRoofPoints
   } = useDesignerStore();
+
+  // Load design if editing an existing draft
+  useEffect(() => {
+    if (!editDesignId) return;
+
+    const loadDraft = async () => {
+      try {
+        const res = await fetch(`http://localhost:5000/api/portal/designs/${editDesignId}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.design_data) {
+            const parsed = typeof data.design_data === 'string' ? JSON.parse(data.design_data) : data.design_data;
+            loadDesign(parsed);
+          }
+          if (data && data.location_title) {
+            setSearchQuery(data.location_title);
+          }
+        } else {
+          // Check localStorage
+          const localRaw = localStorage.getItem('solarx_saved_designs');
+          if (localRaw) {
+            const list = JSON.parse(localRaw);
+            const found = list.find((d: any) => d.id === editDesignId);
+            if (found && found.design_data) {
+              loadDesign(found.design_data);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Error loading draft to edit:', err);
+      }
+    };
+
+    loadDraft();
+  }, [editDesignId, loadDesign]);
 
   const handleSelectLocation = (loc: LocationPreset) => {
     setSelectedLocation(loc);
@@ -300,6 +353,48 @@ export const DesignerWizard = () => {
       const netPayable = Math.max(0, totalAmount - subsidy);
 
       const quoteId = `QTN-2026-${Math.floor(100 + Math.random() * 900)}`;
+
+      // Save/persist the 3D site design to PostgreSQL and local state
+      const savedDesignId = editDesignId || `DRAFT-${Date.now().toString().slice(-4)}`;
+      const savedDesignName = `${selectedLocation.title || 'Rooftop Array'} (${capacity.toFixed(1)} kWp)`;
+
+      try {
+        await fetch("http://localhost:5000/api/portal/designs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: savedDesignId,
+            name: savedDesignName,
+            location_title: selectedLocation.title,
+            address: selectedLocation.address,
+            panels_count: panelCount,
+            capacity_kw: capacity,
+            design_data: design
+          })
+        });
+      } catch (err) {
+        console.warn("Error saving design draft to API:", err);
+      }
+
+      // Also persist to local draft cache
+      try {
+        const localRaw = localStorage.getItem("solarx_saved_designs");
+        const localDesigns = localRaw ? JSON.parse(localRaw) : [];
+        const filtered = localDesigns.filter((d: any) => d.id !== savedDesignId);
+        const newEntry = {
+          id: savedDesignId,
+          name: savedDesignName,
+          location_title: selectedLocation.title,
+          address: selectedLocation.address,
+          panels_count: panelCount,
+          capacity_kw: capacity,
+          design_data: design,
+          updated_at: new Date().toISOString()
+        };
+        localStorage.setItem("solarx_saved_designs", JSON.stringify([newEntry, ...filtered]));
+      } catch (e) {
+        console.warn("Error saving to local storage:", e);
+      }
 
       const newQuotePayload = {
         id: quoteId,

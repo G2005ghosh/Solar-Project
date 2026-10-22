@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { ShieldAlert, FileText, CheckCircle2, Wrench, Lock, AlertCircle, Zap, ClipboardCheck, X, AlertTriangle, Layers, Sun, Cpu, Cable, Send } from "lucide-react";
 import Link from "next/link";
+import { api } from "@/lib/api";
 
 // The 5 standard phases of a solar installation
 const PHASES = [
@@ -89,41 +90,54 @@ export function JobPhaseRenderer({ projectId, currentPath }: { projectId: string
   const [issueSent, setIssueSent] = useState(false);
 
   useEffect(() => {
-    Promise.resolve().then(() => {
-      const savedTeam = localStorage.getItem("solarx_field_team");
-      if (savedTeam) {
-        const team: StoredTechMember[] = JSON.parse(savedTeam);
-        if (team.length > 0 && team[0].assignedProjectId) {
-          const savedProjects = localStorage.getItem("solarx_projects");
-          if (savedProjects) {
-            const projects: StoredProject[] = JSON.parse(savedProjects);
-            const project = projects.find(p => p.id === projectId);
-            
-            // Migration for old buggy state
-            if (project && project.status === "Completed" && project.progress < 100) {
-              project.status = "Commissioning";
-              project.progress = 80;
-              const updated = projects.map(p => p.id === project!.id ? project : p);
-              localStorage.setItem("solarx_projects", JSON.stringify(updated));
-            }
+    let isMounted = true;
+    async function loadProject() {
+      // 1. Identify active logged-in technician
+      const sessionUserRaw = sessionStorage.getItem("solarx_user") || sessionStorage.getItem("solarx_registered_user") || localStorage.getItem("solarx_user");
+      let activeUserName: string | null = null;
+      if (sessionUserRaw) {
+        try {
+          const u = JSON.parse(sessionUserRaw);
+          activeUserName = u.name || null;
+        } catch {}
+      }
 
-            // Reset back to Phase 1 if they were forced into Phase 3 (Installation) earlier
-            if (project && project.status === "Installation" && project.progress === 40) {
-              project.status = "Site Survey";
-              project.progress = 0;
-              const updated = projects.map(p => p.id === project!.id ? project : p);
-              localStorage.setItem("solarx_projects", JSON.stringify(updated));
-            }
-            
-            if (project) {
-              setAssignedProject(project);
-            }
+      try {
+        const liveJobs = await api.get<any[]>('/installer/jobs/assigned');
+        if (isMounted && Array.isArray(liveJobs) && liveJobs.length > 0) {
+          const project = liveJobs.find(j => j.id === projectId);
+          // Check if this project is actually assigned to the active technician
+          const isAssignedToMe = activeUserName 
+            ? Boolean(project && project.assignedTech && project.assignedTech.toLowerCase().includes(activeUserName.toLowerCase().split(' ')[0]))
+            : false;
+
+          if (project && isAssignedToMe) {
+            setAssignedProject({
+              id: project.id,
+              name: project.projectTitle || project.name,
+              address: project.address || "Field Location",
+              status: project.stage || project.status || "Site Survey",
+              progress: project.status === "COMPLETED" ? 100 : 0,
+              size: project.system_capacity_kw ? `${parseFloat(project.system_capacity_kw)} kW` : "6.5 kW",
+              type: "Rooftop Solar",
+              daysLeft: 4,
+              team: [project.assignedTech || "Lead Installer"]
+            });
+            return;
           }
         }
+      } catch (err) {
+        console.warn('Backend load project error:', err);
       }
-    });
-  },
-   [projectId]);
+
+      if (isMounted) {
+        setAssignedProject(null);
+      }
+    }
+
+    loadProject();
+    return () => { isMounted = false; };
+  }, [projectId]);
 
   const toggleTask = (index: number) => {
     const newTasks = [...tasks];
