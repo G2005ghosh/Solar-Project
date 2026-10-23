@@ -34,7 +34,7 @@ export default function ReportsPage() {
     setIsExportingAll(true);
     setTimeout(() => {
       const allReportsContent = `========================================================================
-SOLARX ENTERPRISE - COMPREHENSIVE FINANCIAL STATEMENTS PACKAGE
+APNASOLAR ENTERPRISE - COMPREHENSIVE FINANCIAL STATEMENTS PACKAGE
 Reporting Period: ${reportPeriod}
 Generated: ${new Date().toLocaleString()}
 ========================================================================
@@ -68,7 +68,7 @@ Audited for internal management review & statutory reporting.
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `SolarX_Financial_Reports_${reportPeriod.replace(/\s+/g, "_")}.txt`;
+      link.download = `ApnaSolar_Financial_Reports_${reportPeriod.replace(/\s+/g, "_")}.txt`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

@@ -49,19 +49,13 @@ interface RawStoredProject {
   assignedTechIds?: string[];
 }
 
-const DUMMY_PROJECTS: Project[] = [
-  { id: "PRJ-001", name: "Smith Residence", size: "8.4 kW", type: "Residential", address: "123 Sunny Lane, Austin, TX", status: "Installation", progress: 65, daysLeft: 2, team: ["JS", "AL"] },
-  { id: "PRJ-002", name: "TechCorp HQ", size: "150 kW", type: "Commercial", address: "800 Innovation Dr, Austin, TX", status: "Permitting", progress: 30, daysLeft: 14, team: ["MR", "KS", "PT"] },
-  { id: "PRJ-003", name: "Johnson Farm", size: "24 kW", type: "Agricultural", address: "45 County Rd, Bastrop, TX", status: "Site Survey", progress: 10, daysLeft: 5, team: ["AL"] },
-  { id: "PRJ-004", name: "Davis Villa", size: "12 kW", type: "Residential", address: "789 Horizon Blvd, Austin, TX", status: "Inspection", progress: 90, daysLeft: 1, team: ["JS", "PT"] },
-  { id: "PRJ-005", name: "Apex Logistics", size: "300 kW", type: "Commercial", address: "Industrial Park, Houston, TX", status: "Permitting", progress: 45, daysLeft: 20, team: ["MR", "KS"] },
-];
+const DUMMY_PROJECTS: Project[] = [];
 
 const METRICS = [
-  { title: "Active Projects", value: "34", trend: "+3 this week", icon: Activity, color: "text-blue-500", bg: "bg-blue-500/10" },
-  { title: "Total Pipeline", value: "1.2 MW", trend: "+150 kW", icon: Battery, color: "text-indigo-500", bg: "bg-indigo-500/10" },
-  { title: "Avg Completion", value: "28 Days", trend: "-2 days faster", icon: Clock, color: "text-emerald-500", bg: "bg-emerald-500/10" },
-  { title: "Pending Inspections", value: "8", trend: "Action required", icon: CheckSquare, color: "text-amber-500", bg: "bg-amber-500/10" },
+  { title: "Active Projects", value: "0", trend: "0 this week", icon: Activity, color: "text-blue-500", bg: "bg-blue-500/10" },
+  { title: "Total Pipeline", value: "0 kW", trend: "0 kW", icon: Battery, color: "text-indigo-500", bg: "bg-indigo-500/10" },
+  { title: "Avg Completion", value: "0 Days", trend: "No data", icon: Clock, color: "text-emerald-500", bg: "bg-emerald-500/10" },
+  { title: "Pending Inspections", value: "0", trend: "All clear", icon: CheckSquare, color: "text-amber-500", bg: "bg-amber-500/10" },
 ];
 
 export default function ProjectsPage() {
@@ -93,13 +87,13 @@ export default function ProjectsPage() {
             team: Array.isArray(p.team) ? p.team : [p.assigned_to ? p.assigned_to.split(' ')[0] : "RK"]
           }));
           setProjects(normalized);
-          localStorage.setItem("solarx_projects", JSON.stringify(normalized));
+          sessionStorage.setItem("apnasolar_projects", JSON.stringify(normalized));
         }
       } catch (err) {
         console.warn('Backend business projects query failed, checking cache:', err);
       }
 
-      const saved = localStorage.getItem("solarx_projects");
+      const saved = sessionStorage.getItem("apnasolar_projects");
       if (saved && isMounted && projects.length === 0) {
         try {
           const parsed: RawStoredProject[] = JSON.parse(saved);
@@ -122,7 +116,7 @@ export default function ProjectsPage() {
         }
       }
 
-      const savedTeam = localStorage.getItem("solarx_field_team");
+      const savedTeam = sessionStorage.getItem("apnasolar_field_team");
       if (savedTeam && isMounted) {
         try {
           setFieldTeam(JSON.parse(savedTeam));
@@ -176,8 +170,8 @@ export default function ProjectsPage() {
 
     setProjects(updatedProjects);
     setFieldTeam(updatedTeam);
-    localStorage.setItem("solarx_projects", JSON.stringify(updatedProjects));
-    localStorage.setItem("solarx_field_team", JSON.stringify(updatedTeam));
+    sessionStorage.setItem("apnasolar_projects", JSON.stringify(updatedProjects));
+    sessionStorage.setItem("apnasolar_field_team", JSON.stringify(updatedTeam));
     setAssigningProject(null);
     setAssignTechId("");
   };
@@ -481,7 +475,7 @@ export default function ProjectsPage() {
                 };
                 const updatedProjects = [newProject, ...projects];
                 setProjects(updatedProjects);
-                localStorage.setItem("solarx_projects", JSON.stringify(updatedProjects));
+                sessionStorage.setItem("apnasolar_projects", JSON.stringify(updatedProjects));
                 setIsModalOpen(false);
               }} className="p-6 space-y-4">
                 <div className="space-y-2">

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { 
   LayoutDashboard, 
+  MessageSquare, 
   SunMedium, 
   Receipt, 
   FileText, 
@@ -30,6 +31,7 @@ export const customerNavItems = [
   { name: 'Quotations', href: '/portal/quotations', icon: FileSpreadsheet },
   { name: 'Service Requests', href: '/portal/service-requests', icon: Wrench },
   { name: 'Notifications', href: '/portal/notifications', icon: Bell },
+  { name: 'Help & support', href: '/portal/help-support', icon: MessageSquare },
   { name: 'Profile', href: '/portal/profile', icon: User },
 ];
 
@@ -49,11 +51,9 @@ export default function PortalSidebar() {
     () => {
       try {
         return (
-          sessionStorage.getItem('solarx_user') ||
-          localStorage.getItem('solarx_user') ||
-          sessionStorage.getItem('solarx_registered_user') ||
-          localStorage.getItem('solarx_registered_user') ||
-          localStorage.getItem('solarx_customer_profile')
+          sessionStorage.getItem('apnasolar_user') ||
+          sessionStorage.getItem('apnasolar_registered_user') ||
+          sessionStorage.getItem('apnasolar_customer_profile')
         );
       } catch {
         return null;
@@ -72,7 +72,7 @@ export default function PortalSidebar() {
   }, [storedUserJson]);
 
   const displayName = (isMounted && activeUser?.name) || 'Customer';
-  const displayEmail = (isMounted && activeUser?.email) || 'customer@solarx.in';
+  const displayEmail = (isMounted && activeUser?.email) || 'customer@apnasolar.in';
 
   const initials = useMemo(() => {
     if (!displayName) return 'C';
@@ -85,10 +85,10 @@ export default function PortalSidebar() {
 
   const handleSignOut = () => {
     if (typeof window !== 'undefined') {
-      sessionStorage.removeItem('solarx_token');
-      sessionStorage.removeItem('solarx_user');
-      localStorage.removeItem('solarx_token');
-      localStorage.removeItem('solarx_user');
+      sessionStorage.removeItem('apnasolar_token');
+      sessionStorage.removeItem('apnasolar_user');
+      sessionStorage.removeItem('apnasolar_token');
+      sessionStorage.removeItem('apnasolar_user');
     }
     router.push('/login');
   };
@@ -110,7 +110,7 @@ export default function PortalSidebar() {
             </div>
             {isHovered && (
               <div className="whitespace-nowrap transition-opacity duration-200">
-                <h1 className="text-xl font-extrabold text-slate-900 tracking-tight leading-none">SolarX</h1>
+                <h1 className="text-xl font-extrabold text-slate-900 tracking-tight leading-none">ApnaSolar</h1>
                 <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider block mt-1">CUSTOMER PORTAL</span>
               </div>
             )}
@@ -175,4 +175,3 @@ export default function PortalSidebar() {
     </aside>
   );
 }
-

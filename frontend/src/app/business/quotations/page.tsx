@@ -9,6 +9,7 @@ import {
   CheckCircle2, Clock, FileEdit, Trash2, X, ChevronDown, Check, Eye
 } from "lucide-react";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 // Types
 type QuoteStatus = "Draft" | "Sent" | "Accepted" | "Expired" | "Rejected";
@@ -25,20 +26,28 @@ interface Quote {
 }
 
 // Dummy Data
-const DUMMY_QUOTES: Quote[] = [
-  { id: "QT-2026-001", customer: "Alice Johnson", project: "Residential Roof", amount: 22500, status: "Sent", date: "Oct 01, 2026", expiry: "Oct 15, 2026", systemSize: "10 kW" },
-  { id: "QT-2026-002", customer: "Bob Smith", project: "Ground Mount Array", amount: 18000, status: "Accepted", date: "Sep 28, 2026", expiry: "Oct 12, 2026", systemSize: "8 kW" },
-  { id: "QT-2026-003", customer: "Charlie Davis", project: "Commercial Warehouse", amount: 145000, status: "Draft", date: "Oct 02, 2026", expiry: "Oct 30, 2026", systemSize: "50 kW" },
-  { id: "QT-2026-004", customer: "Diana Prince", project: "Solar Carport", amount: 35000, status: "Expired", date: "Sep 01, 2026", expiry: "Sep 15, 2026", systemSize: "15 kW" },
-  { id: "QT-2026-005", customer: "Ethan Hunt", project: "Residential Roof", amount: 12000, status: "Rejected", date: "Sep 10, 2026", expiry: "Sep 24, 2026", systemSize: "5 kW" },
-];
+const DUMMY_QUOTES: Quote[] = [];
 
-const METRICS = [
-  { title: "Total Quotes Generated", value: "142", trend: "+12% this month", icon: FileText, color: "text-blue-500", bg: "bg-blue-500/10" },
-  { title: "Value Proposed", value: "$1.2M", trend: "+$250k this month", icon: DollarSign, color: "text-indigo-500", bg: "bg-indigo-500/10" },
-  { title: "Accepted Quotes", value: "85", trend: "+5% conversion", icon: CheckCircle2, color: "text-emerald-500", bg: "bg-emerald-500/10" },
-  { title: "Pending Responses", value: "24", trend: "Needs follow-up", icon: Clock, color: "text-amber-500", bg: "bg-amber-500/10" },
-];
+// Dynamic metrics calculation helper
+function getMetrics(quotes: Quote[]) {
+  const total = quotes.length;
+  const totalValue = quotes.reduce((acc, q) => acc + q.amount, 0);
+  const accepted = quotes.filter(q => q.status === 'Accepted').length;
+  const pending = quotes.filter(q => q.status === 'Sent' || q.status === 'Draft').length;
+
+  const formattedVal = totalValue >= 10000000 
+    ? `₹${(totalValue / 10000000).toFixed(1)} Cr`
+    : totalValue >= 100000 
+    ? `₹${(totalValue / 100000).toFixed(1)}L` 
+    : `₹${totalValue.toLocaleString('en-IN')}`;
+
+  return [
+    { title: "Total Quotes Generated", value: total.toString(), trend: total > 0 ? "+12% this month" : "No quotes yet", icon: FileText, color: "text-blue-500", bg: "bg-blue-500/10" },
+    { title: "Value Proposed", value: total > 0 ? formattedVal : "₹0", trend: total > 0 ? "+₹2.5L this month" : "₹0 pipeline", icon: DollarSign, color: "text-indigo-500", bg: "bg-indigo-500/10" },
+    { title: "Accepted Quotes", value: accepted.toString(), trend: total > 0 ? `${((accepted/total)*100).toFixed(0)}% conversion` : "0% conversion", icon: CheckCircle2, color: "text-emerald-500", bg: "bg-emerald-500/10" },
+    { title: "Pending Responses", value: pending.toString(), trend: pending > 0 ? "Needs follow-up" : "0 pending", icon: Clock, color: "text-amber-500", bg: "bg-amber-500/10" },
+  ];
+}
 
 export default function QuotationsPage() {
   const [quotesList, setQuotesList] = useState<Quote[]>([]);
@@ -70,8 +79,9 @@ export default function QuotationsPage() {
         console.warn('Backend business quotations fetch failed, checking cache:', err);
       }
 
+      // If no quotes exist, remain empty for fresh user experience
       if (isMounted && quotesList.length === 0) {
-        setQuotesList(DUMMY_QUOTES);
+        setQuotesList([]);
       }
     }
 
@@ -108,9 +118,9 @@ export default function QuotationsPage() {
   }
 
   const [templatesList, setTemplatesList] = useState<TemplateItem[]>([
-    { id: 1, name: "Complete Solar Package • 540-550W", version: "SolarX baseline • v1 • frozen when used", program: "All programs", rules: 1, proposalOption: "turnkey", status: "Active" },
-    { id: 2, name: "Complete Solar Package • Emmvee 580W", version: "SolarX baseline • v1 • frozen when used", program: "All programs", rules: 1, proposalOption: "DCR", status: "Active" },
-    { id: 3, name: "SolarX reviewed 3 kW rooftop baseline", version: "SolarX baseline • v1 • frozen when used", program: "All programs", rules: 9, proposalOption: "reviewed platform baseline", status: "Active" }
+    { id: 1, name: "Complete Solar Package • 540-550W", version: "ApnaSolar baseline • v1 • frozen when used", program: "All programs", rules: 1, proposalOption: "turnkey", status: "Active" },
+    { id: 2, name: "Complete Solar Package • Emmvee 580W", version: "ApnaSolar baseline • v1 • frozen when used", program: "All programs", rules: 1, proposalOption: "DCR", status: "Active" },
+    { id: 3, name: "ApnaSolar reviewed 3 kW rooftop baseline", version: "ApnaSolar baseline • v1 • frozen when used", program: "All programs", rules: 9, proposalOption: "reviewed platform baseline", status: "Active" }
   ]);
 
   const templateCounterRef = React.useRef(100);
@@ -159,7 +169,7 @@ export default function QuotationsPage() {
   const handlePublishTemplate = (tplId: number) => {
     setTemplatesList(prev => prev.map(t => 
       t.id === tplId 
-        ? { ...t, status: "Active", version: t.version.replace("Draft", "SolarX baseline").replace("Organization", "SolarX baseline") } 
+        ? { ...t, status: "Active", version: t.version.replace("Draft", "ApnaSolar baseline").replace("Organization", "ApnaSolar baseline") } 
         : t
     ));
   };
@@ -309,7 +319,7 @@ export default function QuotationsPage() {
 
       {/* Metrics Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        {METRICS.map((metric, i) => (
+        {getMetrics(quotesList).map((metric, i) => (
           <motion.div
             key={metric.title}
             initial={{ opacity: 0, y: 20 }}
@@ -449,9 +459,14 @@ export default function QuotationsPage() {
               ) : (
                 <tr>
                   <td colSpan={6} className="p-12 text-center text-slate-500 dark:text-slate-400">
-                    <FileText className="w-12 h-12 mx-auto mb-3 opacity-20" />
-                    <p className="text-lg font-medium text-slate-700 dark:text-slate-300 mb-1">No quotes found</p>
-                    <p className="text-sm">Try adjusting your filters or search query.</p>
+                    <FileText className="w-12 h-12 mx-auto mb-3 opacity-20 text-blue-500" />
+                    <p className="text-lg font-bold text-slate-800 dark:text-slate-200 mb-1">No customer quotations yet</p>
+                    <p className="text-sm text-slate-500 mb-4">Generate your first solar EPC quotation or proposal to share with prospects.</p>
+                    <Link href="/business/quotations/new">
+                      <Button className="bg-[#1C64F2] hover:bg-blue-700 text-white rounded-xl gap-2 font-semibold text-xs shadow-md shadow-blue-500/20 px-4 py-2">
+                        <Plus className="w-4 h-4" /> Create First Quotation
+                      </Button>
+                    </Link>
                   </td>
                 </tr>
               )}

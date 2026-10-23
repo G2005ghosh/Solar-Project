@@ -20,13 +20,13 @@ export default function BusinessLayout({
   useEffect(() => {
     queueMicrotask(() => {
       try {
-        const stored = sessionStorage.getItem("solarx_user") || localStorage.getItem("solarx_user");
+        const stored = sessionStorage.getItem("apnasolar_user");
         if (stored) {
           const user = JSON.parse(stored);
           const role = (user.role || "").toLowerCase();
           const email = (user.email || "").toLowerCase();
           
-          if (role === "admin" || role === "super admin" || role === "business" || email === "solar@admin.com" || email === "admin@solarx.in") {
+          if (role === "admin" || role === "super admin" || role === "business" || email === "solar@admin.com" || email === "admin@apnasolar.in") {
             setIsAuthorized(true);
             return;
           }

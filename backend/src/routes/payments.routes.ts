@@ -14,7 +14,7 @@ router.post('/create-order', async (req: Request, res: Response) => {
       amount: amount * 100, // paise
       currency,
       planId,
-      keyId: process.env.RAZORPAY_KEY_ID || 'rzp_test_solarx_demo'
+      keyId: process.env.RAZORPAY_KEY_ID || 'rzp_test_apnasolar_demo'
     }
   });
 });

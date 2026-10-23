@@ -20,21 +20,21 @@ router.get('/metrics', async (req: Request, res: Response) => {
     res.json({
       activeProjects: activeProjects || totalProjects,
       totalProjects,
-      activeProjectsKw: activeKw || 16.5,
-      revenueYtd: grossProposed || 4285000,
-      qualifiedLeads: totalCustomers || 28,
-      closeRate: totalQuotes > 0 ? parseFloat(((totalProjects / totalQuotes) * 100).toFixed(1)) : 34.2,
-      techniciansAvailable: 6
+      activeProjectsKw: activeKw,
+      revenueYtd: grossProposed,
+      qualifiedLeads: totalCustomers,
+      closeRate: totalQuotes > 0 ? parseFloat(((totalProjects / totalQuotes) * 100).toFixed(1)) : 0,
+      techniciansAvailable: 0
     });
   } catch (error: any) {
     res.json({
-      activeProjects: 2,
-      totalProjects: 2,
-      activeProjectsKw: 16.5,
-      revenueYtd: 4285000,
-      qualifiedLeads: 12,
-      closeRate: 35.0,
-      techniciansAvailable: 6
+      activeProjects: 0,
+      totalProjects: 0,
+      activeProjectsKw: 0,
+      revenueYtd: 0,
+      qualifiedLeads: 0,
+      closeRate: 0,
+      techniciansAvailable: 0
     });
   }
 });

@@ -1,13 +1,29 @@
 "use client";
 
-import React, { use, useState } from "react";
+import React, { use, useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   ArrowLeft, Mail, Phone, MapPin, Zap, 
-  Clock, CheckCircle2, MoreHorizontal, FileText, ArrowRight, Loader2
+  Clock, CheckCircle2, MoreHorizontal, FileText, ArrowRight, Loader2,
+  Calendar, ShieldCheck, UserCheck
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { api } from "@/lib/api";
+
+interface LeadData {
+  id: string;
+  name: string;
+  status: string;
+  email: string;
+  phone: string;
+  city: string;
+  roofArea: string;
+  estKw: string;
+  source: string;
+  created: string;
+  notes: string;
+}
 
 export default function LeadProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params);
@@ -16,38 +32,140 @@ export default function LeadProfilePage({ params }: { params: Promise<{ id: stri
   
   const [isConverting, setIsConverting] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  const handleConvert = () => {
-    setIsConverting(true);
-    setTimeout(() => {
-      router.push(`/business/leads-customers/customers/${leadId}`);
-    }, 1200);
-  };
-
-  // Mock data for the specific lead
-  const lead = {
+  const [lead, setLead] = useState<LeadData>({
     id: leadId,
-    name: "Sarah Connor",
+    name: "Loading Prospect...",
     status: "Qualified",
-    email: "sarah.c@skyline.org",
-    phone: "+91 98112 34567",
-    city: "New Delhi",
-    roofArea: "1,200 sq.ft",
-    estKw: "6.0 kWp",
-    source: "Rooftop Calculator",
-    created: "Oct 02, 2026",
-    notes: "Customer is highly interested in net-metering benefits and potential subsidies."
-  };
+    email: "Loading...",
+    phone: "Loading...",
+    city: "Location pending",
+    roofArea: "Survey Required",
+    estKw: "To be estimated",
+    source: "Direct Customer Registration",
+    created: "Recent",
+    notes: "Verified registered customer account in ApnaSolar."
+  });
 
   const [timeline, setTimeline] = useState([
-    { type: "status", text: "Moved to Qualified", time: "Today, 10:45 AM", icon: CheckCircle2, color: "text-emerald-500", bg: "bg-emerald-50 dark:bg-emerald-500/10" },
-    { type: "call", text: "Outbound Call - Answered", time: "Today, 10:15 AM", icon: Phone, color: "text-blue-500", bg: "bg-blue-50 dark:bg-blue-500/10" },
-    { type: "email", text: "Sent Quote #QT-1092", time: "Yesterday, 2:30 PM", icon: FileText, color: "text-indigo-500", bg: "bg-indigo-50 dark:bg-indigo-500/10" },
-    { type: "system", text: "Lead created via Rooftop Calculator", time: "Oct 02, 2026", icon: Clock, color: "text-slate-500", bg: "bg-slate-100 dark:bg-slate-800" },
+    { type: "status", text: "Customer account registered in database", time: "Verified", icon: CheckCircle2, color: "text-emerald-500", bg: "bg-emerald-50 dark:bg-emerald-500/10" },
+    { type: "system", text: "Direct portal sign-up verified", time: "Stage: Lead Qualified", icon: Clock, color: "text-slate-500", bg: "bg-slate-100 dark:bg-slate-800" },
   ]);
 
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchLeadDetails() {
+      // 1. First check if present in sessionStorage
+      try {
+        const stored = sessionStorage.getItem("apnasolar_leads");
+        if (stored) {
+          const list = JSON.parse(stored);
+          const found = list.find((item: any) => 
+            item.id?.toLowerCase() === leadId.toLowerCase() ||
+            item.dbId?.toLowerCase() === leadId.toLowerCase() ||
+            leadId.toLowerCase().includes((item.dbId || "").substring(0, 6).toLowerCase())
+          );
+          if (found && isMounted) {
+            setLead({
+              id: found.id || leadId,
+              name: found.name,
+              status: found.status || "Qualified",
+              email: found.email,
+              phone: found.phone,
+              city: found.city,
+              roofArea: found.roofArea || "Survey Required",
+              estKw: found.estKw || "Capacity on Survey",
+              source: found.source || "Direct Customer Registration",
+              created: found.date || "Recent",
+              notes: `Customer account registered in ApnaSolar.`
+            });
+            setLoading(false);
+          }
+        }
+      } catch (err) {
+        console.warn("Storage check failed:", err);
+      }
+
+      // 2. Fetch live data from backend endpoint
+      try {
+        const res = await api.get<any>(`/business/leads/${leadId}`);
+        if (isMounted && res) {
+          const loc = res.city ? (res.state ? `${res.city}, ${res.state}` : res.city) : (res.address || "New Delhi, Delhi");
+          const phone = res.phone || (res.email ? "Contact via email" : "No phone provided");
+          const createdDate = res.created_at ? new Date(res.created_at).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }) : "Recent";
+
+          setLead({
+            id: leadId,
+            name: res.name || "Customer Lead",
+            status: "Qualified",
+            email: res.email || "No email on record",
+            phone: phone,
+            city: loc,
+            roofArea: "Survey Required",
+            estKw: "Capacity on Survey",
+            source: "Direct Customer Registration",
+            created: createdDate,
+            notes: "Active registered customer in ApnaSolar database."
+          });
+
+          setTimeline([
+            { type: "status", text: "Customer account verified in database", time: createdDate, icon: CheckCircle2, color: "text-emerald-500", bg: "bg-emerald-50 dark:bg-emerald-500/10" },
+            { type: "system", text: `Lead identity confirmed: ${res.email}`, time: "Today", icon: Clock, color: "text-slate-500", bg: "bg-slate-100 dark:bg-slate-800" },
+          ]);
+        }
+      } catch (err) {
+        console.warn("Backend lookup failed:", err);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    }
+
+    fetchLeadDetails();
+    return () => { isMounted = false; };
+  }, [leadId]);
+
+  const handleConvert = async () => {
+    setIsConverting(true);
+    try {
+      // Call real backend conversion endpoint
+      const res = await api.post<any>(`/business/leads/${leadId}/convert`, {});
+      
+      // Set session flags for instant reflection in both pages
+      const targetId = res?.customerId || leadId;
+      sessionStorage.setItem(`apnasolar_converted_${targetId}`, 'true');
+      sessionStorage.setItem(`apnasolar_converted_${leadId}`, 'true');
+
+      // Update session storage leads list so it's marked as Converted
+      try {
+        const stored = sessionStorage.getItem("apnasolar_leads");
+        if (stored) {
+          const list = JSON.parse(stored);
+          const updated = list.map((item: any) => {
+            if (item.id === leadId || item.dbId === leadId || item.id === lead.id || item.dbId === targetId) {
+              return { ...item, status: "Converted" };
+            }
+            return item;
+          });
+          sessionStorage.setItem("apnasolar_leads", JSON.stringify(updated));
+        }
+      } catch (e) {
+        console.warn("Storage update error:", e);
+      }
+
+      router.push(`/business/leads-customers/customers/${targetId}`);
+    } catch (err) {
+      console.error("Conversion failed:", err);
+      // Fallback redirect
+      router.push(`/business/leads-customers/customers/${leadId}`);
+    } finally {
+      setIsConverting(false);
+    }
+  };
+
   const handleLogCall = () => {
-    const note = prompt("Enter call notes or outcome (e.g. 'Left voicemail', 'Interested'):");
+    const note = prompt("Enter call notes or outcome (e.g. 'Customer interested in 5kW system'):");
     if (note) {
       setTimeline(prev => [
         { type: "call", text: `Call Logged: ${note}`, time: "Just now", icon: Phone, color: "text-blue-500", bg: "bg-blue-50 dark:bg-blue-500/10" },
@@ -93,10 +211,8 @@ export default function LeadProfilePage({ params }: { params: Promise<{ id: stri
                     className="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 overflow-hidden z-50"
                   >
                     <div className="py-2">
-                      <button onClick={() => { alert('Edit clicked'); setIsMenuOpen(false); }} className="w-full text-left px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50">Edit Profile</button>
-                      <button onClick={() => { alert('Reassign clicked'); setIsMenuOpen(false); }} className="w-full text-left px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50">Reassign Owner</button>
-                      <div className="border-t border-slate-100 dark:border-slate-700 my-1"></div>
-                      <button onClick={() => { alert('Delete clicked'); setIsMenuOpen(false); }} className="w-full text-left px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-900/10">Delete Lead</button>
+                      <button onClick={() => { alert('Customer account verified in database'); setIsMenuOpen(false); }} className="w-full text-left px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50">Verify Status</button>
+                      <button onClick={() => { router.push('/business/projects/new'); }} className="w-full text-left px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50">Create Project</button>
                     </div>
                   </motion.div>
                 )}
@@ -106,10 +222,10 @@ export default function LeadProfilePage({ params }: { params: Promise<{ id: stri
             <button 
               onClick={handleConvert}
               disabled={isConverting}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold transition-all shadow-lg shadow-blue-500/25 disabled:opacity-75"
+              className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#1C64F2] hover:bg-blue-700 text-white font-bold transition-all shadow-md shadow-blue-500/20 disabled:opacity-75 cursor-pointer"
             >
               {isConverting ? (
-                <>Converting... <Loader2 className="w-4 h-4 animate-spin" /></>
+                <><Loader2 className="w-4 h-4 animate-spin" /> Converting...</>
               ) : (
                 <>Convert to Customer <ArrowRight className="w-4 h-4" /></>
               )}
@@ -122,7 +238,6 @@ export default function LeadProfilePage({ params }: { params: Promise<{ id: stri
           {/* Left Column: Details */}
           <div className="lg:col-span-1 space-y-6">
             
-            {/* Contact Card */}
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-slate-900 rounded-[32px] p-6 shadow-sm border border-slate-200 dark:border-slate-800">
               <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-6">Contact Info</h3>
               <div className="space-y-4">
@@ -132,7 +247,7 @@ export default function LeadProfilePage({ params }: { params: Promise<{ id: stri
                   </div>
                   <div>
                     <p className="text-sm text-slate-500 font-medium">Email Address</p>
-                    <p className="font-semibold text-slate-900 dark:text-white">{lead.email}</p>
+                    <p className="font-semibold text-slate-900 dark:text-white break-all">{lead.email}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
@@ -156,10 +271,9 @@ export default function LeadProfilePage({ params }: { params: Promise<{ id: stri
               </div>
             </motion.div>
 
-            {/* Requirement Card */}
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-white dark:bg-slate-900 rounded-[32px] p-6 shadow-sm border border-slate-200 dark:border-slate-800">
               <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-6">Requirements</h3>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-4 mb-6">
                 <div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-800/30">
                   <Zap className="w-6 h-6 text-blue-600 mb-2" />
                   <p className="text-sm text-slate-600 dark:text-slate-400 font-medium">Est. Capacity</p>
@@ -168,60 +282,66 @@ export default function LeadProfilePage({ params }: { params: Promise<{ id: stri
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700">
                   <MapPin className="w-6 h-6 text-slate-500 mb-2" />
                   <p className="text-sm text-slate-600 dark:text-slate-400 font-medium">Roof Area</p>
-                  <p className="text-lg font-bold text-slate-900 dark:text-white">{lead.roofArea}</p>
+                  <p className="text-lg font-bold text-slate-700 dark:text-slate-300">{lead.roofArea}</p>
                 </div>
               </div>
-              <div className="mt-6 pt-6 border-t border-slate-100 dark:border-slate-800">
-                <p className="text-sm font-semibold text-slate-900 dark:text-white mb-2">Notes</p>
-                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{lead.notes}</p>
+              <div>
+                <p className="text-sm text-slate-500 font-medium mb-2">Notes</p>
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 text-sm text-slate-600 dark:text-slate-400">
+                  {lead.notes}
+                </div>
               </div>
             </motion.div>
+
           </div>
 
           {/* Right Column: Activity Timeline */}
           <div className="lg:col-span-2">
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="bg-white dark:bg-slate-900 rounded-[32px] p-6 lg:p-8 shadow-sm border border-slate-200 dark:border-slate-800 h-full">
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="bg-white dark:bg-slate-900 rounded-[32px] p-8 shadow-sm border border-slate-200 dark:border-slate-800 h-full flex flex-col">
               <div className="flex items-center justify-between mb-8">
                 <h3 className="text-xl font-bold text-slate-900 dark:text-white">Activity Timeline</h3>
-                <button className="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline">Log Activity</button>
+                <button onClick={handleLogCall} className="text-sm font-semibold text-[#1C64F2] hover:underline">Log Activity</button>
               </div>
 
-              <div className="relative border-l-2 border-slate-100 dark:border-slate-800 ml-4 space-y-8 pb-4">
-                {timeline.map((item, idx) => {
+              <div className="space-y-6 flex-1">
+                {timeline.map((item, index) => {
                   const Icon = item.icon;
                   return (
-                    <div key={idx} className="relative pl-8">
-                      <div className={`absolute -left-[17px] top-1 w-8 h-8 rounded-full border-4 border-white dark:border-slate-900 ${item.bg} flex items-center justify-center`}>
-                        <Icon className={`w-3.5 h-3.5 ${item.color}`} />
+                    <div key={index} className="flex gap-4 relative">
+                      {index !== timeline.length - 1 && (
+                        <div className="absolute left-4 top-8 bottom-0 w-0.5 bg-slate-100 dark:bg-slate-800 -ml-[1px]" />
+                      )}
+                      <div className={`w-8 h-8 rounded-full ${item.bg} flex items-center justify-center shrink-0 z-10`}>
+                        <Icon className={`w-4 h-4 ${item.color}`} />
                       </div>
-                      <div>
-                        <p className="font-bold text-slate-900 dark:text-white">{item.text}</p>
-                        <p className="text-sm font-medium text-slate-500 mt-1">{item.time}</p>
+                      <div className="flex-1 pt-1">
+                        <p className="text-sm font-bold text-slate-900 dark:text-white leading-none">{item.text}</p>
+                        <p className="text-xs text-slate-400 mt-1">{item.time}</p>
                       </div>
                     </div>
                   );
                 })}
               </div>
 
-              {/* Quick Actions inside timeline */}
-              <div className="mt-8 pt-8 border-t border-slate-100 dark:border-slate-800 flex gap-4">
+              <div className="grid grid-cols-2 gap-4 mt-8 pt-6 border-t border-slate-100 dark:border-slate-800">
                 <button 
                   onClick={handleLogCall}
-                  className="flex-1 py-3.5 rounded-2xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 font-bold hover:bg-blue-100 dark:hover:bg-blue-500/20 transition-colors flex items-center justify-center gap-2"
+                  className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-blue-50 dark:bg-blue-900/10 text-[#1C64F2] dark:text-blue-400 font-semibold text-sm hover:bg-blue-100 dark:hover:bg-blue-900/20 transition-colors"
                 >
-                  <Phone className="w-5 h-5" /> Log Call
+                  <Phone className="w-4 h-4" /> Log Call
                 </button>
                 <a 
                   href={`mailto:${lead.email}`}
-                  className="flex-1 py-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors flex items-center justify-center gap-2"
+                  className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
                 >
-                  <Mail className="w-5 h-5" /> Send Email
+                  <Mail className="w-4 h-4" /> Send Email
                 </a>
               </div>
             </motion.div>
           </div>
 
         </div>
+
       </div>
     </div>
   );

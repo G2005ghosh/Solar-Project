@@ -94,14 +94,13 @@ export default function SubscriptionPaywallModal() {
     () => false
   );
 
-  // Read subscription state from localStorage/sessionStorage
+  // Read subscription state from sessionStorage/sessionStorage
   const storedPlanJson = useSyncExternalStore(
     () => () => {},
     () => {
       try {
         return (
-          sessionStorage.getItem("solarx_active_subscription") ||
-          localStorage.getItem("solarx_active_subscription")
+          sessionStorage.getItem("apnasolar_active_subscription")
         );
       } catch {
         return null;
@@ -128,9 +127,9 @@ export default function SubscriptionPaywallModal() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
-      const storedVisits = Number(sessionStorage.getItem("solarx_page_visits") || "0");
+      const storedVisits = Number(sessionStorage.getItem("apnasolar_page_visits") || "0");
       const nextCount = storedVisits + 1;
-      sessionStorage.setItem("solarx_page_visits", String(nextCount));
+      sessionStorage.setItem("apnasolar_page_visits", String(nextCount));
       window.dispatchEvent(new Event("storage"));
     } catch {}
   }, [pathname]);
@@ -142,7 +141,7 @@ export default function SubscriptionPaywallModal() {
     },
     () => {
       try {
-        return Number(sessionStorage.getItem("solarx_page_visits") || "0");
+        return Number(sessionStorage.getItem("apnasolar_page_visits") || "0");
       } catch {
         return 0;
       }
@@ -177,8 +176,7 @@ export default function SubscriptionPaywallModal() {
       };
 
       try {
-        sessionStorage.setItem("solarx_active_subscription", JSON.stringify(subscriptionRecord));
-        localStorage.setItem("solarx_active_subscription", JSON.stringify(subscriptionRecord));
+        sessionStorage.setItem("apnasolar_active_subscription", JSON.stringify(subscriptionRecord));
       } catch {}
 
       setIsProcessing(false);
@@ -203,8 +201,7 @@ export default function SubscriptionPaywallModal() {
       };
 
       try {
-        sessionStorage.setItem("solarx_active_subscription", JSON.stringify(subscriptionRecord));
-        localStorage.setItem("solarx_active_subscription", JSON.stringify(subscriptionRecord));
+        sessionStorage.setItem("apnasolar_active_subscription", JSON.stringify(subscriptionRecord));
       } catch {}
 
       setIsProcessing(false);
@@ -245,7 +242,7 @@ export default function SubscriptionPaywallModal() {
             </div>
             <h3 className="text-2xl font-black text-slate-900">Plan Successfully Activated!</h3>
             <p className="text-sm text-slate-600 max-w-md mx-auto">
-              Your quota has been unlocked. Welcome to SolarX! Returning you back to your workspace...
+              Your quota has been unlocked. Welcome to ApnaSolar! Returning you back to your workspace...
             </p>
           </div>
         ) : showContactForm ? (
@@ -477,7 +474,7 @@ export default function SubscriptionPaywallModal() {
             <span>256-bit SSL encrypted &bull; 100% transparent pricing &bull; Cancel or switch anytime</span>
           </div>
           <div className="flex items-center gap-4 text-[11px]">
-            <span>Need enterprise onboarding? support@solarx.in</span>
+            <span>Need enterprise onboarding? support@apnasolar.in</span>
           </div>
         </div>
       </div>

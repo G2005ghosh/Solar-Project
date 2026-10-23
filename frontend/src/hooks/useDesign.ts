@@ -94,9 +94,9 @@ export function useDesign() {
         calculations: calculations || {},
       }).catch(async (err) => {
         const errorMsg = err instanceof Error ? err.message : "Network error";
-        console.warn("Backend design submit endpoint unreachable, saving to localStorage:", errorMsg);
+        console.warn("Backend design submit endpoint unreachable, saving to sessionStorage:", errorMsg);
         // Fallback for offline demo resilience
-        const localDesigns = JSON.parse(localStorage.getItem("solarx_saved_designs") || "[]");
+        const localDesigns = JSON.parse(sessionStorage.getItem("apnasolar_saved_designs") || "[]");
         const newRecord = {
           id: `DSG-${Date.now()}`,
           design: designPayload,
@@ -104,7 +104,7 @@ export function useDesign() {
           createdAt: new Date().toISOString(),
         };
         localDesigns.push(newRecord);
-        localStorage.setItem("solarx_saved_designs", JSON.stringify(localDesigns));
+        sessionStorage.setItem("apnasolar_saved_designs", JSON.stringify(localDesigns));
         return { success: true, designId: newRecord.id, localOnly: true };
       });
 

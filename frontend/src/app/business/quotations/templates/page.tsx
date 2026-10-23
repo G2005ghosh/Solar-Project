@@ -10,7 +10,7 @@ export default function QuotationTemplatesPage() {
     {
       id: 1,
       name: "Complete Solar Package • 540-550W",
-      version: "SolarX baseline • v1 • frozen when used",
+      version: "ApnaSolar baseline • v1 • frozen when used",
       program: "All programs",
       rules: 1,
       proposalOption: "turnkey",
@@ -19,7 +19,7 @@ export default function QuotationTemplatesPage() {
     {
       id: 2,
       name: "Complete Solar Package • Emmvee 580W",
-      version: "SolarX baseline • v1 • frozen when used",
+      version: "ApnaSolar baseline • v1 • frozen when used",
       program: "All programs",
       rules: 1,
       proposalOption: "DCR",
@@ -27,8 +27,8 @@ export default function QuotationTemplatesPage() {
     },
     {
       id: 3,
-      name: "SolarX reviewed 3 kW rooftop baseline",
-      version: "SolarX baseline • v1 • frozen when used",
+      name: "ApnaSolar reviewed 3 kW rooftop baseline",
+      version: "ApnaSolar baseline • v1 • frozen when used",
       program: "All programs",
       rules: 9,
       proposalOption: "reviewed platform baseline",

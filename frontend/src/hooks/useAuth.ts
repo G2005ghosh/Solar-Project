@@ -21,7 +21,7 @@ export function useAuth() {
   useEffect(() => {
     Promise.resolve().then(() => {
       try {
-        const stored = localStorage.getItem("solarx_auth_user");
+        const stored = sessionStorage.getItem("apnasolar_auth_user");
         if (stored) {
           setUser(JSON.parse(stored));
         }
@@ -69,8 +69,8 @@ export function useAuth() {
 
       if (res.user) {
         setUser(res.user);
-        localStorage.setItem("solarx_auth_user", JSON.stringify(res.user));
-        if (res.role) localStorage.setItem("solarx_auth_role", res.role);
+        sessionStorage.setItem("apnasolar_auth_user", JSON.stringify(res.user));
+        if (res.role) sessionStorage.setItem("apnasolar_auth_role", res.role);
       }
       return true;
     } catch (err: unknown) {
@@ -94,8 +94,8 @@ export function useAuth() {
 
       if (res.user) {
         setUser(res.user);
-        localStorage.setItem("solarx_auth_user", JSON.stringify(res.user));
-        if (role) localStorage.setItem("solarx_auth_role", role);
+        sessionStorage.setItem("apnasolar_auth_user", JSON.stringify(res.user));
+        if (role) sessionStorage.setItem("apnasolar_auth_role", role);
       }
       return true;
     } catch (err: unknown) {
@@ -125,8 +125,8 @@ export function useAuth() {
 
       if (res.user) {
         setUser(res.user);
-        localStorage.setItem("solarx_auth_user", JSON.stringify(res.user));
-        localStorage.setItem("solarx_auth_role", data.role);
+        sessionStorage.setItem("apnasolar_auth_user", JSON.stringify(res.user));
+        sessionStorage.setItem("apnasolar_auth_role", data.role);
       }
       return true;
     } catch (err: unknown) {
@@ -140,8 +140,8 @@ export function useAuth() {
 
   const logout = useCallback(() => {
     setUser(null);
-    localStorage.removeItem("solarx_auth_user");
-    localStorage.removeItem("solarx_auth_role");
+    sessionStorage.removeItem("apnasolar_auth_user");
+    sessionStorage.removeItem("apnasolar_auth_role");
     sessionStorage.clear();
   }, []);
 

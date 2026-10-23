@@ -47,7 +47,7 @@ function QuotationPaymentContent() {
   useEffect(() => {
     const timer = setTimeout(() => {
       try {
-        const raw = localStorage.getItem("solarx_quotations");
+        const raw = sessionStorage.getItem("apnasolar_quotations");
         const list: QuotationItem[] = raw ? JSON.parse(raw) : [];
         const found = list.find(q => q.id === quoteId) || list[0] || {
           id: "QTN-2026-081",
@@ -78,14 +78,14 @@ function QuotationPaymentContent() {
 
     setTimeout(async () => {
       try {
-        // 1. Update quote in solarx_quotations
-        const raw = localStorage.getItem("solarx_quotations");
+        // 1. Update quote in apnasolar_quotations
+        const raw = sessionStorage.getItem("apnasolar_quotations");
         const list: QuotationItem[] = raw ? JSON.parse(raw) : [];
         const updated = list.map(q => q.id === quote.id ? { ...q, advancePaid: true, status: "ADVANCE_PAID" } : q);
-        localStorage.setItem("solarx_quotations", JSON.stringify(updated));
+        sessionStorage.setItem("apnasolar_quotations", JSON.stringify(updated));
 
-        // 2. Register/update in solarx_projects
-        const existingProjects = JSON.parse(localStorage.getItem("solarx_projects") || "[]");
+        // 2. Register/update in apnasolar_projects
+        const existingProjects = JSON.parse(sessionStorage.getItem("apnasolar_projects") || "[]");
         const prjId = `PRJ-${quote.id.replace("QTN-", "")}`;
         const newProject = {
           id: prjId,
@@ -105,7 +105,7 @@ function QuotationPaymentContent() {
 
         if (!existingProjects.some((p: { id: string }) => p.id === prjId)) {
           existingProjects.unshift(newProject);
-          localStorage.setItem("solarx_projects", JSON.stringify(existingProjects));
+          sessionStorage.setItem("apnasolar_projects", JSON.stringify(existingProjects));
         }
 
         // 3. Sync to PostgreSQL backend database

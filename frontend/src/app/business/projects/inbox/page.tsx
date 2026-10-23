@@ -14,15 +14,10 @@ interface InboxNotification {
   read: boolean;
 }
 
-const DEFAULT_BUSINESS_NOTIFICATIONS: InboxNotification[] = [
-  { id: "def-1", type: "alert", title: "Permit Clearance: Smith Residence", desc: "Updated structural drawings approved by municipal DISCOM inspector.", time: "10 mins ago", read: false },
-  { id: "def-2", type: "message", title: "Field Update from Rajesh K.", desc: "Site survey for Johnson Farm is complete. 3D roof photos are uploaded.", time: "2 hours ago", read: false },
-  { id: "def-3", type: "update", title: "Installation Completed", desc: "Davis Villa installation marked as complete. Bi-directional meter connected.", time: "Yesterday", read: true },
-  { id: "def-4", type: "alert", title: "Inventory Restocked", desc: "Monocrystalline Tier-1 solar modules & 5kW inverters restocked at warehouse.", time: "2 days ago", read: true },
-];
+const DEFAULT_BUSINESS_NOTIFICATIONS: InboxNotification[] = [];
 
 export default function ProjectInboxPage() {
-  const [notifications, setNotifications] = useState<InboxNotification[]>(DEFAULT_BUSINESS_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState<InboxNotification[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
@@ -31,7 +26,7 @@ export default function ProjectInboxPage() {
         const dynamicItems: InboxNotification[] = [];
 
         // Check for booked surveys
-        const rawSurveys = localStorage.getItem("solarx_surveys");
+        const rawSurveys = sessionStorage.getItem("apnasolar_surveys");
         if (rawSurveys) {
           const surveys = JSON.parse(rawSurveys);
           surveys.slice(0, 3).forEach((s: { id: string; name: string; address: string; time: string; date: string }) => {
@@ -47,25 +42,24 @@ export default function ProjectInboxPage() {
         }
 
         // Check for active projects
-        const rawProjects = localStorage.getItem("solarx_projects");
+        const rawProjects = sessionStorage.getItem("apnasolar_projects");
         if (rawProjects) {
           const projects = JSON.parse(rawProjects);
           projects.slice(0, 2).forEach((p: { id: string; name: string; status: string; size: string }) => {
             dynamicItems.push({
               id: `prj-${p.id}`,
               type: "message",
-              title: `Project Status: ${p.name}`,
-              desc: `${p.size} project moved to stage "${p.status}". Field team scheduled.`,
+              title: `Project Status: ${p.name || 'Solar Installation'}`,
+              desc: `${p.size || '6.5 kW'} project moved to stage "${p.status || 'Site Survey'}". Field team scheduled.`,
               time: "Today",
               read: false
             });
           });
         }
 
-        const combined = [...dynamicItems, ...DEFAULT_BUSINESS_NOTIFICATIONS.filter(d => !dynamicItems.some(item => item.id === d.id))];
-        setNotifications(combined);
+        setNotifications(dynamicItems);
       } catch {
-        setNotifications(DEFAULT_BUSINESS_NOTIFICATIONS);
+        setNotifications([]);
       }
     });
   }, []);
@@ -130,10 +124,14 @@ export default function ProjectInboxPage() {
         {/* Notifications List */}
         <div className="bg-white dark:bg-slate-900 rounded-[32px] shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
           {filteredNotifs.length === 0 ? (
-            <div className="p-12 text-center text-slate-500 dark:text-slate-400">
-              <Bell className="w-12 h-12 mx-auto mb-4 opacity-50" />
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1">You&apos;re all caught up!</h3>
-              <p className="text-sm">No new notifications matching your search.</p>
+            <div className="p-16 text-center text-slate-500 dark:text-slate-400">
+              <div className="w-16 h-16 rounded-2xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto mb-4">
+                <Bell className="w-8 h-8" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-1">No project notifications yet</h3>
+              <p className="text-sm max-w-sm mx-auto">
+                All live updates, AHJ permit clearances, customer survey bookings, and engineer notes will appear here once projects are active.
+              </p>
             </div>
           ) : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800/50">

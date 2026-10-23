@@ -26,36 +26,46 @@ export default function LeadsPage() {
       try {
         const customers = await api.get<any[]>('/business/customers');
         if (isMounted && Array.isArray(customers) && customers.length > 0) {
-          const mapped = customers.map((c, i) => ({
-            id: `LD-${100 + i}`,
-            name: c.name || "Solar Customer",
-            email: c.email || "customer@solarx.in",
-            phone: c.phone || "+91 98112 34567",
-            city: c.address || "New Delhi",
-            roofArea: "1,200 sq.ft",
-            estKw: "6.5 kWp",
-            status: "Qualified" as LeadStatus,
-            source: "Direct Customer Registration",
-            date: c.created_at ? new Date(c.created_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit' }) : "Oct 02"
-          }));
+          const mapped = customers.map((c, i) => {
+            const loc = c.city ? (c.state ? `${c.city}, ${c.state}` : c.city) : (c.address || "Location pending");
+            const phone = c.phone || (c.email ? "Contact via email" : "No phone provided");
+            // Check if user has an active project or was converted
+            const isConverted = (c.project_count && parseInt(c.project_count, 10) > 0);
+            
+            // Check session override if user just clicked convert in this session
+            const sessionConverted = (sessionStorage.getItem(`apnasolar_converted_${c.id}`) === 'true');
+            const initialStatus: LeadStatus = (isConverted || sessionConverted) ? "Converted" : "Qualified";
+
+            return {
+              id: c.id ? `LD-${c.id.substring(0, 6).toUpperCase()}` : `LD-${100 + i}`,
+              dbId: c.id,
+              name: c.name || "Registered Prospect",
+              email: c.email || "No email on record",
+              phone: phone,
+              city: loc,
+              roofArea: isConverted ? "Rooftop EPC Project Active" : "Rooftop Survey Pending",
+              estKw: isConverted ? "5.0 kWp System" : "Capacity On Survey",
+              status: initialStatus,
+              source: "Direct Customer Registration",
+              date: c.created_at ? new Date(c.created_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit' }) : "Recent"
+            };
+          });
           setLeads(mapped);
+          sessionStorage.setItem("apnasolar_leads", JSON.stringify(mapped));
           return;
         }
       } catch (err) {
         console.warn('Backend customers query failed:', err);
       }
 
+      // If backend has no registered customers yet, initialize clean state
       if (isMounted) {
-        setLeads([
-          { 
-            id: "LD-081", name: "Soubhadra Ghosh", email: "soubhadra@solarx.in", phone: "+91 98112 34567", city: "New Delhi", roofArea: "1,200 sq.ft", estKw: "6.5 kWp",
-            status: "Qualified" as LeadStatus, source: "Customer Portal", date: "Oct 15" 
-          },
-          { 
-            id: "LD-080", name: "Dr. Arvind Gupta", email: "dr.gupta@medclinic.in", phone: "+91 98450 12389", city: "Gurugram", roofArea: "2,500 sq.ft", estKw: "12.5 kWp",
-            status: "Contacted" as LeadStatus, source: "Direct Referral", date: "Oct 01" 
-          }
-        ]);
+        const cached = sessionStorage.getItem("apnasolar_leads");
+        if (cached) {
+          try { setLeads(JSON.parse(cached)); } catch { setLeads([]); }
+        } else {
+          setLeads([]);
+        }
       }
     }
 

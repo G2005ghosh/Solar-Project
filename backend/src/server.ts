@@ -10,7 +10,7 @@ const startServer = async () => {
     
     const server = app.listen(PORT, () => {
       console.log(`=================================`);
-      console.log(`🚀 SolarX API Server started!`);
+      console.log(`🚀 ApnaSolar API Server started!`);
       console.log(`🌍 Port: ${PORT}`);
       console.log(`🔗 Health: http://localhost:${PORT}/health`);
       console.log(`=================================`);

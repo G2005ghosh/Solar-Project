@@ -47,7 +47,7 @@ export const CustomerQuotations = () => {
           }));
           setQuotations(mapped);
           setIsDbSynced(true);
-          sessionStorage.setItem('solarx_quotations', JSON.stringify(mapped));
+          sessionStorage.setItem('apnasolar_quotations', JSON.stringify(mapped));
           return;
         }
         setQuotations([]);
@@ -56,7 +56,7 @@ export const CustomerQuotations = () => {
     } catch (err) {
       console.warn('Backend quotations fetch failed, using local cache:', err);
       try {
-        const raw = sessionStorage.getItem('solarx_quotations');
+        const raw = sessionStorage.getItem('apnasolar_quotations');
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed)) {
@@ -105,7 +105,7 @@ export const CustomerQuotations = () => {
     const updated = quotations.filter((q) => q.id !== id);
     setQuotations(updated);
     try {
-      sessionStorage.setItem('solarx_quotations', JSON.stringify(updated));
+      sessionStorage.setItem('apnasolar_quotations', JSON.stringify(updated));
     } catch {}
 
     setIsDeleting(false);
@@ -122,7 +122,7 @@ export const CustomerQuotations = () => {
       <!DOCTYPE html>
       <html>
         <head>
-          <title>SolarX Quotation - ${q.id}</title>
+          <title>ApnaSolar Quotation - ${q.id}</title>
           <style>
             body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #1e293b; padding: 40px; }
             .header { display: flex; justify-content: space-between; border-bottom: 2px solid #2563eb; padding-bottom: 20px; }
@@ -142,7 +142,7 @@ export const CustomerQuotations = () => {
         <body>
           <div class="header">
             <div>
-              <div class="logo">SolarX</div>
+              <div class="logo">ApnaSolar</div>
               <div style="font-size: 13px; color: #64748b; margin-top: 4px;">Engineered Solar EPC Solutions</div>
             </div>
             <div class="meta">
@@ -169,7 +169,7 @@ export const CustomerQuotations = () => {
             <p style="font-size: 12px; color: #047857; margin: 4px 0 0;">${q.warranty || "Includes 25-Year Performance Warranty & DISCOM Net-Metering approval support."}</p>
           </div>
           <div class="footer">
-            Generated via SolarX Platform • Certified Tier-1 Equipment Standards
+            Generated via ApnaSolar Platform • Certified Tier-1 Equipment Standards
           </div>
           <script>
             window.onload = function() { window.print(); }
@@ -182,13 +182,13 @@ export const CustomerQuotations = () => {
 
   const handleConfirmAdvance = (q: QuotationItem) => {
     try {
-      // 1. Mark advance paid in solarx_quotations
-      const savedQuotes = JSON.parse(sessionStorage.getItem('solarx_quotations') || '[]');
+      // 1. Mark advance paid in apnasolar_quotations
+      const savedQuotes = JSON.parse(sessionStorage.getItem('apnasolar_quotations') || '[]');
       const updatedQuotes = savedQuotes.map((x: QuotationItem) => x.id === q.id ? { ...x, advancePaid: true, status: 'ADVANCE_PAID' } : x);
-      sessionStorage.setItem('solarx_quotations', JSON.stringify(updatedQuotes));
+      sessionStorage.setItem('apnasolar_quotations', JSON.stringify(updatedQuotes));
 
-      // 2. Also register or update in solarx_projects so it immediately progresses into active project execution
-      const existingProjects = JSON.parse(sessionStorage.getItem('solarx_projects') || '[]');
+      // 2. Also register or update in apnasolar_projects so it immediately progresses into active project execution
+      const existingProjects = JSON.parse(sessionStorage.getItem('apnasolar_projects') || '[]');
       const panelsCount = (q.bomSummary && typeof q.bomSummary === 'string' && q.bomSummary.includes('x'))
         ? q.bomSummary.split('x')[0]?.trim()
         : '12';
@@ -211,7 +211,7 @@ export const CustomerQuotations = () => {
 
       if (!existingProjects.some((p: { id: string }) => p.id === newProject.id)) {
         existingProjects.unshift(newProject);
-        sessionStorage.setItem('solarx_projects', JSON.stringify(existingProjects));
+        sessionStorage.setItem('apnasolar_projects', JSON.stringify(existingProjects));
       }
     } catch (e) {
       console.error(e);

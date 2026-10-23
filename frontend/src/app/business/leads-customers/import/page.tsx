@@ -155,7 +155,7 @@ export default function ImportLeadsPage() {
                 <Loader2 className="w-16 h-16 text-indigo-600 animate-spin mx-auto" />
                 <div>
                   <h3 className="text-2xl font-bold text-slate-900 dark:text-white">Importing Leads...</h3>
-                  <p className="text-slate-500 mt-2">Writing data securely into your SolarX CRM.</p>
+                  <p className="text-slate-500 mt-2">Writing data securely into your ApnaSolar CRM.</p>
                 </div>
               </motion.div>
             )}

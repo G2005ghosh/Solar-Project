@@ -40,8 +40,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (res && res.authenticated && res.user) {
         setUser(res.user);
         if (typeof window !== "undefined") {
-          localStorage.setItem("solarx_user", JSON.stringify(res.user));
-          sessionStorage.setItem("solarx_user", JSON.stringify(res.user));
+          sessionStorage.setItem("apnasolar_user", JSON.stringify(res.user));
         }
         setIsLoading(false);
         return;
@@ -53,7 +52,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // 2. Check local/session cached user
     if (typeof window !== "undefined") {
       try {
-        const stored = sessionStorage.getItem("solarx_user") || localStorage.getItem("solarx_user");
+        const stored = sessionStorage.getItem("apnasolar_user");
         if (stored) {
           const parsed = JSON.parse(stored);
           setUser(parsed);
@@ -79,8 +78,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (isMounted && res && res.authenticated && res.user) {
           setUser(res.user);
           if (typeof window !== "undefined") {
-            localStorage.setItem("solarx_user", JSON.stringify(res.user));
-            sessionStorage.setItem("solarx_user", JSON.stringify(res.user));
+            sessionStorage.setItem("apnasolar_user", JSON.stringify(res.user));
           }
           setIsLoading(false);
           return;
@@ -91,7 +89,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       if (typeof window !== "undefined") {
         try {
-          const stored = sessionStorage.getItem("solarx_user") || localStorage.getItem("solarx_user");
+          const stored = sessionStorage.getItem("apnasolar_user");
           if (stored && isMounted) {
             const parsed = JSON.parse(stored);
             setUser(parsed);
@@ -121,10 +119,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       console.warn("Logout endpoint error:", err);
     }
     if (typeof window !== "undefined") {
-      localStorage.removeItem("solarx_user");
-      sessionStorage.removeItem("solarx_user");
-      localStorage.removeItem("solarx_token");
-      sessionStorage.removeItem("solarx_token");
+      sessionStorage.removeItem("apnasolar_user");
+      sessionStorage.removeItem("apnasolar_token");
     }
     setUser(null);
     router.push("/login");

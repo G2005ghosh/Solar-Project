@@ -25,7 +25,7 @@ export default function CreateServiceRequestPage() {
     setIsSubmitting(true);
     
     // Fetch existing tickets or initialize empty array
-    const existingData = localStorage.getItem("solarx_service_requests");
+    const existingData = sessionStorage.getItem("apnasolar_service_requests");
     let currentRequests = [];
     if (existingData) {
       currentRequests = JSON.parse(existingData);
@@ -46,9 +46,9 @@ export default function CreateServiceRequestPage() {
       notes: formData.notes
     };
 
-    // Save to localStorage
+    // Save to sessionStorage
     const updatedRequests = [newTicket, ...currentRequests];
-    localStorage.setItem("solarx_service_requests", JSON.stringify(updatedRequests));
+    sessionStorage.setItem("apnasolar_service_requests", JSON.stringify(updatedRequests));
 
     // Simulate network delay then redirect
     setTimeout(() => {

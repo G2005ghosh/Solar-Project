@@ -21,7 +21,7 @@ export default function OverviewPage({ params }: { params: Promise<{ id: string 
 
   React.useEffect(() => {
     Promise.resolve().then(() => {
-      const saved = localStorage.getItem("solarx_projects");
+      const saved = sessionStorage.getItem("apnasolar_projects");
       if (saved) {
         const allProjects = JSON.parse(saved);
         const found = allProjects.find((p: { id: string }) => p.id === projectId);

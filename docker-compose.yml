@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: solarx-postgres
+    container_name: apnasolar-postgres
     restart: always
     environment:
       POSTGRES_USER: postgres

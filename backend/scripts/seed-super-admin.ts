@@ -22,7 +22,7 @@ async function main() {
 
     const upsertRes = await pool.query(
       `INSERT INTO users (email, name, role, password, address, city, state, pincode)
-       VALUES ($1, $2, $3, $4, 'SolarX Headquarters, Tech Park', 'New Delhi', 'Delhi', '110001')
+       VALUES ($1, $2, $3, $4, 'ApnaSolar Headquarters, Tech Park', 'New Delhi', 'Delhi', '110001')
        ON CONFLICT (email) 
        DO UPDATE SET role = EXCLUDED.role, password = EXCLUDED.password, name = EXCLUDED.name
        RETURNING *;`,

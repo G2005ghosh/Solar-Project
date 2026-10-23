@@ -41,8 +41,8 @@ export function useProject(initialProjectId?: string) {
     } catch (err: unknown) {
       const errorMsg = err instanceof Error ? err.message : "Failed to fetch projects";
       console.warn("Backend fetch failed, falling back to local projects:", errorMsg);
-      // Fallback to localStorage sync for offline resilience
-      const saved = localStorage.getItem("solarx_projects");
+      // Fallback to sessionStorage sync for offline resilience
+      const saved = sessionStorage.getItem("apnasolar_projects");
       if (saved) {
         const parsed: Project[] = JSON.parse(saved);
         setProjects(parsed);
@@ -66,7 +66,7 @@ export function useProject(initialProjectId?: string) {
     } catch (err: unknown) {
       const errorMsg = err instanceof Error ? err.message : "Failed to load project details";
       console.warn(`Backend fetch for project ${id} failed, checking local:`, errorMsg);
-      const saved = localStorage.getItem("solarx_projects");
+      const saved = sessionStorage.getItem("apnasolar_projects");
       if (saved) {
         const all: Project[] = JSON.parse(saved);
         const match = all.find(p => p.id === id) || null;
@@ -89,12 +89,12 @@ export function useProject(initialProjectId?: string) {
         metadata
       }).catch(async () => {
         // Fallback local update if offline
-        const saved = localStorage.getItem("solarx_projects");
+        const saved = sessionStorage.getItem("apnasolar_projects");
         const list: Project[] = saved ? JSON.parse(saved) : [];
         const index = list.findIndex(p => p.id === id);
         if (index !== -1) {
           list[index].status = newStatus;
-          localStorage.setItem("solarx_projects", JSON.stringify(list));
+          sessionStorage.setItem("apnasolar_projects", JSON.stringify(list));
           return list[index];
         }
         throw new Error("Project not found locally");
@@ -117,11 +117,11 @@ export function useProject(initialProjectId?: string) {
     try {
       await api.post(`/business/assignments`, { projectId, techId, techName }).catch(() => {
         // Local state fallback
-        const saved = localStorage.getItem("solarx_projects");
+        const saved = sessionStorage.getItem("apnasolar_projects");
         if (saved) {
           const list: Project[] = JSON.parse(saved);
           const updated = list.map(p => p.id === projectId ? { ...p, assignedTo: techName || techId } : p);
-          localStorage.setItem("solarx_projects", JSON.stringify(updated));
+          sessionStorage.setItem("apnasolar_projects", JSON.stringify(updated));
         }
       });
 

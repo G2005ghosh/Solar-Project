@@ -45,7 +45,7 @@ interface QuoteTemplate {
   sourceTemplateId?: string;
 }
 
-const STORAGE_KEY = "solarx_quote_templates";
+const STORAGE_KEY = "apnasolar_quote_templates";
 
 const DEFAULT_TEMPLATES: QuoteTemplate[] = [
   {
@@ -53,7 +53,7 @@ const DEFAULT_TEMPLATES: QuoteTemplate[] = [
     proposalOption: "turnkey", status: "ACTIVE", isDefault: false, isOrgTemplate: false,
     referenceCapacity: "5", proposalTitle: "Solar proposal", validityDays: "15",
     priceTaxBasis: "Use item tax settings", subsidy: "0",
-    sourceSubtitle: "SolarX baseline • v1 • frozen when used",
+    sourceSubtitle: "ApnaSolar baseline • v1 • frozen when used",
     scalingRules: [{ id: "r1", category: "module", item: "540W Mono PERC Panel", scaleBy: "Per panel", factor: "1", minimum: "1", unit: "pcs", unitPrice: "14500", gst: "5", hsn: "85414011" }],
     specifications: "Tier-1 brand 540-550W mono PERC modules with 25-year linear performance warranty.",
     warrantyTerms: [
@@ -66,7 +66,7 @@ const DEFAULT_TEMPLATES: QuoteTemplate[] = [
     proposalOption: "DCR", status: "ACTIVE", isDefault: false, isOrgTemplate: false,
     referenceCapacity: "6", proposalTitle: "Solar proposal", validityDays: "15",
     priceTaxBasis: "Use item tax settings", subsidy: "0",
-    sourceSubtitle: "SolarX baseline • v1 • frozen when used",
+    sourceSubtitle: "ApnaSolar baseline • v1 • frozen when used",
     scalingRules: [{ id: "r2", category: "module", item: "Emmvee 580W Bifacial", scaleBy: "Per panel", factor: "1", minimum: "1", unit: "pcs", unitPrice: "16200", gst: "5", hsn: "85414011" }],
     specifications: "Emmvee 580W bifacial TOPCon modules with DCR compliance for government subsidy.",
     warrantyTerms: [
@@ -74,13 +74,13 @@ const DEFAULT_TEMPLATES: QuoteTemplate[] = [
     ],
   },
   {
-    id: "TPL-003", name: "SolarX reviewed 3 kW rooftop baseline", program: "All programs", rules: 9,
+    id: "TPL-003", name: "ApnaSolar reviewed 3 kW rooftop baseline", program: "All programs", rules: 9,
     proposalOption: "reviewed platform baseline", status: "ACTIVE", isDefault: false, isOrgTemplate: false,
     referenceCapacity: "3", proposalTitle: "Solar proposal", validityDays: "15",
     priceTaxBasis: "Use item tax settings", subsidy: "78000",
-    sourceSubtitle: "SolarX baseline • v1 • frozen when used",
+    sourceSubtitle: "ApnaSolar baseline • v1 • frozen when used",
     scalingRules: [{ id: "r3", category: "module", item: "500W Mono PERC Panel", scaleBy: "Per panel", factor: "1", minimum: "6", unit: "pcs", unitPrice: "13000", gst: "5", hsn: "85414011" }],
-    specifications: "SolarX verified 3 kW baseline package with modules, hybrid inverter, structure, DBs, earthing kit.",
+    specifications: "ApnaSolar verified 3 kW baseline package with modules, hybrid inverter, structure, DBs, earthing kit.",
     warrantyTerms: [
       { id: "w1", title: "Comprehensive EPC Warranty", description: "5-year free comprehensive system maintenance and warranty support included." }
     ],
@@ -126,14 +126,14 @@ export default function TemplateManager({
   useEffect(() => {
     if (!open) return;
     const timer = setTimeout(() => {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = sessionStorage.getItem(STORAGE_KEY);
       setTemplates(saved ? JSON.parse(saved) : DEFAULT_TEMPLATES);
-      if (!saved) localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_TEMPLATES));
+      if (!saved) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_TEMPLATES));
     }, 0);
     return () => clearTimeout(timer);
   }, [open]);
 
-  const save = (u: QuoteTemplate[]) => { setTemplates(u); localStorage.setItem(STORAGE_KEY, JSON.stringify(u)); };
+  const save = (u: QuoteTemplate[]) => { setTemplates(u); sessionStorage.setItem(STORAGE_KEY, JSON.stringify(u)); };
 
   const handleSaveDraft = () => {
     if (!editing) return;
@@ -214,14 +214,14 @@ export default function TemplateManager({
         advancePaid: false,
       };
 
-      // 3. Save into solarx_quotations in localStorage
+      // 3. Save into apnasolar_quotations in sessionStorage
       try {
-        const rawQuotes = localStorage.getItem("solarx_quotations");
+        const rawQuotes = sessionStorage.getItem("apnasolar_quotations");
         const existingQuotes = rawQuotes ? JSON.parse(rawQuotes) : [];
         const nextQuotes = [newQuotePayload, ...existingQuotes.filter((q: { id: string }) => q.id !== newQuoteId)];
-        localStorage.setItem("solarx_quotations", JSON.stringify(nextQuotes));
+        sessionStorage.setItem("apnasolar_quotations", JSON.stringify(nextQuotes));
       } catch (err) {
-        console.error("Failed to save published quote to localStorage:", err);
+        console.error("Failed to save published quote to sessionStorage:", err);
       }
 
       // 4. Save into backend PostgreSQL database
@@ -515,7 +515,7 @@ export default function TemplateManager({
                       {t.name || "Untitled"}
                     </button>
                     <p className="text-[10.5px] text-slate-400 mt-0.5 truncate flex items-center gap-1.5">
-                      <span>{t.sourceSubtitle || (t.isOrgTemplate ? "Organization • v1 • frozen when used" : "SolarX baseline • v1 • frozen when used")}</span>
+                      <span>{t.sourceSubtitle || (t.isOrgTemplate ? "Organization • v1 • frozen when used" : "ApnaSolar baseline • v1 • frozen when used")}</span>
                     </p>
                   </div>
                 </div>
@@ -606,4 +606,3 @@ export default function TemplateManager({
     </div>
   );
 }
-

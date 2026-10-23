@@ -20,8 +20,7 @@ export default function InstallerHeader() {
     () => {
       try {
         return (
-          sessionStorage.getItem("solarx_user") ||
-          localStorage.getItem("solarx_user")
+          sessionStorage.getItem("apnasolar_user")
         );
       } catch {
         return null;
@@ -42,7 +41,7 @@ export default function InstallerHeader() {
 
   const displayName = (isMounted && activeUser?.name) || "Field Installer";
   const displayRole = (isMounted && activeUser?.role) || "Installer";
-  const displayEmail = (isMounted && (activeUser as any)?.email) || "installer@solarx.in";
+  const displayEmail = (isMounted && (activeUser as any)?.email) || "installer@apnasolar.in";
 
   // Derive initials
   const initials = useMemo(() => {
@@ -64,10 +63,10 @@ export default function InstallerHeader() {
       console.warn("Logout error:", e);
     }
     if (typeof window !== "undefined") {
-      sessionStorage.removeItem("solarx_token");
-      sessionStorage.removeItem("solarx_user");
-      localStorage.removeItem("solarx_token");
-      localStorage.removeItem("solarx_user");
+      sessionStorage.removeItem("apnasolar_token");
+      sessionStorage.removeItem("apnasolar_user");
+      sessionStorage.removeItem("apnasolar_token");
+      sessionStorage.removeItem("apnasolar_user");
     }
     router.push("/login");
   };

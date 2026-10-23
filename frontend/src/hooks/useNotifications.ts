@@ -30,7 +30,7 @@ export function useNotifications(autoFetch = true) {
     } catch (err: unknown) {
       const errorMsg = err instanceof Error ? err.message : "Network error";
       console.warn("Backend notifications endpoint unreachable, checking local notifications:", errorMsg);
-      const saved = localStorage.getItem("solarx_notifications");
+      const saved = sessionStorage.getItem("apnasolar_notifications");
       if (saved) {
         const parsed: NotificationItem[] = JSON.parse(saved);
         setNotifications(parsed);
@@ -61,11 +61,11 @@ export function useNotifications(autoFetch = true) {
     try {
       setNotifications(prev => prev.map(n => ({ ...n, is_read: true, isRead: true })));
       // Also update local cache
-      const saved = localStorage.getItem("solarx_notifications");
+      const saved = sessionStorage.getItem("apnasolar_notifications");
       if (saved) {
         const list: NotificationItem[] = JSON.parse(saved);
         const updated = list.map(n => ({ ...n, is_read: true, isRead: true }));
-        localStorage.setItem("solarx_notifications", JSON.stringify(updated));
+        sessionStorage.setItem("apnasolar_notifications", JSON.stringify(updated));
       }
       return true;
     } catch (err: unknown) {
@@ -84,10 +84,10 @@ export function useNotifications(autoFetch = true) {
     };
     setNotifications(prev => [newItem, ...prev]);
 
-    // Save to localStorage
-    const saved = localStorage.getItem("solarx_notifications");
+    // Save to sessionStorage
+    const saved = sessionStorage.getItem("apnasolar_notifications");
     const list: NotificationItem[] = saved ? JSON.parse(saved) : [];
-    localStorage.setItem("solarx_notifications", JSON.stringify([newItem, ...list]));
+    sessionStorage.setItem("apnasolar_notifications", JSON.stringify([newItem, ...list]));
   }, []);
 
   useEffect(() => {

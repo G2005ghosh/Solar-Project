@@ -71,8 +71,8 @@ export default function SchedulePage() {
 
   useEffect(() => {
     Promise.resolve().then(() => {
-      const teamRaw = sessionStorage.getItem("solarx_field_team");
-      const projRaw = sessionStorage.getItem("solarx_projects");
+      const teamRaw = sessionStorage.getItem("apnasolar_field_team");
+      const projRaw = sessionStorage.getItem("apnasolar_projects");
       if (!teamRaw || !projRaw) return;
 
       const team: StoredTechMember[] = JSON.parse(teamRaw);
@@ -97,7 +97,7 @@ export default function SchedulePage() {
           
           // Save back to session storage so other pages sync up
           const updatedAll = allProjects.map(p => p.id === lastProject.id ? lastProject : p);
-          sessionStorage.setItem("solarx_projects", JSON.stringify(updatedAll));
+          sessionStorage.setItem("apnasolar_projects", JSON.stringify(updatedAll));
         }
       }
 

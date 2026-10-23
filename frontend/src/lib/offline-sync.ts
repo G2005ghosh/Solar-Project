@@ -13,7 +13,7 @@ export interface SyncTask {
 }
 
 export class OfflineSyncManager {
-  private static QUEUE_KEY = 'solarx_sync_queue';
+  private static QUEUE_KEY = 'apnasolar_sync_queue';
 
   static async addTask(task: Omit<SyncTask, 'id' | 'status' | 'retryCount'>) {
     const queue = this.getQueue();
@@ -65,14 +65,14 @@ export class OfflineSyncManager {
   }
 
   private static getQueue(): SyncTask[] {
-    if (typeof localStorage === 'undefined') return [];
-    const data = localStorage.getItem(this.QUEUE_KEY);
+    if (typeof sessionStorage === 'undefined') return [];
+    const data = sessionStorage.getItem(this.QUEUE_KEY);
     return data ? JSON.parse(data) : [];
   }
 
   private static saveQueue(queue: SyncTask[]) {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(this.QUEUE_KEY, JSON.stringify(queue));
+    if (typeof sessionStorage === 'undefined') return;
+    sessionStorage.setItem(this.QUEUE_KEY, JSON.stringify(queue));
   }
 }
 

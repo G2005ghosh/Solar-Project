@@ -102,7 +102,7 @@ export default function GSTPage() {
   useEffect(() => {
     Promise.resolve().then(() => {
       try {
-        const saved = localStorage.getItem("solarx_gst_transactions");
+        const saved = sessionStorage.getItem("apnasolar_gst_transactions");
         if (saved) {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed) && parsed.length > 0) {
@@ -110,7 +110,7 @@ export default function GSTPage() {
             return;
           }
         }
-        localStorage.setItem("solarx_gst_transactions", JSON.stringify(DEFAULT_GST_DATA));
+        sessionStorage.setItem("apnasolar_gst_transactions", JSON.stringify(DEFAULT_GST_DATA));
       } catch (e) {
         console.error("Failed to load GST data", e);
       }
@@ -120,7 +120,7 @@ export default function GSTPage() {
   const persistTransactions = (newTx: GSTTransaction[]) => {
     setTransactions(newTx);
     try {
-      localStorage.setItem("solarx_gst_transactions", JSON.stringify(newTx));
+      sessionStorage.setItem("apnasolar_gst_transactions", JSON.stringify(newTx));
     } catch (e) {
       console.error("Failed to persist GST transactions", e);
     }
@@ -143,7 +143,7 @@ export default function GSTPage() {
 
     setTimeout(() => {
       const gstr3bReport = `========================================================================
-SOLARX ENTERPRISE - FORM GSTR-3B SUMMARY RETURN
+APNASOLAR ENTERPRISE - FORM GSTR-3B SUMMARY RETURN
 Tax Period: ${selectedMonth}
 Filing Status: Verified & Draft Generated
 Generated At: ${new Date().toLocaleString()}
@@ -186,7 +186,7 @@ Note: This certified summary complies with Section 39 of the CGST Act, 2017.
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `GSTR-3B_${selectedMonth.replace(" ", "_")}_SolarX.txt`;
+      link.download = `GSTR-3B_${selectedMonth.replace(" ", "_")}_ApnaSolar.txt`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

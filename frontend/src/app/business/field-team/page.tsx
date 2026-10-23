@@ -1,5 +1,7 @@
 "use client";
 
+import { api } from "@/lib/api";
+
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
@@ -9,23 +11,25 @@ import {
   BatteryCharging, Wrench, ShieldCheck, Zap, X
 } from "lucide-react";
 
-const DUMMY_TEAM = [
-  { id: "TM-01", name: "Rajesh Kumar", role: "Certified Surveyor Lead", phone: "+91 98221 00991", status: "On Site Survey", location: "Sector 8 (John Doe Site)", task: "Rooftop boundary and tilt verification", color: "text-blue-500 bg-blue-500/10 border-blue-500/20" },
-  { id: "TM-02", name: "Aakash Verma", role: "Master Solar Electrician", phone: "+91 98771 44552", status: "In Transit", location: "Apex Agro Mill (Phase 2)", task: "Inverter bi-directional sync testing", color: "text-amber-500 bg-amber-500/10 border-amber-500/20" },
-  { id: "TM-03", name: "Sunil Rawat", role: "Structure Specialist", phone: "+91 99112 88334", status: "Available", location: "Central Warehouse (Noida)", task: "Awaiting next deployment dispatch", color: "text-emerald-500 bg-emerald-500/10 border-emerald-500/20" },
-  { id: "TM-04", name: "Priya Sharma", role: "Grid Integration Engineer", phone: "+91 98443 11223", status: "Inspecting", location: "TechCorp HQ (Austin)", task: "Final DISCOM meter checking", color: "text-purple-500 bg-purple-500/10 border-purple-500/20" },
-];
+const DUMMY_TEAM: any[] = [];
 
-const METRICS = [
-  { title: "Total Technicians", value: "24", icon: Users, color: "text-blue-500", bg: "bg-blue-500/10" },
-  { title: "Active on Site", value: "14", icon: Zap, color: "text-amber-500", bg: "bg-amber-500/10" },
-  { title: "Available Now", value: "8", icon: CheckCircle2, color: "text-emerald-500", bg: "bg-emerald-500/10" },
-  { title: "In Transit", value: "2", icon: Clock, color: "text-purple-500", bg: "bg-purple-500/10" },
-];
+function getTeamMetrics(teamList: any[]) {
+  const total = teamList.length;
+  const onSite = teamList.filter(t => t.status === 'On Site Survey' || t.status === 'Inspecting').length;
+  const available = teamList.filter(t => t.status === 'Available').length;
+  const inTransit = teamList.filter(t => t.status === 'In Transit').length;
+
+  return [
+    { title: "Total Technicians", value: total.toString(), icon: Users, color: "text-blue-500", bg: "bg-blue-500/10" },
+    { title: "Active on Site", value: onSite.toString(), icon: Zap, color: "text-amber-500", bg: "bg-amber-500/10" },
+    { title: "Available Now", value: available.toString(), icon: CheckCircle2, color: "text-emerald-500", bg: "bg-emerald-500/10" },
+    { title: "In Transit", value: inTransit.toString(), icon: Clock, color: "text-purple-500", bg: "bg-purple-500/10" },
+  ];
+}
 
 export default function FieldTeamPage() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [team, setTeam] = useState<any[]>(DUMMY_TEAM);
+  const [team, setTeam] = useState<any[]>([]);
   const [projects, setProjects] = useState<any[]>([]);
   
   // Modal State
@@ -37,17 +41,71 @@ export default function FieldTeamPage() {
   });
 
   React.useEffect(() => {
-    const saved = localStorage.getItem("solarx_field_team");
-    if (saved) {
-      setTeam(JSON.parse(saved));
-    } else {
-      localStorage.setItem("solarx_field_team", JSON.stringify(DUMMY_TEAM));
+    let isMounted = true;
+
+    async function fetchTeamAndProjects() {
+      // 1. Fetch real team from backend database
+      try {
+        const teamData = await api.get<any[]>('/business/team');
+        if (isMounted && Array.isArray(teamData) && teamData.length > 0) {
+          // Filter field-related roles
+          const fieldRoles = ['Field Lead', 'Lead Tech', 'Installer', 'Electrician', 'Surveyor', 'Engineer'];
+          const fieldMembers = teamData.filter(u => 
+            fieldRoles.some(r => (u.role || '').toLowerCase().includes(r.toLowerCase()))
+          );
+
+          const roleColors: Record<string, string> = {
+            'Field Lead': 'text-blue-500 bg-blue-500/10 border-blue-500/20',
+            'Lead Tech': 'text-amber-500 bg-amber-500/10 border-amber-500/20',
+            'Installer': 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20',
+            'Surveyor': 'text-purple-500 bg-purple-500/10 border-purple-500/20',
+          };
+
+          const mapped = (fieldMembers.length > 0 ? fieldMembers : teamData).map((m: any, idx: number) => ({
+            id: m.id || `TM-${idx + 1}`,
+            name: m.name || 'Field Technician',
+            role: m.role || 'Certified Solar Tech',
+            phone: m.phone || '+91 98765 43210',
+            status: m.status === 'Active' ? 'Available' : (m.status || 'Available'),
+            location: m.phone ? 'Dispatched / On Field' : 'Central Warehouse',
+            task: m.role?.includes('Lead') ? 'Overseeing site compliance & safety' : 'Awaiting project dispatch assignment',
+            color: roleColors[m.role] || 'text-blue-500 bg-blue-500/10 border-blue-500/20'
+          }));
+
+          setTeam(mapped);
+          sessionStorage.setItem("apnasolar_field_team", JSON.stringify(mapped));
+        } else {
+          // Check session storage
+          const saved = sessionStorage.getItem("apnasolar_field_team");
+          if (saved && isMounted) {
+            try { setTeam(JSON.parse(saved)); } catch {}
+          }
+        }
+      } catch (err) {
+        console.warn('Backend team fetch failed:', err);
+        const saved = sessionStorage.getItem("apnasolar_field_team");
+        if (saved && isMounted) {
+          try { setTeam(JSON.parse(saved)); } catch {}
+        }
+      }
+
+      // 2. Fetch projects from database for project assignment
+      try {
+        const dbProjects = await api.get<any[]>('/business/projects');
+        if (isMounted && Array.isArray(dbProjects)) {
+          setProjects(dbProjects);
+          sessionStorage.setItem("apnasolar_projects", JSON.stringify(dbProjects));
+        }
+      } catch (err) {
+        const savedProjects = sessionStorage.getItem("apnasolar_projects");
+        if (savedProjects && isMounted) {
+          try { setProjects(JSON.parse(savedProjects)); } catch {}
+        }
+      }
     }
 
-    const savedProjects = localStorage.getItem("solarx_projects");
-    if (savedProjects) {
-      setProjects(JSON.parse(savedProjects));
-    }
+    fetchTeamAndProjects();
+    return () => { isMounted = false; };
   }, []);
 
   const handleDispatch = (e: React.FormEvent) => {
@@ -71,7 +129,7 @@ export default function FieldTeamPage() {
     });
 
     setTeam(updatedTeam);
-    localStorage.setItem("solarx_field_team", JSON.stringify(updatedTeam));
+    sessionStorage.setItem("apnasolar_field_team", JSON.stringify(updatedTeam));
 
     if (project) {
       const initials = assigningTech.name.split(' ').map((n: string) => n[0]).join('').toUpperCase().substring(0, 2);
@@ -88,7 +146,7 @@ export default function FieldTeamPage() {
         }
         return p;
       });
-      localStorage.setItem("solarx_projects", JSON.stringify(updatedProjects));
+      sessionStorage.setItem("apnasolar_projects", JSON.stringify(updatedProjects));
       setProjects(updatedProjects);
     }
 

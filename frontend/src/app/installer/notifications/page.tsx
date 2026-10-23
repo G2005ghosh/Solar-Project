@@ -21,21 +21,21 @@ export default function NotificationsPage() {
   useEffect(() => {
     // Load persisted read/deleted state from sessionStorage
     const savedState: Record<string, { read: boolean; deleted: boolean }> = JSON.parse(
-      sessionStorage.getItem("solarx_notif_state") || "{}"
+      sessionStorage.getItem("apnasolar_notif_state") || "{}"
     );
 
     // Build dynamic notifications from sessionStorage
     const built: Notification[] = [];
 
     // Dynamic notifications: only added if technician has an active assigned job/task
-    const savedTeam = sessionStorage.getItem("solarx_field_team");
+    const savedTeam = sessionStorage.getItem("apnasolar_field_team");
     if (savedTeam) {
       try {
         const team = JSON.parse(savedTeam);
         const me = team[0]; // simulated logged-in user
 
         if (me?.assignedProjectId) {
-          const savedProjects = sessionStorage.getItem("solarx_projects");
+          const savedProjects = sessionStorage.getItem("apnasolar_projects");
           if (savedProjects) {
             const projects = JSON.parse(savedProjects);
             const project = projects.find((p: { id: string; name: string; size: string; type: string; address: string }) => p.id === me.assignedProjectId);
@@ -71,12 +71,12 @@ export default function NotificationsPage() {
   const saveState = (updated: Notification[]) => {
     // Persist the current read/deleted state keyed by notification ID
     const existing: Record<string, { read: boolean; deleted: boolean }> = JSON.parse(
-      sessionStorage.getItem("solarx_notif_state") || "{}"
+      sessionStorage.getItem("apnasolar_notif_state") || "{}"
     );
     updated.forEach(n => {
       existing[n.id] = { read: n.read, deleted: false };
     });
-    sessionStorage.setItem("solarx_notif_state", JSON.stringify(existing));
+    sessionStorage.setItem("apnasolar_notif_state", JSON.stringify(existing));
   };
 
   const markAllRead = () => {
@@ -94,10 +94,10 @@ export default function NotificationsPage() {
   const deleteNotif = (id: string) => {
     // Mark as deleted in persisted state
     const existing: Record<string, { read: boolean; deleted: boolean }> = JSON.parse(
-      sessionStorage.getItem("solarx_notif_state") || "{}"
+      sessionStorage.getItem("apnasolar_notif_state") || "{}"
     );
     existing[id] = { read: true, deleted: true };
-    sessionStorage.setItem("solarx_notif_state", JSON.stringify(existing));
+    sessionStorage.setItem("apnasolar_notif_state", JSON.stringify(existing));
     setNotifications(prev => prev.filter(n => n.id !== id));
   };
 

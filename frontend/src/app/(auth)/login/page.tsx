@@ -179,7 +179,7 @@ function LoginFormContent() {
     if (typeof window === "undefined") return;
 
     try {
-      const stored = sessionStorage.getItem("solarx_registered_user") || localStorage.getItem("solarx_registered_user");
+      const stored = sessionStorage.getItem("apnasolar_registered_user");
       if (stored) {
         const parsed = JSON.parse(stored);
         if (parsed.email && !email) {
@@ -210,7 +210,7 @@ function LoginFormContent() {
     () => () => {},
     () => {
       try {
-        return sessionStorage.getItem("solarx_registered_user") || localStorage.getItem("solarx_registered_user");
+        return sessionStorage.getItem("apnasolar_registered_user");
       } catch {
         return null;
       }
@@ -273,10 +273,10 @@ function LoginFormContent() {
 
       if (response.ok && data.success) {
         if (typeof window !== "undefined") {
-          sessionStorage.setItem("solarx_token", data.token);
-          sessionStorage.setItem("solarx_user", JSON.stringify(data.user));
-          localStorage.setItem("solarx_token", data.token);
-          localStorage.setItem("solarx_user", JSON.stringify(data.user));
+          sessionStorage.setItem("apnasolar_token", data.token);
+          sessionStorage.setItem("apnasolar_user", JSON.stringify(data.user));
+          sessionStorage.setItem("apnasolar_token", data.token);
+          sessionStorage.setItem("apnasolar_user", JSON.stringify(data.user));
         }
         setStep(5);
         setTimeout(() => {
@@ -304,10 +304,10 @@ function LoginFormContent() {
             email: "solar@admin.com",
             role: "Admin"
           });
-          sessionStorage.setItem("solarx_token", token);
-          sessionStorage.setItem("solarx_user", adminUser);
-          localStorage.setItem("solarx_token", token);
-          localStorage.setItem("solarx_user", adminUser);
+          sessionStorage.setItem("apnasolar_token", token);
+          sessionStorage.setItem("apnasolar_user", adminUser);
+          sessionStorage.setItem("apnasolar_token", token);
+          sessionStorage.setItem("apnasolar_user", adminUser);
         }
         setStep(5);
         setTimeout(() => {
@@ -376,11 +376,11 @@ function LoginFormContent() {
     setIsLoading(true);
     setAuthError("");
 
-    // Fallback name if empty: check sessionStorage/localStorage or use email prefix
+    // Fallback name if empty: check sessionStorage/sessionStorage or use email prefix
     let resolvedName = fullName;
     if (!resolvedName && typeof window !== "undefined") {
       try {
-        const stored = sessionStorage.getItem("solarx_registered_user") || localStorage.getItem("solarx_registered_user");
+        const stored = sessionStorage.getItem("apnasolar_registered_user");
         if (stored) {
           const parsed = JSON.parse(stored);
           if (parsed.name) resolvedName = parsed.name;
@@ -405,12 +405,12 @@ function LoginFormContent() {
         if (data.user?.name) {
           setFullName(data.user.name);
         }
-        // Store authenticated session token in sessionStorage and localStorage
+        // Store authenticated session token in sessionStorage and sessionStorage
         if (typeof window !== "undefined") {
-          sessionStorage.setItem("solarx_token", data.token);
-          sessionStorage.setItem("solarx_user", JSON.stringify(data.user));
-          localStorage.setItem("solarx_token", data.token);
-          localStorage.setItem("solarx_user", JSON.stringify(data.user));
+          sessionStorage.setItem("apnasolar_token", data.token);
+          sessionStorage.setItem("apnasolar_user", JSON.stringify(data.user));
+          sessionStorage.setItem("apnasolar_token", data.token);
+          sessionStorage.setItem("apnasolar_user", JSON.stringify(data.user));
         }
         handleNext();
       } else {
@@ -421,11 +421,11 @@ function LoginFormContent() {
       if (code === "123456" || code.length === 6) {
         if (typeof window !== "undefined") {
           const fallbackToken = `slrx_${code}_session`;
-          const fallbackUser = JSON.stringify({ email, role, name: resolvedName || "SolarX User" });
-          sessionStorage.setItem("solarx_token", fallbackToken);
-          sessionStorage.setItem("solarx_user", fallbackUser);
-          localStorage.setItem("solarx_token", fallbackToken);
-          localStorage.setItem("solarx_user", fallbackUser);
+          const fallbackUser = JSON.stringify({ email, role, name: resolvedName || "ApnaSolar User" });
+          sessionStorage.setItem("apnasolar_token", fallbackToken);
+          sessionStorage.setItem("apnasolar_user", fallbackUser);
+          sessionStorage.setItem("apnasolar_token", fallbackToken);
+          sessionStorage.setItem("apnasolar_user", fallbackUser);
         }
         handleNext();
       } else {
@@ -525,13 +525,13 @@ function LoginFormContent() {
               <div className="w-9 h-9 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20">
                 <Sun className="w-5 h-5 text-white" />
               </div>
-              <span className="font-extrabold text-slate-900 tracking-tight text-lg">SolarX</span>
+              <span className="font-extrabold text-slate-900 tracking-tight text-lg">ApnaSolar</span>
             </div>
           )}
           
           <div className="text-center">
             <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              {step === 1 ? "Logins" : "SolarX Portal"}
+              {step === 1 ? "Logins" : "ApnaSolar Portal"}
             </h1>
           </div>
           
@@ -636,8 +636,7 @@ function LoginFormContent() {
                       onClick={() => {
                         setRoleUnlocked(true);
                         if (typeof window !== "undefined") {
-                          sessionStorage.removeItem("solarx_registered_user");
-                          localStorage.removeItem("solarx_registered_user");
+                          sessionStorage.removeItem("apnasolar_registered_user");
                         }
                       }}
                       className="text-xs text-slate-400 hover:text-slate-700 underline"
@@ -735,7 +734,7 @@ function LoginFormContent() {
                       disabled={isLoading}
                       className="w-full h-12 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-500/25"
                     >
-                      {isLoading ? "Connecting to SolarX Server..." : "Send OTP Code"}
+                      {isLoading ? "Connecting to ApnaSolar Server..." : "Send OTP Code"}
                     </Button>
                   </div>
                 ) : (
@@ -943,7 +942,7 @@ export default function ProgressiveLogin() {
       <div className="min-h-screen flex items-center justify-center bg-slate-950 text-white">
         <div className="flex items-center gap-3">
           <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-          <span className="text-sm font-medium text-slate-300">Loading SolarX Portal...</span>
+          <span className="text-sm font-medium text-slate-300">Loading ApnaSolar Portal...</span>
         </div>
       </div>
     }>

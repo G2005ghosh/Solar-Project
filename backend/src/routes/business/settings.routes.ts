@@ -4,9 +4,9 @@ const router = Router();
 
 // In-memory persistent configuration store
 let businessSettings = {
-  companyName: 'SolarX Energy Platforms Ltd.',
-  email: 'enterprise@solarx.in',
-  address: 'SolarX Innovation Tower, DLF CyberCity, Phase III, Gurugram, Haryana - 122002',
+  companyName: 'ApnaSolar Energy Platforms Ltd.',
+  email: 'enterprise@apnasolar.in',
+  address: 'ApnaSolar Innovation Tower, DLF CyberCity, Phase III, Gurugram, Haryana - 122002',
   gstin: '07AAACS1429B1Z2',
   currency: 'INR',
   autoDiscomFiling: true,

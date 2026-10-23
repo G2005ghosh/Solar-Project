@@ -72,17 +72,17 @@ export default function BookSurvey() {
         submittedAt: new Date().toISOString()
       };
 
-      // 2. Persist to localStorage solarx_surveys
+      // 2. Persist to sessionStorage apnasolar_surveys
       try {
-        const existingSurveys = JSON.parse(localStorage.getItem("solarx_surveys") || "[]");
-        localStorage.setItem("solarx_surveys", JSON.stringify([newSurvey, ...existingSurveys]));
+        const existingSurveys = JSON.parse(sessionStorage.getItem("apnasolar_surveys") || "[]");
+        sessionStorage.setItem("apnasolar_surveys", JSON.stringify([newSurvey, ...existingSurveys]));
       } catch (err) {
         console.error("Failed saving survey", err);
       }
 
-      // 3. Persist project to solarx_projects so it syncs with Business Projects & Field Team dispatch
+      // 3. Persist project to apnasolar_projects so it syncs with Business Projects & Field Team dispatch
       try {
-        const existingProjects = JSON.parse(localStorage.getItem("solarx_projects") || "[]");
+        const existingProjects = JSON.parse(sessionStorage.getItem("apnasolar_projects") || "[]");
         const newProject = {
           id: newProjectId,
           name: `${formData.name}'s Rooftop`,
@@ -96,14 +96,14 @@ export default function BookSurvey() {
           team: ["RK"],
           assignedTechIds: ["TM-01"]
         };
-        localStorage.setItem("solarx_projects", JSON.stringify([newProject, ...existingProjects]));
+        sessionStorage.setItem("apnasolar_projects", JSON.stringify([newProject, ...existingProjects]));
       } catch (err) {
         console.error("Failed saving project sync", err);
       }
 
       // 4. Update customer session profile for portal login continuity
       try {
-        localStorage.setItem("solarx_customer_profile", JSON.stringify({
+        sessionStorage.setItem("apnasolar_customer_profile", JSON.stringify({
           name: formData.name,
           email: formData.email,
           address: formData.address,

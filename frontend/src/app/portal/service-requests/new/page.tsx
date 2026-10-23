@@ -64,10 +64,10 @@ export default function RaiseServiceTicketPage() {
 
     setTimeout(async () => {
       try {
-        const raw = localStorage.getItem("solarx_service_tickets");
+        const raw = sessionStorage.getItem("apnasolar_service_tickets");
         const list = raw ? JSON.parse(raw) : [];
         list.unshift(newTicket);
-        localStorage.setItem("solarx_service_tickets", JSON.stringify(list));
+        sessionStorage.setItem("apnasolar_service_tickets", JSON.stringify(list));
 
         // Sync to PostgreSQL Backend
         await fetch('http://localhost:5000/api/portal/service-tickets', {

@@ -61,13 +61,13 @@ export default function ReportsPage() {
   // Load from sessionStorage
   useEffect(() => {
     try {
-      const saved = sessionStorage.getItem("solarx_compliance_reports");
+      const saved = sessionStorage.getItem("apnasolar_compliance_reports");
       if (saved) {
         setSlots(JSON.parse(saved));
       }
-      const savedNotes = sessionStorage.getItem("solarx_compliance_notes");
+      const savedNotes = sessionStorage.getItem("apnasolar_compliance_notes");
       if (savedNotes) setTechnicalNotes(savedNotes);
-      const savedSig = sessionStorage.getItem("solarx_compliance_signature");
+      const savedSig = sessionStorage.getItem("apnasolar_compliance_signature");
       if (savedSig) {
         setSignatureDone(true);
         setSignatureData(savedSig);
@@ -80,7 +80,7 @@ export default function ReportsPage() {
   const saveSlots = (newSlots: AssetSlot[]) => {
     setSlots(newSlots);
     try {
-      sessionStorage.setItem("solarx_compliance_reports", JSON.stringify(newSlots));
+      sessionStorage.setItem("apnasolar_compliance_reports", JSON.stringify(newSlots));
     } catch (e) {
       console.warn(e);
     }
@@ -171,7 +171,7 @@ export default function ReportsPage() {
     ctx.fillRect(0, canvas.height - 48, canvas.width, 48);
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold 18px monospace";
-    ctx.fillText(`SolarX AHJ Audit • ${activeSlot.title} • Verified: ${timeStr}`, 20, canvas.height - 18);
+    ctx.fillText(`ApnaSolar AHJ Audit • ${activeSlot.title} • Verified: ${timeStr}`, 20, canvas.height - 18);
 
     const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
     const sizeMb = ((dataUrl.length * 0.75) / (1024 * 1024)).toFixed(1);
@@ -256,9 +256,9 @@ export default function ReportsPage() {
     }
 
     // 2. Clear out session storage for a clean fresh slate
-    sessionStorage.removeItem("solarx_compliance_reports");
-    sessionStorage.removeItem("solarx_compliance_notes");
-    sessionStorage.removeItem("solarx_compliance_signature");
+    sessionStorage.removeItem("apnasolar_compliance_reports");
+    sessionStorage.removeItem("apnasolar_compliance_notes");
+    sessionStorage.removeItem("apnasolar_compliance_signature");
 
     setPushStatus("✓ Compliance assets saved & pushed to cloud! Refreshing page...");
 
@@ -380,7 +380,7 @@ export default function ReportsPage() {
                 value={technicalNotes}
                 onChange={(e) => {
                   setTechnicalNotes(e.target.value);
-                  sessionStorage.setItem("solarx_compliance_notes", e.target.value);
+                  sessionStorage.setItem("apnasolar_compliance_notes", e.target.value);
                 }}
                 className="w-full rounded-2xl border-slate-300 bg-white shadow-inner focus:border-blue-500 focus:ring-blue-500 text-xs p-4 h-40 resize-none transition-colors outline-none"
                 placeholder="Log torque variances, wire run deviations, or customer requests here. This data syncs directly to the engineering team."
@@ -398,7 +398,7 @@ export default function ReportsPage() {
                     onClick={() => {
                       setSignatureDone(false);
                       setSignatureData(null);
-                      sessionStorage.removeItem("solarx_compliance_signature");
+                      sessionStorage.removeItem("apnasolar_compliance_signature");
                     }}
                     className="text-[11px] font-semibold text-rose-500 hover:text-rose-700"
                   >
@@ -717,7 +717,7 @@ export default function ReportsPage() {
                       const dataUrl = canvas.toDataURL("image/png");
                       setSignatureData(dataUrl);
                       setSignatureDone(true);
-                      sessionStorage.setItem("solarx_compliance_signature", dataUrl);
+                      sessionStorage.setItem("apnasolar_compliance_signature", dataUrl);
                       setIsSigningModalOpen(false);
                     }}
                     className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold gap-1.5 shadow-md"

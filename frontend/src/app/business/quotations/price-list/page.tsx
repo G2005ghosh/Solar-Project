@@ -44,7 +44,7 @@ export default function PriceListPage() {
   const [items, setItems] = useState<InventoryItem[]>(() => {
     if (typeof window !== "undefined") {
       try {
-        const stored = localStorage.getItem("solarx_inventory_catalog");
+        const stored = sessionStorage.getItem("apnasolar_inventory_catalog");
         if (stored) {
           const parsed = JSON.parse(stored);
           if (Array.isArray(parsed) && parsed.length > 0) {
@@ -72,11 +72,11 @@ export default function PriceListPage() {
   });
   const [formError, setFormError] = useState("");
 
-  // Save changes to localStorage
+  // Save changes to sessionStorage
   const saveItems = (updated: InventoryItem[]) => {
     setItems(updated);
     try {
-      localStorage.setItem("solarx_inventory_catalog", JSON.stringify(updated));
+      sessionStorage.setItem("apnasolar_inventory_catalog", JSON.stringify(updated));
     } catch {}
   };
 

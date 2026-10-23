@@ -15,7 +15,7 @@ export const LANDING_CONTENT = {
   hero: {
     badge: "Next-Gen Clean Energy Infrastructure",
     title: "Solar Engineering, EPC Workflow & Grid Intelligence",
-    subtitle: "From 3D LiDAR roof CAD design to PM Surya Ghar subsidies and dispatch management—SolarX powers India's high-velocity residential and commercial solar installers.",
+    subtitle: "From 3D LiDAR roof CAD design to PM Surya Ghar subsidies and dispatch management—ApnaSolar powers India's high-velocity residential and commercial solar installers.",
     ctaPrimary: { label: "Launch Solar Calculator", href: "/calculator" },
     ctaSecondary: { label: "EPC Business Portal", href: "/business" },
   },
@@ -53,7 +53,7 @@ export const LANDING_CONTENT = {
   ] as FeatureItem[],
   contact: {
     phone: "+91 (800) 456-7890",
-    email: "contact@solarx.in",
-    address: "SolarX CleanTech Tower, Electronic City, Bengaluru, Karnataka 560100",
+    email: "contact@apnasolar.in",
+    address: "ApnaSolar CleanTech Tower, Electronic City, Bengaluru, Karnataka 560100",
   }
 };

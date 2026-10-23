@@ -5,9 +5,9 @@ import { UserPlus, HardHat, Wrench, ShieldCheck, Mail, Phone } from "lucide-reac
 
 export default function AssignPage() {
   const [team, setTeam] = useState([
-    { id: 1, name: "Marcus Reed", role: "Project Manager", email: "marcus.r@solarx.com", phone: "555-0102", icon: ShieldCheck, color: "text-purple-600", bg: "bg-purple-100 dark:bg-purple-500/20" },
-    { id: 2, name: "Alice Lindholm", role: "Lead Engineer", email: "alice.l@solarx.com", phone: "555-0199", icon: Wrench, color: "text-blue-600", bg: "bg-blue-100 dark:bg-blue-500/20" },
-    { id: 3, name: "John Smith", role: "Master Electrician", email: "john.s@solarx.com", phone: "555-0144", icon: HardHat, color: "text-amber-600", bg: "bg-amber-100 dark:bg-amber-500/20" },
+    { id: 1, name: "Marcus Reed", role: "Project Manager", email: "marcus.r@apnasolar.com", phone: "555-0102", icon: ShieldCheck, color: "text-purple-600", bg: "bg-purple-100 dark:bg-purple-500/20" },
+    { id: 2, name: "Alice Lindholm", role: "Lead Engineer", email: "alice.l@apnasolar.com", phone: "555-0199", icon: Wrench, color: "text-blue-600", bg: "bg-blue-100 dark:bg-blue-500/20" },
+    { id: 3, name: "John Smith", role: "Master Electrician", email: "john.s@apnasolar.com", phone: "555-0144", icon: HardHat, color: "text-amber-600", bg: "bg-amber-100 dark:bg-amber-500/20" },
   ]);
 
   const handleAddMember = () => {
@@ -19,7 +19,7 @@ export default function AssignPage() {
       id: Date.now(),
       name,
       role,
-      email: `${name.split(' ')[0].toLowerCase()}@solarx.com`,
+      email: `${name.split(' ')[0].toLowerCase()}@apnasolar.com`,
       phone: "555-0000",
       icon: UserPlus,
       color: "text-emerald-600",

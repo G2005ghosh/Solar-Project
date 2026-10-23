@@ -45,12 +45,12 @@ interface UserProfileData {
 
 const getInitialProfile = (): UserProfileData => {
   let loadedName = 'Customer';
-  let loadedEmail = 'customer@solarx.in';
+  let loadedEmail = 'customer@apnasolar.in';
   let loadedRole = 'Consumer / Residential';
 
   if (typeof window !== 'undefined') {
     // 1. Check logged-in user session (Highest precedence)
-    const storedUser = sessionStorage.getItem('solarx_user') || localStorage.getItem('solarx_user');
+    const storedUser = sessionStorage.getItem('apnasolar_user');
     let sessionUser: { name?: string; email?: string; role?: string } | null = null;
     if (storedUser) {
       try {
@@ -59,7 +59,7 @@ const getInitialProfile = (): UserProfileData => {
     }
 
     // 2. Check registered user fallback
-    const regUser = sessionStorage.getItem('solarx_registered_user') || localStorage.getItem('solarx_registered_user');
+    const regUser = sessionStorage.getItem('apnasolar_registered_user');
     let registeredUser: { name?: string; email?: string; role?: string } | null = null;
     if (regUser) {
       try {
@@ -79,7 +79,7 @@ const getInitialProfile = (): UserProfileData => {
     }
 
     // 3. Check customer profile custom overrides (ONLY if matching the current user's email)
-    const savedProfile = localStorage.getItem('solarx_customer_profile');
+    const savedProfile = sessionStorage.getItem('apnasolar_customer_profile');
     let customProfile: Partial<UserProfileData> = {};
     if (savedProfile) {
       try {
@@ -149,8 +149,7 @@ export const CustomerProfile = () => {
     () => {
       try {
         return (
-          sessionStorage.getItem('solarx_active_subscription') ||
-          localStorage.getItem('solarx_active_subscription')
+          sessionStorage.getItem('apnasolar_active_subscription')
         );
       } catch {
         return null;
@@ -223,17 +222,16 @@ export const CustomerProfile = () => {
     setIsEditing(false);
 
     if (typeof window !== 'undefined') {
-      localStorage.setItem('solarx_customer_profile', JSON.stringify(formData));
+      sessionStorage.setItem('apnasolar_customer_profile', JSON.stringify(formData));
       
       // Keep session updated as well
-      const storedUser = sessionStorage.getItem('solarx_user') || localStorage.getItem('solarx_user');
+      const storedUser = sessionStorage.getItem('apnasolar_user');
       if (storedUser) {
         try {
           const parsed = JSON.parse(storedUser);
           parsed.name = formData.name;
           parsed.email = formData.email;
-          sessionStorage.setItem('solarx_user', JSON.stringify(parsed));
-          localStorage.setItem('solarx_user', JSON.stringify(parsed));
+          sessionStorage.setItem('apnasolar_user', JSON.stringify(parsed));
         } catch {}
       }
     }
@@ -1185,7 +1183,7 @@ export const CustomerProfile = () => {
                 </div>
                 <div>
                   <h3 className="font-extrabold text-slate-900 text-lg">Complete Your Plan Payment</h3>
-                  <p className="text-xs text-slate-500">Secure 256-bit encrypted checkout for SolarX</p>
+                  <p className="text-xs text-slate-500">Secure 256-bit encrypted checkout for ApnaSolar</p>
                 </div>
               </div>
               <button 
@@ -1382,8 +1380,7 @@ export const CustomerProfile = () => {
                         };
 
                         try {
-                          sessionStorage.setItem('solarx_active_subscription', JSON.stringify(subscriptionRecord));
-                          localStorage.setItem('solarx_active_subscription', JSON.stringify(subscriptionRecord));
+                          sessionStorage.setItem('apnasolar_active_subscription', JSON.stringify(subscriptionRecord));
                         } catch {}
 
                         setIsPaying(false);
@@ -1428,4 +1425,3 @@ export const CustomerProfile = () => {
 };
 
 export default CustomerProfile;
-

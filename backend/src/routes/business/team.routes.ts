@@ -35,7 +35,7 @@ router.post('/', async (req: Request, res: Response) => {
 
     const assignedRole = role || 'Installer';
     const assignedStatus = status || 'Active';
-    const userPass = password || 'SolarX@2026';
+    const userPass = password || 'ApnaSolar@2026';
 
     const insertResult = await query(
       `INSERT INTO users (email, name, role, status, password, phone, created_at, updated_at)

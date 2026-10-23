@@ -57,14 +57,14 @@ export default function ServiceRequestsPage() {
             notes: t.description || ""
           }));
           setRequests(mapped);
-          localStorage.setItem("solarx_service_requests", JSON.stringify(mapped));
+          sessionStorage.setItem("apnasolar_service_requests", JSON.stringify(mapped));
           return;
         }
       } catch (err) {
         console.warn('Backend business service-requests query failed:', err);
       }
 
-      const saved = localStorage.getItem("solarx_service_requests");
+      const saved = sessionStorage.getItem("apnasolar_service_requests");
       if (saved && isMounted) {
         setRequests(JSON.parse(saved));
       } else if (isMounted) {
@@ -84,13 +84,13 @@ export default function ServiceRequestsPage() {
   const handleUpdateStatus = (id: string, newStatus: RequestStatus) => {
     const updated = requests.map(req => req.id === id ? { ...req, status: newStatus } : req);
     setRequests(updated);
-    localStorage.setItem("solarx_service_requests", JSON.stringify(updated));
+    sessionStorage.setItem("apnasolar_service_requests", JSON.stringify(updated));
   };
 
   const handleDeleteTicket = (id: string) => {
     const updated = requests.filter(req => req.id !== id);
     setRequests(updated);
-    localStorage.setItem("solarx_service_requests", JSON.stringify(updated));
+    sessionStorage.setItem("apnasolar_service_requests", JSON.stringify(updated));
     if (expandedRow === id) setExpandedRow(null);
   };
 

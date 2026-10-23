@@ -96,7 +96,7 @@ export default function Monitoring() {
               lastSyncTime: t.last_sync_time || (t.is_hardware_connected ? "Live sync active" : "No hardware connected")
             };
             setTelemetry(mapped);
-            localStorage.setItem('solarx_telemetry', JSON.stringify(mapped));
+            sessionStorage.setItem('apnasolar_telemetry', JSON.stringify(mapped));
             return;
           }
         }
@@ -105,7 +105,7 @@ export default function Monitoring() {
       }
 
       try {
-        const rawTelemetry = localStorage.getItem('solarx_telemetry');
+        const rawTelemetry = sessionStorage.getItem('apnasolar_telemetry');
         if (rawTelemetry && isMounted) {
           setTelemetry(JSON.parse(rawTelemetry));
         }
@@ -120,7 +120,7 @@ export default function Monitoring() {
 
   const saveTelemetry = (data: TelemetryData) => {
     setTelemetry(data);
-    localStorage.setItem('solarx_telemetry', JSON.stringify(data));
+    sessionStorage.setItem('apnasolar_telemetry', JSON.stringify(data));
   };
 
   // Action: Pair Inverter

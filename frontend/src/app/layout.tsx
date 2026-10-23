@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SolarX - Modern Solar SaaS",
+  title: "ApnaSolar - Modern Solar SaaS",
   description: "End-to-end solar project management platform.",
 };
 

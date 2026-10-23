@@ -55,8 +55,8 @@ export default function CreateInvoicePage() {
       status
     };
     
-    const existing = JSON.parse(localStorage.getItem("solarx_invoices") || "[]");
-    localStorage.setItem("solarx_invoices", JSON.stringify([newInvoice, ...existing]));
+    const existing = JSON.parse(sessionStorage.getItem("apnasolar_invoices") || "[]");
+    sessionStorage.setItem("apnasolar_invoices", JSON.stringify([newInvoice, ...existing]));
   };
 
   const handleSaveDraft = () => {

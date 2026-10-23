@@ -16,7 +16,7 @@ export default function CustomerSolarAIPage() {
     {
       id: "welcome-1",
       role: "ai",
-      content: "Hello! I'm your SolarX Customer AI assistant. I can help analyze your rooftop generation, estimate monthly electricity savings, explain net metering with your DISCOM, or answer questions about your solar panels and inverters. What would you like to know?"
+      content: "Hello! I'm your ApnaSolar Customer AI assistant. I can help analyze your rooftop generation, estimate monthly electricity savings, explain net metering with your DISCOM, or answer questions about your solar panels and inverters. What would you like to know?"
     }
   ]);
   const [inputValue, setInputValue] = useState("");

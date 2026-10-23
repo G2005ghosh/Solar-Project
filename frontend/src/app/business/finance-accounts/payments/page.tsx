@@ -71,11 +71,11 @@ export default function PaymentsPage() {
     purpose: ""
   });
 
-  // Load from localStorage on mount
+  // Load from sessionStorage on mount
   useEffect(() => {
     Promise.resolve().then(() => {
       try {
-        const saved = localStorage.getItem("solarx_outgoing_payments");
+        const saved = sessionStorage.getItem("apnasolar_outgoing_payments");
         if (saved) {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed) && parsed.length > 0) {
@@ -83,9 +83,9 @@ export default function PaymentsPage() {
             return;
           }
         }
-        localStorage.setItem("solarx_outgoing_payments", JSON.stringify(DEFAULT_PAYMENTS));
+        sessionStorage.setItem("apnasolar_outgoing_payments", JSON.stringify(DEFAULT_PAYMENTS));
       } catch (err) {
-        console.error("Failed to load payments from localStorage", err);
+        console.error("Failed to load payments from sessionStorage", err);
       }
     });
   }, []);
@@ -93,7 +93,7 @@ export default function PaymentsPage() {
   const persistPayments = (newList: OutgoingPayment[]) => {
     setPayments(newList);
     try {
-      localStorage.setItem("solarx_outgoing_payments", JSON.stringify(newList));
+      sessionStorage.setItem("apnasolar_outgoing_payments", JSON.stringify(newList));
     } catch (err) {
       console.error("Failed to persist outgoing payments", err);
     }

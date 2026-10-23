@@ -57,7 +57,7 @@ export default function InstallerDashboard() {
       }
 
       if (allProjects.length === 0) {
-        const savedProjects = sessionStorage.getItem("solarx_projects");
+        const savedProjects = sessionStorage.getItem("apnasolar_projects");
         if (savedProjects) {
           try {
             allProjects = JSON.parse(savedProjects);
@@ -68,7 +68,7 @@ export default function InstallerDashboard() {
       }
 
       // Check current logged-in user from session storage
-      const sessionUserRaw = sessionStorage.getItem("solarx_user") || sessionStorage.getItem("solarx_registered_user");
+      const sessionUserRaw = sessionStorage.getItem("apnasolar_user") || sessionStorage.getItem("apnasolar_registered_user");
       let activeUserName: string | null = null;
       if (sessionUserRaw) {
         try {
@@ -103,7 +103,7 @@ export default function InstallerDashboard() {
       const efficiency = myAssignedProjects.length > 0 ? Math.min(100, Math.round((completedProjects.length / myAssignedProjects.length) * 100)) : 0;
       const computedStats = { jobsDone: completedProjects.length, hoursLogged, efficiency };
       setStats(computedStats);
-      sessionStorage.setItem("solarx_installer_stats", JSON.stringify(computedStats));
+      sessionStorage.setItem("apnasolar_installer_stats", JSON.stringify(computedStats));
 
       // Build weekly chart: for new technicians with 0 assigned projects, all days are 0 hrs / 0 jobs
       const dayBases = [
@@ -122,8 +122,8 @@ export default function InstallerDashboard() {
         jobs: myAssignedProjects.length > 0 ? d.jobs : 0 
       }));
       setWeeklyData(computedWeekly);
-      sessionStorage.setItem("solarx_installer_weekly", JSON.stringify(computedWeekly));
-      sessionStorage.setItem("solarx_installer_weekly", JSON.stringify(computedWeekly));
+      sessionStorage.setItem("apnasolar_installer_weekly", JSON.stringify(computedWeekly));
+      sessionStorage.setItem("apnasolar_installer_weekly", JSON.stringify(computedWeekly));
     }
     loadInstallerData();
     return () => { isMounted = false; };

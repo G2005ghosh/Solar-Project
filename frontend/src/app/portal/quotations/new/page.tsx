@@ -82,7 +82,7 @@ export default function NewQuotationPage() {
 
   const handleGenerate = () => {
     const qid = "QTN-" + new Date().getFullYear() + "-" + Math.floor(Math.random() * 900 + 100);
-    const saved = JSON.parse(localStorage.getItem("solarx_quotations") || "[]");
+    const saved = JSON.parse(sessionStorage.getItem("apnasolar_quotations") || "[]");
 
     const validDate = new Date();
     validDate.setDate(validDate.getDate() + 14);
@@ -101,7 +101,7 @@ export default function NewQuotationPage() {
     };
 
     saved.unshift(newQuote);
-    localStorage.setItem("solarx_quotations", JSON.stringify(saved));
+    sessionStorage.setItem("apnasolar_quotations", JSON.stringify(saved));
     setGenerated(true);
     setTimeout(() => router.push("/portal/quotations"), 1500);
   };

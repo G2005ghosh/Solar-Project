@@ -28,10 +28,10 @@ export const CustomerSiteDesigner = () => {
       const res = await api.get<SiteDesignItem[]>('/portal/designs');
       if (Array.isArray(res)) {
         setDrafts(res);
-        sessionStorage.setItem('solarx_saved_designs', JSON.stringify(res));
+        sessionStorage.setItem('apnasolar_saved_designs', JSON.stringify(res));
       } else {
         // Check sessionStorage fallback
-        const localRaw = sessionStorage.getItem('solarx_saved_designs');
+        const localRaw = sessionStorage.getItem('apnasolar_saved_designs');
         if (localRaw) {
           try {
             setDrafts(JSON.parse(localRaw));
@@ -44,7 +44,7 @@ export const CustomerSiteDesigner = () => {
       }
     } catch (err) {
       console.warn('Failed to fetch designs from API, reading session storage:', err);
-      const localRaw = sessionStorage.getItem('solarx_saved_designs');
+      const localRaw = sessionStorage.getItem('apnasolar_saved_designs');
       if (localRaw) {
         try {
           setDrafts(JSON.parse(localRaw));
@@ -83,7 +83,7 @@ export const CustomerSiteDesigner = () => {
     // Update local state and sessionStorage
     const updated = drafts.filter(d => d.id !== id);
     setDrafts(updated);
-    sessionStorage.setItem('solarx_saved_designs', JSON.stringify(updated));
+    sessionStorage.setItem('apnasolar_saved_designs', JSON.stringify(updated));
   };
 
   const formatDate = (dateStr?: string) => {

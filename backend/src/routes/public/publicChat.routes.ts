@@ -4,7 +4,7 @@ const router = Router();
 
 router.post('/message', (req: Request, res: Response) => {
   const { message = '' } = req.body;
-  let reply = 'SolarX systems generate clean power with 25-year performance warranties. Would you like to schedule a free site survey?';
+  let reply = 'ApnaSolar systems generate clean power with 25-year performance warranties. Would you like to schedule a free site survey?';
 
   if (message.toLowerCase().includes('subsidy')) {
     reply = 'Under PM Surya Ghar Muft Bijli Yojana, residential rooftop systems receive up to ₹78,000 direct central DBT subsidy into your bank account!';
@@ -14,7 +14,7 @@ router.post('/message', (req: Request, res: Response) => {
 
   res.json({
     reply,
-    sender: 'SolarX AI Assistant',
+    sender: 'ApnaSolar AI Assistant',
     timestamp: new Date().toISOString()
   });
 });

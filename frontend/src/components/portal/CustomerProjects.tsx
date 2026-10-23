@@ -43,7 +43,7 @@ export const CustomerProjects = () => {
             }));
             setProjects(mapped);
             setIsDbSynced(true);
-            sessionStorage.setItem('solarx_projects', JSON.stringify(mapped));
+            sessionStorage.setItem('apnasolar_projects', JSON.stringify(mapped));
             return;
           }
           setProjects([]);
@@ -52,7 +52,7 @@ export const CustomerProjects = () => {
         console.warn('Backend DB fetch failed, falling back to local state:', err);
         // Fallback to sessionStorage only if backend is unreachable
         try {
-          const raw = sessionStorage.getItem('solarx_projects');
+          const raw = sessionStorage.getItem('apnasolar_projects');
           if (raw && isMounted) {
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed)) {
@@ -79,7 +79,7 @@ export const CustomerProjects = () => {
     const updated = projects.filter(p => p.id !== projectId);
     setProjects(updated);
     try {
-      sessionStorage.setItem('solarx_projects', JSON.stringify(updated));
+      sessionStorage.setItem('apnasolar_projects', JSON.stringify(updated));
     } catch (err) {
       console.error(err);
     }

@@ -21,14 +21,14 @@ export default function AMCPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
 
-  // Sync with localStorage on mount
+  // Sync with sessionStorage on mount
   React.useEffect(() => {
     Promise.resolve().then(() => {
-      const saved = localStorage.getItem("solarx_amc_contracts");
+      const saved = sessionStorage.getItem("apnasolar_amc_contracts");
       if (saved) {
         setContracts(JSON.parse(saved));
       } else {
-        localStorage.setItem("solarx_amc_contracts", JSON.stringify(INITIAL_AMC_CONTRACTS));
+        sessionStorage.setItem("apnasolar_amc_contracts", JSON.stringify(INITIAL_AMC_CONTRACTS));
       }
     });
   }, []);
@@ -41,7 +41,7 @@ export default function AMCPage() {
   const handleDeleteContract = (id: string) => {
     const updated = contracts.filter(c => c.id !== id);
     setContracts(updated);
-    localStorage.setItem("solarx_amc_contracts", JSON.stringify(updated));
+    sessionStorage.setItem("apnasolar_amc_contracts", JSON.stringify(updated));
   };
 
   const getStatusStyle = (status: string) => {

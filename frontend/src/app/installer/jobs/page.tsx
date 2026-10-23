@@ -23,7 +23,7 @@ export default function JobsRedirect() {
     let isMounted = true;
     async function routeToJob() {
       // 1. Identify the logged-in installer
-      const sessionUserRaw = sessionStorage.getItem("solarx_user") || sessionStorage.getItem("solarx_registered_user");
+      const sessionUserRaw = sessionStorage.getItem("apnasolar_user") || sessionStorage.getItem("apnasolar_registered_user");
       let activeUserName: string | null = null;
       if (sessionUserRaw) {
         try {

@@ -21,7 +21,7 @@ export default function FinancePage() {
 
   React.useEffect(() => {
     if (typeof window !== "undefined") {
-      const savedTab = sessionStorage.getItem("solarx_finance_tab");
+      const savedTab = sessionStorage.getItem("apnasolar_finance_tab");
       if (savedTab) {
         queueMicrotask(() => {
           setActiveTab(savedTab);
@@ -33,14 +33,14 @@ export default function FinancePage() {
   const handleSelectTab = (tab: string) => {
     setActiveTab(tab);
     if (typeof window !== "undefined") {
-      sessionStorage.setItem("solarx_finance_tab", tab);
+      sessionStorage.setItem("apnasolar_finance_tab", tab);
     }
   };
   const [activeFollowUp, setActiveFollowUp] = useState("all");
   const [invoices, setInvoices] = useState<InvoiceRecord[]>(() => {
     if (typeof window !== "undefined") {
       try {
-        const saved = localStorage.getItem("solarx_invoices");
+        const saved = sessionStorage.getItem("apnasolar_invoices");
         if (saved) return JSON.parse(saved);
       } catch {}
     }
@@ -65,7 +65,7 @@ export default function FinancePage() {
   const handleDeleteInvoice = (id: string) => {
     const updated = invoices.filter(inv => inv.id !== id);
     setInvoices(updated);
-    localStorage.setItem("solarx_invoices", JSON.stringify(updated));
+    sessionStorage.setItem("apnasolar_invoices", JSON.stringify(updated));
   };
 
   const today = new Date();

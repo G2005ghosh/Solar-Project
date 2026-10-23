@@ -26,7 +26,7 @@ export default function Header() {
       <div className="container mx-auto px-6 flex justify-between items-center">
         <Link href="/" className="flex items-center gap-2 group">
           <Sun className="w-8 h-8 text-primary group-hover:rotate-180 transition-transform duration-700" />
-          <span className="text-xl font-bold tracking-tight text-slate-900">SolarX</span>
+          <span className="text-xl font-bold tracking-tight text-slate-900">ApnaSolar</span>
         </Link>
         
         <nav className="hidden md:flex gap-8 items-center text-sm font-medium text-slate-700">

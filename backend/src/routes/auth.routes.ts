@@ -3,8 +3,8 @@ import jwt from 'jsonwebtoken';
 import { query } from '../config/db';
 
 const router = Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'solarx_super_secure_jwt_secret_key_2026';
-const COOKIE_NAME = 'solarx_auth_token';
+const JWT_SECRET = process.env.JWT_SECRET || 'apnasolar_super_secure_jwt_secret_key_2026';
+const COOKIE_NAME = 'apnasolar_auth_token';
 
 // Helper to set HttpOnly Secure Cookie
 export const setAuthCookie = (res: Response, token: string) => {
@@ -50,32 +50,32 @@ userStore.set('solar@admin.com', {
   password: 'admin1234',
   createdAt: new Date().toISOString()
 });
-userStore.set('admin@solarx.in', {
+userStore.set('admin@apnasolar.in', {
   id: 'usr_demo_admin',
   name: 'Demo Administrator',
-  email: 'admin@solarx.in',
+  email: 'admin@apnasolar.in',
   role: 'Admin',
   password: 'admin1234',
   createdAt: new Date().toISOString()
 });
-userStore.set('customer@solarx.in', {
+userStore.set('customer@apnasolar.in', {
   id: 'usr_demo_customer',
   name: 'Demo Citizen',
-  email: 'customer@solarx.in',
+  email: 'customer@apnasolar.in',
   role: 'Customer',
   createdAt: new Date().toISOString()
 });
-userStore.set('soubhadra@solarx.in', {
+userStore.set('soubhadra@apnasolar.in', {
   id: 'usr_soubhadra',
   name: 'Soubhadra Ghosh',
-  email: 'soubhadra@solarx.in',
+  email: 'soubhadra@apnasolar.in',
   role: 'Customer',
   createdAt: new Date().toISOString()
 });
-userStore.set('installer@solarx.in', {
+userStore.set('installer@apnasolar.in', {
   id: 'usr_demo_installer',
   name: 'Demo Installer',
-  email: 'installer@solarx.in',
+  email: 'installer@apnasolar.in',
   role: 'Installer',
   createdAt: new Date().toISOString()
 });
@@ -135,7 +135,7 @@ router.post('/send-otp', async (req: Request, res: Response) => {
     const effectiveRole = existingUser ? existingUser.role : (role || 'Customer');
 
     otpStore.set(normalizedEmail, { code, expiresAt, role: effectiveRole });
-    console.log(`[SolarX Auth] Generated OTP for ${normalizedEmail} (${effectiveRole}): ${code}`);
+    console.log(`[ApnaSolar Auth] Generated OTP for ${normalizedEmail} (${effectiveRole}): ${code}`);
 
     return res.status(200).json({
       success: true,

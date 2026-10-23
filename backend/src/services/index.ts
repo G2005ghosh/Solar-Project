@@ -1,5 +1,5 @@
 /**
- * Central SolarX Backend Services Registry
+ * Central ApnaSolar Backend Services Registry
  * Exports all operational domain services
  */
 

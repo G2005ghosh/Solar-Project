@@ -85,7 +85,7 @@ export default function SolutionsSection() {
             Solar Solutions Built for <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 bg-clip-text text-transparent">Every Need</span>
           </h2>
           <p className="text-slate-600 text-base md:text-lg mt-3.5 leading-relaxed">
-            From residential rooftops claiming central subsidies to multi-megawatt industrial solar parks, SolarX powers high-yield clean energy transition with precision engineering.
+            From residential rooftops claiming central subsidies to multi-megawatt industrial solar parks, ApnaSolar powers high-yield clean energy transition with precision engineering.
           </p>
         </div>
 

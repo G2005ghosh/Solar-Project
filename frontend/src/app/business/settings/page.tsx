@@ -31,8 +31,7 @@ export default function SettingsPage() {
   const activeSubscription = useMemo(() => {
     if (!isMounted) return null;
     try {
-      const stored = sessionStorage.getItem("solarx_active_subscription") || 
-                     localStorage.getItem("solarx_active_subscription");
+      const stored = sessionStorage.getItem("apnasolar_active_subscription");
       return stored ? JSON.parse(stored) : null;
     } catch {
       return null;
@@ -41,7 +40,7 @@ export default function SettingsPage() {
 
   const [companyLogo, setCompanyLogo] = useState<string | null>(() => {
     if (typeof window !== "undefined") {
-      return localStorage.getItem("solarx_company_logo") || null;
+      return sessionStorage.getItem("apnasolar_company_logo") || null;
     }
     return null;
   });
@@ -67,7 +66,7 @@ export default function SettingsPage() {
       if (dataUrl) {
         setCompanyLogo(dataUrl);
         if (typeof window !== "undefined") {
-          localStorage.setItem("solarx_company_logo", dataUrl);
+          sessionStorage.setItem("apnasolar_company_logo", dataUrl);
         }
       }
     };
@@ -77,7 +76,7 @@ export default function SettingsPage() {
   const handleRemoveLogo = () => {
     setCompanyLogo(null);
     if (typeof window !== "undefined") {
-      localStorage.removeItem("solarx_company_logo");
+      sessionStorage.removeItem("apnasolar_company_logo");
     }
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
@@ -94,7 +93,7 @@ export default function SettingsPage() {
 
     if (typeof window !== "undefined") {
       try {
-        const saved = localStorage.getItem("solarx_notification_prefs");
+        const saved = sessionStorage.getItem("apnasolar_notification_prefs");
         if (saved) {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed) && parsed.length > 0) {
@@ -122,7 +121,7 @@ export default function SettingsPage() {
   const handleSaveNotifications = async () => {
     setIsSavingNotifications(true);
     if (typeof window !== "undefined") {
-      localStorage.setItem("solarx_notification_prefs", JSON.stringify(notifications));
+      sessionStorage.setItem("apnasolar_notification_prefs", JSON.stringify(notifications));
     }
 
     try {
@@ -132,7 +131,7 @@ export default function SettingsPage() {
         body: JSON.stringify({ notifications })
       });
     } catch {
-      // Offline fallback succeeded in localStorage
+      // Offline fallback succeeded in sessionStorage
     } finally {
       setIsSavingNotifications(false);
       setNotificationSavedToast(true);
@@ -145,7 +144,7 @@ export default function SettingsPage() {
   // Sync tab with sessionStorage after mounting on client to prevent SSR hydration mismatch
   React.useEffect(() => {
     if (typeof window !== "undefined") {
-      const savedTab = sessionStorage.getItem("solarx_settings_tab");
+      const savedTab = sessionStorage.getItem("apnasolar_settings_tab");
       if (savedTab) {
         queueMicrotask(() => {
           setActiveTab(savedTab);
@@ -157,7 +156,7 @@ export default function SettingsPage() {
   const handleSelectTab = (tabId: string) => {
     setActiveTab(tabId);
     if (typeof window !== "undefined") {
-      sessionStorage.setItem("solarx_settings_tab", tabId);
+      sessionStorage.setItem("apnasolar_settings_tab", tabId);
     }
   };
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
@@ -316,7 +315,7 @@ export default function SettingsPage() {
   const [is2FaModalOpen, setIs2FaModalOpen] = useState(false);
   const [is2FaEnabled, setIs2FaEnabled] = useState(() => {
     if (typeof window !== "undefined") {
-      return localStorage.getItem("solarx_2fa_enabled") === "true";
+      return sessionStorage.getItem("apnasolar_2fa_enabled") === "true";
     }
     return false;
   });
@@ -325,7 +324,7 @@ export default function SettingsPage() {
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
 
   const totpSecret = "JBSWY3DPEHPK3PXP"; // RFC 3548 Base32 standard secret
-  const totpUri = `otpauth://totp/SolarX%20Enterprise:admin@solarx.in?secret=${totpSecret}&issuer=SolarX`;
+  const totpUri = `otpauth://totp/ApnaSolar%20Enterprise:admin@apnasolar.in?secret=${totpSecret}&issuer=ApnaSolar`;
 
   React.useEffect(() => {
     if (is2FaModalOpen) {
@@ -345,7 +344,7 @@ export default function SettingsPage() {
   // Active Sessions state
   const [sessions, setSessions] = useState([
     { id: "s1", device: "MacBook Pro 16” - Chrome (San Francisco, CA)", ip: "192.168.1.104", time: "Active now", current: true },
-    { id: "s2", device: "iPhone 15 Pro - SolarX Mobile App", ip: "10.0.0.45", time: "Last active 2 hours ago", current: false },
+    { id: "s2", device: "iPhone 15 Pro - ApnaSolar Mobile App", ip: "10.0.0.45", time: "Last active 2 hours ago", current: false },
     { id: "s3", device: "Windows Desktop - Edge (New Delhi, IN)", ip: "115.244.32.18", time: "Last active yesterday", current: false },
   ]);
   const [sessionToast, setSessionToast] = useState<string | null>(null);
@@ -392,7 +391,7 @@ export default function SettingsPage() {
       setIsVerifyingTotp(false);
       setIs2FaEnabled(true);
       if (typeof window !== "undefined") {
-        localStorage.setItem("solarx_2fa_enabled", "true");
+        sessionStorage.setItem("apnasolar_2fa_enabled", "true");
       }
       setIs2FaModalOpen(false);
       setTotpCode("");
@@ -404,7 +403,7 @@ export default function SettingsPage() {
     if (confirm("Are you sure you want to disable 2FA? This lowers your security posture.")) {
       setIs2FaEnabled(false);
       if (typeof window !== "undefined") {
-        localStorage.removeItem("solarx_2fa_enabled");
+        sessionStorage.removeItem("apnasolar_2fa_enabled");
       }
     }
   };
@@ -593,18 +592,18 @@ export default function SettingsPage() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
                       <label className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Company Name</label>
-                      <input type="text" defaultValue="SolarX Energy Platforms Ltd." className="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/50 focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 outline-none transition-all text-sm font-semibold dark:text-white" />
+                      <input type="text" defaultValue="ApnaSolar Energy Platforms Ltd." className="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/50 focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 outline-none transition-all text-sm font-semibold dark:text-white" />
                     </div>
                     <div className="space-y-2">
                       <label className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Support / Operations Email</label>
                       <div className="relative">
                         <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                        <input type="email" defaultValue="enterprise@solarx.in" className="w-full pl-11 pr-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/50 focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 outline-none transition-all text-sm font-semibold dark:text-white" />
+                        <input type="email" defaultValue="enterprise@apnasolar.in" className="w-full pl-11 pr-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/50 focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 outline-none transition-all text-sm font-semibold dark:text-white" />
                       </div>
                     </div>
                     <div className="space-y-2 md:col-span-2">
                       <label className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">HQ Physical Address</label>
-                      <input type="text" defaultValue="SolarX Innovation Tower, DLF CyberCity, Phase III, Gurugram, Haryana - 122002" className="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/50 focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 outline-none transition-all text-sm font-semibold dark:text-white" />
+                      <input type="text" defaultValue="ApnaSolar Innovation Tower, DLF CyberCity, Phase III, Gurugram, Haryana - 122002" className="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/50 focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 outline-none transition-all text-sm font-semibold dark:text-white" />
                     </div>
                   </div>
                 </div>
@@ -1118,7 +1117,7 @@ export default function SettingsPage() {
                   <input 
                     required 
                     type="email" 
-                    placeholder="rahul.sharma@solarx.in" 
+                    placeholder="rahul.sharma@apnasolar.in" 
                     value={newMemberEmail}
                     onChange={(e) => setNewMemberEmail(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-xs font-semibold focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all dark:text-white" 
@@ -1224,7 +1223,7 @@ export default function SettingsPage() {
                   <input 
                     required 
                     type="email" 
-                    placeholder="member@solarx.in" 
+                    placeholder="member@apnasolar.in" 
                     value={inviteExistingEmail}
                     onChange={(e) => setInviteExistingEmail(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-xs font-semibold focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 outline-none transition-all dark:text-white" 

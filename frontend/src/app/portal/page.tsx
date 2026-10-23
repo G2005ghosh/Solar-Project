@@ -60,11 +60,9 @@ export default function CustomerDashboard() {
     () => {
       try {
         return (
-          sessionStorage.getItem('solarx_user') ||
-          localStorage.getItem('solarx_user') ||
-          sessionStorage.getItem('solarx_registered_user') ||
-          localStorage.getItem('solarx_registered_user') ||
-          localStorage.getItem('solarx_customer_profile')
+          sessionStorage.getItem('apnasolar_user') ||
+          sessionStorage.getItem('apnasolar_registered_user') ||
+          sessionStorage.getItem('apnasolar_customer_profile')
         );
       } catch {
         return null;
@@ -98,8 +96,8 @@ export default function CustomerDashboard() {
     let isMountedLocal = true;
     const timer = setTimeout(async () => {
       try {
-        // 1. Read profile from sessionStorage first, then fallback to localStorage
-        const rawProfile = sessionStorage.getItem('solarx_customer_profile') || localStorage.getItem('solarx_customer_profile');
+        // 1. Read profile from sessionStorage first, then fallback to sessionStorage
+        const rawProfile = sessionStorage.getItem('apnasolar_customer_profile');
         if (rawProfile && isMountedLocal) {
           const profile = JSON.parse(rawProfile);
           if (profile.name) setProfileName(profile.name);
@@ -112,11 +110,11 @@ export default function CustomerDashboard() {
             const dbProjects = await pRes.json();
             if (isMountedLocal && Array.isArray(dbProjects) && dbProjects.length > 0) {
               setLatestProject(dbProjects[0]);
-              sessionStorage.setItem('solarx_projects', JSON.stringify(dbProjects));
+              sessionStorage.setItem('apnasolar_projects', JSON.stringify(dbProjects));
             }
           }
         } catch {
-          const rawProjects = sessionStorage.getItem('solarx_projects') || localStorage.getItem('solarx_projects');
+          const rawProjects = sessionStorage.getItem('apnasolar_projects');
           if (rawProjects && isMountedLocal) {
             const projects: ProjectRecord[] = JSON.parse(rawProjects);
             if (projects.length > 0) {
@@ -139,11 +137,11 @@ export default function CustomerDashboard() {
               const calculatedCo2 = Number(((totalExport * 0.82) / 1000).toFixed(1));
               if (calculatedCo2 > 0) setCo2Tons(calculatedCo2);
 
-              sessionStorage.setItem('solarx_billing_statements', JSON.stringify(dbBilling));
+              sessionStorage.setItem('apnasolar_billing_statements', JSON.stringify(dbBilling));
             }
           }
         } catch {
-          const rawBilling = sessionStorage.getItem('solarx_billing_statements') || localStorage.getItem('solarx_billing_statements');
+          const rawBilling = sessionStorage.getItem('apnasolar_billing_statements');
           if (rawBilling && isMountedLocal) {
             const statements: StatementItem[] = JSON.parse(rawBilling);
             if (statements.length > 0) {
@@ -170,7 +168,7 @@ export default function CustomerDashboard() {
                 kwh: Number(g.kwh)
               }));
               setGenerationLogs(mapped);
-              sessionStorage.setItem('solarx_daily_generation', JSON.stringify(mapped));
+              sessionStorage.setItem('apnasolar_daily_generation', JSON.stringify(mapped));
               return;
             }
           }
@@ -178,7 +176,7 @@ export default function CustomerDashboard() {
           // Fallback to sessionStorage
         }
 
-        const rawGen = sessionStorage.getItem('solarx_daily_generation');
+        const rawGen = sessionStorage.getItem('apnasolar_daily_generation');
         if (rawGen && isMountedLocal) {
           const parsed = JSON.parse(rawGen);
           if (Array.isArray(parsed) && parsed.length > 0) {
@@ -186,7 +184,7 @@ export default function CustomerDashboard() {
           }
         } else if (isMountedLocal) {
           setGenerationLogs(DEFAULT_EMPTY_GENERATION);
-          sessionStorage.setItem('solarx_daily_generation', JSON.stringify(DEFAULT_EMPTY_GENERATION));
+          sessionStorage.setItem('apnasolar_daily_generation', JSON.stringify(DEFAULT_EMPTY_GENERATION));
         }
       } catch (err) {
         console.error(err);
@@ -220,7 +218,7 @@ export default function CustomerDashboard() {
       return item;
     });
     setGenerationLogs(updated);
-    sessionStorage.setItem('solarx_daily_generation', JSON.stringify(updated));
+    sessionStorage.setItem('apnasolar_daily_generation', JSON.stringify(updated));
   };
 
   // Derive dynamic timeline stages from active project

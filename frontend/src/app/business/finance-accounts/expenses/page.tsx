@@ -74,11 +74,11 @@ export default function ExpensesPage() {
     notes: ""
   });
 
-  // Load from localStorage on mount
+  // Load from sessionStorage on mount
   useEffect(() => {
     Promise.resolve().then(() => {
       try {
-        const saved = localStorage.getItem("solarx_expenses");
+        const saved = sessionStorage.getItem("apnasolar_expenses");
         if (saved) {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed) && parsed.length > 0) {
@@ -86,18 +86,18 @@ export default function ExpensesPage() {
             return;
           }
         }
-        localStorage.setItem("solarx_expenses", JSON.stringify(DEFAULT_EXPENSES));
+        sessionStorage.setItem("apnasolar_expenses", JSON.stringify(DEFAULT_EXPENSES));
       } catch (err) {
-        console.error("Failed to load expenses from localStorage", err);
+        console.error("Failed to load expenses from sessionStorage", err);
       }
     });
   }, []);
 
-  // Save changes to localStorage helper
+  // Save changes to sessionStorage helper
   const persistExpenses = (newList: ExpenseItem[]) => {
     setExpenses(newList);
     try {
-      localStorage.setItem("solarx_expenses", JSON.stringify(newList));
+      sessionStorage.setItem("apnasolar_expenses", JSON.stringify(newList));
     } catch (err) {
       console.error("Failed to persist expenses", err);
     }

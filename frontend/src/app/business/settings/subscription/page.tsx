@@ -110,8 +110,7 @@ export default function SubscriptionPage() {
   const activeSubscription = useMemo(() => {
     if (!isMounted) return null;
     try {
-      const stored = sessionStorage.getItem("solarx_active_subscription") || 
-                     localStorage.getItem("solarx_active_subscription");
+      const stored = sessionStorage.getItem("apnasolar_active_subscription");
       return stored ? JSON.parse(stored) : null;
     } catch {
       return null;
@@ -157,8 +156,7 @@ export default function SubscriptionPage() {
         renewsAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
       };
       try {
-        sessionStorage.setItem("solarx_active_subscription", JSON.stringify(record));
-        localStorage.setItem("solarx_active_subscription", JSON.stringify(record));
+        sessionStorage.setItem("apnasolar_active_subscription", JSON.stringify(record));
       } catch {}
       window.dispatchEvent(new Event("storage"));
 
@@ -184,8 +182,7 @@ export default function SubscriptionPage() {
       };
 
       try {
-        sessionStorage.setItem("solarx_active_subscription", JSON.stringify(record));
-        localStorage.setItem("solarx_active_subscription", JSON.stringify(record));
+        sessionStorage.setItem("apnasolar_active_subscription", JSON.stringify(record));
       } catch {}
 
       setIsProcessing(false);

@@ -75,21 +75,21 @@ export const CustomerDocuments = () => {
               size: d.size || '1.8 MB',
               date: d.date_str || d.date || 'Oct 2026',
               docRef: d.doc_ref || d.docRef,
-              issuer: d.issuer || 'SolarX Engineering',
+              issuer: d.issuer || 'ApnaSolar Engineering',
               verified: d.verified !== false,
               sha256: d.sha256 || 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
               description: d.description || '',
               contentHtml: d.content_html || d.contentHtml
             }));
             setDocuments(mapped);
-            sessionStorage.setItem('solarx_documents', JSON.stringify(mapped));
+            sessionStorage.setItem('apnasolar_documents', JSON.stringify(mapped));
             return;
           }
           setDocuments([]);
         }
       } catch (err) {
         console.warn('Backend documents fetch failed, checking local cache:', err);
-        const raw = sessionStorage.getItem('solarx_documents');
+        const raw = sessionStorage.getItem('apnasolar_documents');
         if (raw && isMounted) {
           try {
             setDocuments(JSON.parse(raw));
@@ -105,7 +105,7 @@ export const CustomerDocuments = () => {
 
   const saveDocuments = (newDocs: DocumentItem[]) => {
     setDocuments(newDocs);
-    sessionStorage.setItem('solarx_documents', JSON.stringify(newDocs));
+    sessionStorage.setItem('apnasolar_documents', JSON.stringify(newDocs));
   };
 
   // Filtered documents
@@ -130,7 +130,7 @@ export const CustomerDocuments = () => {
       <!DOCTYPE html>
       <html>
         <head>
-          <title>${doc.title} - SolarX Vault</title>
+          <title>${doc.title} - ApnaSolar Vault</title>
           <style>
             body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 40px; color: #1e293b; max-width: 850px; margin: 0 auto; line-height: 1.6; }
             .header { display: flex; justify-content: space-between; border-bottom: 2px solid #2563eb; padding-bottom: 20px; margin-bottom: 25px; }
@@ -146,7 +146,7 @@ export const CustomerDocuments = () => {
         <body>
           <div class="header">
             <div>
-              <div class="logo">SolarX Vault</div>
+              <div class="logo">ApnaSolar Vault</div>
               <div style="font-size: 13px; color: #64748b;">Cryptographically Verified Document Repository</div>
             </div>
             <div class="meta">
@@ -159,7 +159,7 @@ export const CustomerDocuments = () => {
 
           <div class="verified-badge">✓ CRYPTOGRAPHIC INTEGRITY VERIFIED (SHA-256)</div>
           <h1 class="doc-title">${doc.title}</h1>
-          <p style="color: #64748b; font-size: 14px; margin-top: 4px;">Issuer: <strong>${doc.issuer || 'SolarX Official Engineering Authority'}</strong></p>
+          <p style="color: #64748b; font-size: 14px; margin-top: 4px;">Issuer: <strong>${doc.issuer || 'ApnaSolar Official Engineering Authority'}</strong></p>
 
           <div class="content">
             ${doc.contentHtml || `<p>${doc.description}</p><p>This verified system document confirms compliance with applicable regulatory solar installation standards and manufacturer warranty specifications.</p>`}
@@ -171,7 +171,7 @@ export const CustomerDocuments = () => {
           </div>
 
           <div class="footer">
-            Generated via SolarX Customer Portal • Official Legal Record
+            Generated via ApnaSolar Customer Portal • Official Legal Record
           </div>
           <script>
             window.onload = function() { window.print(); }

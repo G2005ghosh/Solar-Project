@@ -30,7 +30,7 @@ export default function AboutSection() {
           <div className="lg:col-span-7 space-y-6">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold shadow-xs">
               <Sun className="w-3.5 h-3.5 text-blue-600" />
-              <span>About SolarX Technologies</span>
+              <span>About ApnaSolar Technologies</span>
             </div>
 
             <h2 className="text-3xl md:text-5xl font-black text-slate-900 tracking-tight leading-tight">
@@ -38,7 +38,7 @@ export default function AboutSection() {
             </h2>
 
             <p className="text-slate-600 text-base leading-relaxed">
-              Founded to eliminate the complexity of rooftop solar adoption, SolarX unifies 3D drone roof modeling, direct DISCOM net-metering synchronization, and Tier-1 solar supply chains under one seamless digital platform.
+              Founded to eliminate the complexity of rooftop solar adoption, ApnaSolar unifies 3D drone roof modeling, direct DISCOM net-metering synchronization, and Tier-1 solar supply chains under one seamless digital platform.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
@@ -84,7 +84,7 @@ export default function AboutSection() {
               <div className="relative z-10 space-y-6">
                 <div>
                   <span className="text-[11px] font-bold text-blue-400 uppercase tracking-wider block mb-1">
-                    SolarX Impact
+                    ApnaSolar Impact
                   </span>
                   <h3 className="text-2xl font-black text-white">Powering India&apos;s Clean Energy Revolution</h3>
                 </div>

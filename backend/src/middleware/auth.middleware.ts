@@ -1,8 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'solarx_super_secure_jwt_secret_key_2026';
-const COOKIE_NAME = 'solarx_auth_token';
+const JWT_SECRET = process.env.JWT_SECRET || 'apnasolar_super_secure_jwt_secret_key_2026';
+const COOKIE_NAME = 'apnasolar_auth_token';
 
 export interface AuthenticatedUser {
   id: string;

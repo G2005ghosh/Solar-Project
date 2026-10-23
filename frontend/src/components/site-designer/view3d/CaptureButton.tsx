@@ -21,7 +21,7 @@ export const CaptureButton: React.FC<CaptureButtonProps> = ({ onCapture, classNa
 
       // Download snapshot automatically
       const link = document.createElement('a');
-      link.download = `SolarX-3D-CAD-Site-Design-${Date.now()}.png`;
+      link.download = `ApnaSolar-3D-CAD-Site-Design-${Date.now()}.png`;
       link.href = dataUrl;
       link.click();
 

@@ -16,7 +16,7 @@ export default function JobIdRedirect() {
   const params = useParams();
 
   useEffect(() => {
-    const savedProjects = sessionStorage.getItem("solarx_projects");
+    const savedProjects = sessionStorage.getItem("apnasolar_projects");
     if (savedProjects) {
       try {
         const projects = JSON.parse(savedProjects);

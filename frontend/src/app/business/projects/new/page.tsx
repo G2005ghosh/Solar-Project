@@ -21,7 +21,7 @@ export default function NewProjectPage() {
   });
 
   React.useEffect(() => {
-    const saved = localStorage.getItem("solarx_field_team");
+    const saved = sessionStorage.getItem("apnasolar_field_team");
     if (saved) {
       setFieldTeam(JSON.parse(saved));
     }
@@ -53,7 +53,7 @@ export default function NewProjectPage() {
           }
           return t;
         });
-        localStorage.setItem("solarx_field_team", JSON.stringify(updatedTeam));
+        sessionStorage.setItem("apnasolar_field_team", JSON.stringify(updatedTeam));
       }
     }
 
@@ -71,14 +71,14 @@ export default function NewProjectPage() {
       assignedTechIds: assignedTechIds
     };
 
-    // Save to localStorage so the Projects page can render it
-    const saved = localStorage.getItem("solarx_projects");
+    // Save to sessionStorage so the Projects page can render it
+    const saved = sessionStorage.getItem("apnasolar_projects");
     const existingProjects = saved ? JSON.parse(saved) : null;
     
     if (existingProjects) {
-      localStorage.setItem("solarx_projects", JSON.stringify([newProject, ...existingProjects]));
+      sessionStorage.setItem("apnasolar_projects", JSON.stringify([newProject, ...existingProjects]));
     } else {
-      localStorage.setItem("solarx_projects", JSON.stringify([newProject]));
+      sessionStorage.setItem("apnasolar_projects", JSON.stringify([newProject]));
     }
 
     // Simulate API call delay

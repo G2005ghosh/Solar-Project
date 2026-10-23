@@ -38,9 +38,9 @@ export default function ProjectLayout({
   });
 
   useEffect(() => {
-    // Read projects from localStorage safely
+    // Read projects from sessionStorage safely
     Promise.resolve().then(() => {
-      const saved = localStorage.getItem("solarx_projects");
+      const saved = sessionStorage.getItem("apnasolar_projects");
       if (saved) {
         const allProjects = JSON.parse(saved);
         const found = allProjects.find((p: { id: string; name: string; status: string }) => p.id === projectId);

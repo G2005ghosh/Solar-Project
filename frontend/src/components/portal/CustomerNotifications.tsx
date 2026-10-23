@@ -38,7 +38,7 @@ export const CustomerNotifications = () => {
         const generatedNotifs: NotificationItem[] = [];
 
         // 1. Read quotations for recent proposals
-        const rawQuotes = sessionStorage.getItem('solarx_quotations');
+        const rawQuotes = sessionStorage.getItem('apnasolar_quotations');
         if (rawQuotes) {
           const quotes = JSON.parse(rawQuotes);
           quotes.slice(0, 2).forEach((q: { id: string; project: string; advancePaid?: boolean; date?: string }) => {
@@ -69,7 +69,7 @@ export const CustomerNotifications = () => {
         }
 
         // 2. Read service requests
-        const rawServices = sessionStorage.getItem('solarx_service_tickets');
+        const rawServices = sessionStorage.getItem('apnasolar_service_tickets');
         if (rawServices) {
           const services = JSON.parse(rawServices);
           services.slice(0, 2).forEach((s: { id: string; category: string; createdAt?: string; status?: string; assignedTech?: string }) => {
@@ -87,7 +87,7 @@ export const CustomerNotifications = () => {
         }
 
         // 3. Read active projects
-        const rawProjects = sessionStorage.getItem('solarx_projects');
+        const rawProjects = sessionStorage.getItem('apnasolar_projects');
         if (rawProjects) {
           const prjs = JSON.parse(rawProjects);
           prjs.slice(0, 2).forEach((p: { id: string; title: string; submittedDate?: string; status?: string }) => {

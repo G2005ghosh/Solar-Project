@@ -76,9 +76,9 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
         console.warn('Backend project details fetch failed, falling back to local state:', err);
       }
 
-      // Fallback to localStorage
+      // Fallback to sessionStorage
       try {
-        const rawProjects = localStorage.getItem('solarx_projects');
+        const rawProjects = sessionStorage.getItem('apnasolar_projects');
         const projectsList: ProjectRecord[] = rawProjects ? JSON.parse(rawProjects) : [];
         const foundProject = projectsList.find(p => p.id === projectId) || {
           id: projectId,
@@ -93,7 +93,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
         };
         if (isMounted) setProject(foundProject);
 
-        const rawQuotes = localStorage.getItem('solarx_quotations');
+        const rawQuotes = sessionStorage.getItem('apnasolar_quotations');
         if (rawQuotes && isMounted) {
           const quotes: QuotationRecord[] = JSON.parse(rawQuotes);
           const foundQuote = quotes.find(q => 
@@ -316,4 +316,3 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
     </div>
   );
 }
-

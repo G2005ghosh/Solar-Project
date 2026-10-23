@@ -38,7 +38,7 @@ export default function ContactPage() {
 
     setTimeout(() => {
       try {
-        const existingLeads = JSON.parse(localStorage.getItem("solarx_leads") || "[]");
+        const existingLeads = JSON.parse(sessionStorage.getItem("apnasolar_leads") || "[]");
         const newLead = {
           id: `LEAD-${Date.now().toString().slice(-4)}`,
           name: formData.fullName,
@@ -52,7 +52,7 @@ export default function ContactPage() {
           createdAt: new Date().toISOString()
         };
         existingLeads.unshift(newLead);
-        localStorage.setItem("solarx_leads", JSON.stringify(existingLeads));
+        sessionStorage.setItem("apnasolar_leads", JSON.stringify(existingLeads));
       } catch {}
 
       setIsSubmitting(false);
@@ -76,7 +76,7 @@ export default function ContactPage() {
           <div className="text-center max-w-2xl mx-auto mb-12">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold mb-3 shadow-xs">
               <Headphones className="w-3.5 h-3.5 text-blue-600" />
-              <span>SolarX Customer &amp; Enterprise Support</span>
+              <span>ApnaSolar Customer &amp; Enterprise Support</span>
             </div>
             <h1 className="text-3xl md:text-5xl font-black text-slate-900 tracking-tight">
               Get in Touch with <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">Our Solar Team</span>
@@ -112,10 +112,10 @@ export default function ContactPage() {
                     </div>
                     <div>
                       <span className="font-semibold text-slate-400 block uppercase text-[10px]">Email Support</span>
-                      <a href="mailto:support@solarx.in" className="font-bold text-slate-900 hover:text-blue-600 text-sm mt-0.5 block">
-                        support@solarx.in
+                      <a href="mailto:support@apnasolar.in" className="font-bold text-slate-900 hover:text-blue-600 text-sm mt-0.5 block">
+                        support@apnasolar.in
                       </a>
-                      <span className="text-slate-500 text-[11px]">Enterprise &amp; Quotes: sales@solarx.in</span>
+                      <span className="text-slate-500 text-[11px]">Enterprise &amp; Quotes: sales@apnasolar.in</span>
                     </div>
                   </div>
 
@@ -126,7 +126,7 @@ export default function ContactPage() {
                     <div>
                       <span className="font-semibold text-slate-400 block uppercase text-[10px]">Headquarters</span>
                       <span className="font-bold text-slate-900 block mt-0.5">
-                        SolarX Technologies Pvt. Ltd.
+                        ApnaSolar Technologies Pvt. Ltd.
                       </span>
                       <span className="text-slate-500 text-[11px] leading-relaxed block mt-0.5">
                         Plot 104, Okhla Industrial Area Phase-III, New Delhi - 110020

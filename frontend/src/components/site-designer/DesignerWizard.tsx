@@ -176,8 +176,8 @@ export const DesignerWizard = () => {
             setSearchQuery(data.location_title);
           }
         } else {
-          // Check localStorage
-          const localRaw = localStorage.getItem('solarx_saved_designs');
+          // Check sessionStorage
+          const localRaw = sessionStorage.getItem('apnasolar_saved_designs');
           if (localRaw) {
             const list = JSON.parse(localRaw);
             const found = list.find((d: any) => d.id === editDesignId);
@@ -378,7 +378,7 @@ export const DesignerWizard = () => {
 
       // Also persist to local draft cache
       try {
-        const localRaw = localStorage.getItem("solarx_saved_designs");
+        const localRaw = sessionStorage.getItem("apnasolar_saved_designs");
         const localDesigns = localRaw ? JSON.parse(localRaw) : [];
         const filtered = localDesigns.filter((d: any) => d.id !== savedDesignId);
         const newEntry = {
@@ -391,7 +391,7 @@ export const DesignerWizard = () => {
           design_data: design,
           updated_at: new Date().toISOString()
         };
-        localStorage.setItem("solarx_saved_designs", JSON.stringify([newEntry, ...filtered]));
+        sessionStorage.setItem("apnasolar_saved_designs", JSON.stringify([newEntry, ...filtered]));
       } catch (e) {
         console.warn("Error saving to local storage:", e);
       }
@@ -410,9 +410,9 @@ export const DesignerWizard = () => {
         advancePaid: false
       };
 
-      const raw = localStorage.getItem("solarx_quotations");
+      const raw = sessionStorage.getItem("apnasolar_quotations");
       const list = raw ? JSON.parse(raw) : [];
-      localStorage.setItem("solarx_quotations", JSON.stringify([newQuotePayload, ...list]));
+      sessionStorage.setItem("apnasolar_quotations", JSON.stringify([newQuotePayload, ...list]));
 
       await fetch("http://localhost:5000/api/portal/quotations", {
         method: "POST",

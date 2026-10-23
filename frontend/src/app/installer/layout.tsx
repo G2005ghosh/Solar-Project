@@ -10,9 +10,9 @@ function getUnreadCount(): number {
   if (typeof window === "undefined") return 0;
   try {
     const savedState: Record<string, { read: boolean; deleted: boolean }> = JSON.parse(
-      sessionStorage.getItem("solarx_notif_state") || "{}"
+      sessionStorage.getItem("apnasolar_notif_state") || "{}"
     );
-    const savedTeam = sessionStorage.getItem("solarx_field_team");
+    const savedTeam = sessionStorage.getItem("apnasolar_field_team");
 
     let total = 0;
 
@@ -51,17 +51,17 @@ export default function InstallerLayout({ children }: { children: React.ReactNod
       console.warn(e);
     }
     if (typeof window !== "undefined") {
-      sessionStorage.removeItem("solarx_token");
-      sessionStorage.removeItem("solarx_user");
-      localStorage.removeItem("solarx_token");
-      localStorage.removeItem("solarx_user");
+      sessionStorage.removeItem("apnasolar_token");
+      sessionStorage.removeItem("apnasolar_user");
+      sessionStorage.removeItem("apnasolar_token");
+      sessionStorage.removeItem("apnasolar_user");
     }
     router.push("/login");
   };
 
   useEffect(() => {
     queueMicrotask(() => {
-      const storedUser = sessionStorage.getItem("solarx_user");
+      const storedUser = sessionStorage.getItem("apnasolar_user");
       if (storedUser) {
         try {
           const u = JSON.parse(storedUser);
@@ -73,7 +73,7 @@ export default function InstallerLayout({ children }: { children: React.ReactNod
         } catch {}
       }
 
-      const savedTeam = sessionStorage.getItem("solarx_field_team");
+      const savedTeam = sessionStorage.getItem("apnasolar_field_team");
       if (savedTeam) {
         try {
           const team: { name: string; role: string }[] = JSON.parse(savedTeam);
@@ -110,7 +110,7 @@ export default function InstallerLayout({ children }: { children: React.ReactNod
           <div className="p-6 pb-2 flex items-center justify-between">
             <Link href="/" className="flex items-center gap-2">
               <Sun className="w-6 h-6 text-[#2563eb]" />
-              <h1 className="text-xl font-bold text-slate-900 tracking-tight">SolarX <span className="text-sm font-medium text-slate-500 ml-2 border-l border-slate-300 pl-2">Field</span></h1>
+              <h1 className="text-xl font-bold text-slate-900 tracking-tight">ApnaSolar <span className="text-sm font-medium text-slate-500 ml-2 border-l border-slate-300 pl-2">Field</span></h1>
             </Link>
           </div>
           

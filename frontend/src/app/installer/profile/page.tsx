@@ -57,12 +57,12 @@ export default function ProfilePage() {
   useEffect(() => {
     // 1. Check 2FA preference
     if (typeof window !== "undefined") {
-      const stored2fa = localStorage.getItem("solarx_installer_2fa") === "true";
+      const stored2fa = sessionStorage.getItem("apnasolar_installer_2fa") === "true";
       setIs2FaEnabled(stored2fa);
     }
 
     // 2. Read session user
-    const sessionUserRaw = sessionStorage.getItem("solarx_user") || sessionStorage.getItem("solarx_registered_user") || localStorage.getItem("solarx_user");
+    const sessionUserRaw = sessionStorage.getItem("apnasolar_user") || sessionStorage.getItem("apnasolar_registered_user") || sessionStorage.getItem("apnasolar_user");
     let currentUserData: ProfileData | null = null;
 
     if (sessionUserRaw) {
@@ -71,7 +71,7 @@ export default function ProfilePage() {
         currentUserData = {
           id: u.id || "installer-1",
           name: u.name || "Installer Specialist",
-          email: u.email || "installer@solarx.in",
+          email: u.email || "installer@apnasolar.in",
           phone: u.phone || "+91 98765 43210",
           role: u.role || "Lead Installer",
           status: "Active Status",
@@ -83,7 +83,7 @@ export default function ProfilePage() {
     }
 
     if (!currentUserData) {
-      const savedTeam = sessionStorage.getItem("solarx_field_team") || localStorage.getItem("solarx_field_team");
+      const savedTeam = sessionStorage.getItem("apnasolar_field_team");
       if (savedTeam) {
         try {
           const team = JSON.parse(savedTeam);
@@ -102,7 +102,7 @@ export default function ProfilePage() {
       const defaultUser = {
         id: "installer-default",
         name: "Installer Specialist",
-        email: "installer@solarx.in",
+        email: "installer@apnasolar.in",
         phone: "+91 98765 43210",
         role: "Lead Installer",
         status: "Active Status",
@@ -143,7 +143,7 @@ export default function ProfilePage() {
   // Generate TOTP QR code when 2FA modal opens
   useEffect(() => {
     if (is2FaModalOpen && profile) {
-      const otpauthUrl = `otpauth://totp/SolarX%20Installer:${encodeURIComponent(profile.email || "installer@solarx.in")}?secret=${totpSecret}&issuer=SolarX%20Enterprise`;
+      const otpauthUrl = `otpauth://totp/ApnaSolar%20Installer:${encodeURIComponent(profile.email || "installer@apnasolar.in")}?secret=${totpSecret}&issuer=ApnaSolar%20Enterprise`;
       QRCode.toDataURL(otpauthUrl, { width: 220, margin: 1 })
         .then(url => setQrCodeDataUrl(url))
         .catch(err => console.error("Error generating QR code:", err));
@@ -160,10 +160,10 @@ export default function ProfilePage() {
       console.warn("Logout error:", e);
     }
     if (typeof window !== "undefined") {
-      sessionStorage.removeItem("solarx_token");
-      sessionStorage.removeItem("solarx_user");
-      localStorage.removeItem("solarx_token");
-      localStorage.removeItem("solarx_user");
+      sessionStorage.removeItem("apnasolar_token");
+      sessionStorage.removeItem("apnasolar_user");
+      sessionStorage.removeItem("apnasolar_token");
+      sessionStorage.removeItem("apnasolar_user");
     }
     router.push("/login");
   };
@@ -183,14 +183,13 @@ export default function ProfilePage() {
       };
       setProfile(updated);
 
-      // Save to sessionStorage and localStorage
-      const sessionUserRaw = sessionStorage.getItem("solarx_user") || localStorage.getItem("solarx_user");
+      // Save to sessionStorage and sessionStorage
+      const sessionUserRaw = sessionStorage.getItem("apnasolar_user");
       if (sessionUserRaw) {
         try {
           const parsed = JSON.parse(sessionUserRaw);
           const newObj = { ...parsed, name: updated.name, phone: updated.phone };
-          sessionStorage.setItem("solarx_user", JSON.stringify(newObj));
-          localStorage.setItem("solarx_user", JSON.stringify(newObj));
+          sessionStorage.setItem("apnasolar_user", JSON.stringify(newObj));
         } catch {}
       }
 
@@ -241,7 +240,7 @@ export default function ProfilePage() {
       setIsVerifyingTotp(false);
       setIs2FaEnabled(true);
       if (typeof window !== "undefined") {
-        localStorage.setItem("solarx_installer_2fa", "true");
+        sessionStorage.setItem("apnasolar_installer_2fa", "true");
       }
       setIs2FaModalOpen(false);
       setTotpCode("");
@@ -253,7 +252,7 @@ export default function ProfilePage() {
     if (confirm("Are you sure you want to disable 2FA? This will lower your account security posture.")) {
       setIs2FaEnabled(false);
       if (typeof window !== "undefined") {
-        localStorage.removeItem("solarx_installer_2fa");
+        sessionStorage.removeItem("apnasolar_installer_2fa");
       }
     }
   };

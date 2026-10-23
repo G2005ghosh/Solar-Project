@@ -1,4 +1,4 @@
--- SolarX Database Master Schema
+-- ApnaSolar Database Master Schema
 -- PostgreSQL Direct Connection Schema for Solar-Project
 
 -- Extensions

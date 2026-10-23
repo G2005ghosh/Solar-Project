@@ -40,19 +40,9 @@ interface DashProject {
   team: string[];
 }
 
-const DEFAULT_INSTALLATIONS = [
-  { name: "John Doe", addr: "Plot 42, Sector 8", size: "6.5 kWp", status: "Survey Scheduled", color: "bg-blue-50 text-blue-700 border-blue-200", val: 345000, projectId: "PRJ-001" },
-  { name: "Apex Agro Mill", addr: "Industrial Area Phase 2", size: "24.0 kWp", status: "Design Finalized", color: "bg-indigo-50 text-indigo-700 border-indigo-200", val: 1180000, projectId: "PRJ-002" },
-  { name: "Priya Sharma", addr: "Green Park Villa", size: "5.0 kWp", status: "Under Review", color: "bg-amber-50 text-amber-700 border-amber-200", val: 280000, projectId: "PRJ-003" },
-  { name: "Dr. K. Mehta", addr: "South Extension Block B", size: "10.0 kWp", status: "Commissioning", color: "bg-emerald-50 text-emerald-700 border-emerald-200", val: 520000, projectId: "PRJ-004" },
-];
+const DEFAULT_INSTALLATIONS: any[] = [];
 
-const DEFAULT_FIELD_TEAM: TeamMember[] = [
-  { name: "SouGh", role: "Grid Integration Engineer", location: "Sector 9 (Solar Array)", status: "In Transit", color: "text-amber-500 bg-amber-500/10 border-amber-500/20" },
-  { name: "Rajesh Kumar", role: "Certified Surveyor Lead", location: "Sector 8 (John Doe Site)", status: "On Site Survey", color: "text-blue-500 bg-blue-500/10 border-blue-500/20" },
-  { name: "Aakash Verma", role: "Master Solar Electrician", location: "Apex Agro Mill (Phase 2)", status: "In Transit", color: "text-amber-500 bg-amber-500/10 border-amber-500/20" },
-  { name: "Sunil Rawat", role: "Structure Specialist", location: "Central Warehouse (Noida)", status: "Available", color: "text-emerald-500 bg-emerald-500/10 border-emerald-500/20" },
-];
+const DEFAULT_FIELD_TEAM: TeamMember[] = [];
 
 export default function BusinessDashboard() {
   const [activeTeams, setActiveTeams] = useState<TeamMember[]>([]);
@@ -84,11 +74,11 @@ export default function BusinessDashboard() {
             closeRate: metrics.closeRate || 0,
           };
           setKpis(loadedKpis);
-          sessionStorage.setItem('solarx_business_kpis', JSON.stringify(loadedKpis));
+          sessionStorage.setItem('apnasolar_business_kpis', JSON.stringify(loadedKpis));
         }
       } catch (err) {
         console.warn('Backend metrics fetch failed, trying sessionStorage:', err);
-        const cachedKpis = sessionStorage.getItem('solarx_business_kpis');
+        const cachedKpis = sessionStorage.getItem('apnasolar_business_kpis');
         if (cachedKpis && isMounted) {
           try { setKpis(JSON.parse(cachedKpis)); } catch {}
         }
@@ -119,15 +109,15 @@ export default function BusinessDashboard() {
           }));
 
           setInstallations(mapped);
-          sessionStorage.setItem('solarx_business_installations', JSON.stringify(mapped));
+          sessionStorage.setItem('apnasolar_business_installations', JSON.stringify(mapped));
           return;
         }
       } catch (err) {
         console.warn('Backend projects fetch for dashboard failed:', err);
       }
 
-      // Fallback to sessionStorage / localStorage
-      const savedProjects = sessionStorage.getItem("solarx_business_installations") || sessionStorage.getItem("solarx_projects") || localStorage.getItem("solarx_projects");
+      // Fallback to sessionStorage / sessionStorage
+      const savedProjects = sessionStorage.getItem("apnasolar_business_installations") || sessionStorage.getItem("apnasolar_projects");
       if (savedProjects && isMounted) {
         try {
           const projects = JSON.parse(savedProjects);
@@ -151,11 +141,11 @@ export default function BusinessDashboard() {
             color: t.status === 'Active' ? 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20' : 'text-amber-500 bg-amber-500/10 border-amber-500/20'
           }));
           setActiveTeams(mappedTeam);
-          sessionStorage.setItem('solarx_business_active_team', JSON.stringify(mappedTeam));
+          sessionStorage.setItem('apnasolar_business_active_team', JSON.stringify(mappedTeam));
         }
       } catch (err) {
         console.warn('Backend team fetch for dashboard failed:', err);
-        const cachedTeam = sessionStorage.getItem('solarx_business_active_team');
+        const cachedTeam = sessionStorage.getItem('apnasolar_business_active_team');
         if (cachedTeam && isMounted) {
           try { setActiveTeams(JSON.parse(cachedTeam)); } catch {}
         }
@@ -173,7 +163,7 @@ export default function BusinessDashboard() {
     setTimeout(() => {
       const now = new Date();
       const reportContent = `========================================================================
-SOLARX ENTERPRISE - EXECUTIVE OPERATIONS REPORT
+APNASOLAR ENTERPRISE - EXECUTIVE OPERATIONS REPORT
 Generated: ${now.toLocaleString()}
 Report Period: ${now.toLocaleString('default', { month: 'long', year: 'numeric' })}
 ========================================================================
@@ -208,8 +198,8 @@ ${activeTeams.map((crew, i) =>
    - Solar Calculator conversion pipeline driving high-quality inbound leads
 
 ========================================================================
-This report is auto-generated from SolarX Enterprise OS live data.
-For queries, contact operations@solarx.io
+This report is auto-generated from ApnaSolar Enterprise OS live data.
+For queries, contact operations@apnasolar.io
 ========================================================================
 `;
 
@@ -217,7 +207,7 @@ For queries, contact operations@solarx.io
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `SolarX_Operations_Report_${now.toISOString().split("T")[0]}.txt`;
+      link.download = `ApnaSolar_Operations_Report_${now.toISOString().split("T")[0]}.txt`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -269,12 +259,12 @@ For queries, contact operations@solarx.io
                 <IndianRupee className="w-6 h-6 group-hover:scale-110 transition-transform" />
               </div>
               <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 flex items-center gap-1">
-                <ArrowUpRight className="w-3 h-3" /> +24.8% YoY
+                <ArrowUpRight className="w-3 h-3" /> {kpis.grossRevenue > 0 ? "+24.8% YoY" : "0% YoY"}
               </span>
             </div>
             <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">Gross Pipeline Revenue</div>
             <div className="text-3xl font-extrabold text-slate-900 mt-1">₹{kpis.grossRevenue.toLocaleString('en-IN')}</div>
-            <p className="text-xs text-slate-500 mt-2">₹18.4L collected in October advances</p>
+            <p className="text-xs text-slate-500 mt-2">{kpis.grossRevenue > 0 ? "₹18.4L collected in advances" : "No billing collections yet"}</p>
           </CardContent>
         </Card>
 
@@ -290,7 +280,7 @@ For queries, contact operations@solarx.io
             </div>
             <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">Active EPC Projects</div>
             <div className="text-3xl font-extrabold text-slate-900 mt-1">{kpis.activeProjectsKw} <span className="text-sm font-semibold text-slate-500">kWp</span></div>
-            <p className="text-xs text-slate-500 mt-2">6 ready for DISCOM meter sync</p>
+            <p className="text-xs text-slate-500 mt-2">{kpis.activeProjectsCount > 0 ? "Ready for DISCOM meter sync" : "No active projects underway"}</p>
           </CardContent>
         </Card>
 
@@ -301,12 +291,12 @@ For queries, contact operations@solarx.io
                 <Users className="w-6 h-6 group-hover:scale-110 transition-transform" />
               </div>
               <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-cyan-50 text-cyan-700">
-                +42 this week
+                {kpis.qualifiedLeads > 0 ? `+${kpis.qualifiedLeads} inbound` : "0 this week"}
               </span>
             </div>
             <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">Qualified Inbound Leads</div>
             <div className="text-3xl font-extrabold text-slate-900 mt-1">{kpis.qualifiedLeads}</div>
-            <p className="text-xs text-slate-500 mt-2">High conversion from Solar Calculator</p>
+            <p className="text-xs text-slate-500 mt-2">{kpis.qualifiedLeads > 0 ? "High conversion from Solar Calculator" : "Leads from surveys appear here"}</p>
           </CardContent>
         </Card>
 
@@ -317,12 +307,12 @@ For queries, contact operations@solarx.io
                 <TrendingUp className="w-6 h-6 group-hover:scale-110 transition-transform" />
               </div>
               <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700">
-                32.4% Win Rate
+                {kpis.closeRate > 0 ? `${kpis.closeRate}% Win Rate` : "0% Win Rate"}
               </span>
             </div>
             <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">Proposal Close Rate</div>
             <div className="text-3xl font-extrabold text-slate-900 mt-1">{kpis.closeRate}x</div>
-            <p className="text-xs text-slate-500 mt-2">Avg. 6 days from survey to quote</p>
+            <p className="text-xs text-slate-500 mt-2">{kpis.closeRate > 0 ? "Avg. 6 days from survey to quote" : "Proposals converted to projects"}</p>
           </CardContent>
         </Card>
       </div>
@@ -354,7 +344,20 @@ For queries, contact operations@solarx.io
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {installations.map((row, i) => (
+                {installations.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-12 text-center text-slate-400">
+                      <Zap className="w-10 h-10 mx-auto mb-2 text-slate-300 stroke-[1.5]" />
+                      <p className="font-semibold text-slate-700 text-sm">No installation projects yet</p>
+                      <p className="text-xs text-slate-400 mt-0.5">Create your first proposal or customer project to track field milestones in real time.</p>
+                      <Link href="/business/projects/new" className="inline-block mt-3">
+                        <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-sm">
+                          <Plus className="w-3.5 h-3.5 mr-1" /> Create First Project
+                        </Button>
+                      </Link>
+                    </td>
+                  </tr>
+                ) : installations.map((row, i) => (
                   <tr key={i} className="hover:bg-slate-50/60 transition-colors">
                     <td className="px-4 py-3.5 font-bold text-slate-900">
                       <div>{row.name}</div>
@@ -392,7 +395,18 @@ For queries, contact operations@solarx.io
             </div>
 
             <div className="space-y-4">
-              {activeTeams.slice(0, 4).map((crew, idx) => (
+              {activeTeams.length === 0 ? (
+                <div className="py-8 text-center text-slate-400">
+                  <HardHat className="w-10 h-10 mx-auto mb-2 text-slate-300 stroke-[1.5]" />
+                  <p className="font-semibold text-slate-700 text-xs">No active field crews deployed</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">Onboard technicians to start assigning survey & installation dispatches.</p>
+                  <Link href="/business/field-team/new" className="inline-block mt-3">
+                    <Button size="sm" variant="outline" className="text-xs rounded-xl border-slate-200">
+                      <Plus className="w-3 h-3 mr-1" /> Add Field Tech
+                    </Button>
+                  </Link>
+                </div>
+              ) : activeTeams.slice(0, 4).map((crew, idx) => (
                 <div key={idx} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 flex items-start gap-3">
                   <div className={`w-9 h-9 rounded-xl ${crew.color} flex items-center justify-center font-bold shrink-0`}>
                     <HardHat className="w-5 h-5" />

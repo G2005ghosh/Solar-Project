@@ -21,7 +21,7 @@ export default function BusinessHeader() {
     () => () => {},
     () => {
       try {
-        return sessionStorage.getItem("solarx_user") || localStorage.getItem("solarx_user");
+        return sessionStorage.getItem("apnasolar_user");
       } catch {
         return null;
       }
@@ -38,9 +38,9 @@ export default function BusinessHeader() {
     }
   }, [storedUserJson]);
 
-  const displayName = (isMounted && user?.name) ? user.name : "SolarX Admin";
+  const displayName = (isMounted && user?.name) ? user.name : "ApnaSolar Admin";
   const displayRole = (isMounted && user?.role) ? (user.role === "Admin" ? "Super Admin" : user.role) : "Administrator";
-  const displayCompany = (isMounted && (user?.company || (user?.role === "Admin" ? "SolarX Technologies" : null))) || "SolarX Technologies";
+  const displayCompany = (isMounted && (user?.company || (user?.role === "Admin" ? "ApnaSolar Technologies" : null))) || "ApnaSolar Technologies";
   const displayEmail = (isMounted && user?.email) ? user.email : "solar@admin.com";
 
   // Derive initials
@@ -63,10 +63,10 @@ export default function BusinessHeader() {
       console.warn("Logout error:", e);
     }
     if (typeof window !== "undefined") {
-      sessionStorage.removeItem("solarx_token");
-      sessionStorage.removeItem("solarx_user");
-      localStorage.removeItem("solarx_token");
-      localStorage.removeItem("solarx_user");
+      sessionStorage.removeItem("apnasolar_token");
+      sessionStorage.removeItem("apnasolar_user");
+      sessionStorage.removeItem("apnasolar_token");
+      sessionStorage.removeItem("apnasolar_user");
     }
     router.push("/login");
   };

@@ -35,7 +35,7 @@ export class BomService {
       {
         category: 'Mounting Structure',
         item: 'Anodized Aluminum Elevated Structure (1.5m clearance)',
-        brand: 'SolarX HeavyDuty',
+        brand: 'ApnaSolar HeavyDuty',
         qty: panelsCount,
         unitPrice: rackingPerPanel,
         totalPrice: panelsCount * rackingPerPanel

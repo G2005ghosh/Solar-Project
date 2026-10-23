@@ -90,7 +90,7 @@ export async function GET() {
   return NextResponse.json({
     status: "ok",
     route: "/api/solar-ai",
-    purpose: "Future LLM gateway for SolarX Solar AI",
+    purpose: "Future LLM gateway for ApnaSolar Solar AI",
     supportedProviders: ["google-gemini", "openai", "anthropic"],
     activeDefault: process.env.SOLAR_AI_DEFAULT_PROVIDER || "google-gemini"
   });

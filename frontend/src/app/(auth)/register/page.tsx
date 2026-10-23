@@ -73,7 +73,7 @@ export default function RegisterPage() {
         const fullRegisteredName = `${firstName} ${lastName}`.trim();
         if (typeof window !== "undefined") {
           sessionStorage.setItem(
-            "solarx_registered_user",
+            "apnasolar_registered_user",
             JSON.stringify({
               name: fullRegisteredName,
               email,
@@ -98,7 +98,7 @@ export default function RegisterPage() {
       const fullRegisteredName = `${firstName} ${lastName}`.trim();
       if (typeof window !== "undefined") {
         sessionStorage.setItem(
-          "solarx_registered_user",
+          "apnasolar_registered_user",
           JSON.stringify({
             name: fullRegisteredName,
             email,
@@ -137,7 +137,7 @@ export default function RegisterPage() {
             <div className="w-10 h-10 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/25">
               <Sun className="w-5 h-5 text-white" />
             </div>
-            <span className="font-black text-xl text-slate-900 tracking-tight">SolarX</span>
+            <span className="font-black text-xl text-slate-900 tracking-tight">ApnaSolar</span>
           </div>
 
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">

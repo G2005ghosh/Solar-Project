@@ -109,8 +109,7 @@ export default function LandingPricingSection() {
     () => {
       try {
         return (
-          sessionStorage.getItem("solarx_active_subscription") ||
-          localStorage.getItem("solarx_active_subscription")
+          sessionStorage.getItem("apnasolar_active_subscription")
         );
       } catch {
         return null;
@@ -162,8 +161,7 @@ export default function LandingPricingSection() {
       };
 
       try {
-        sessionStorage.setItem("solarx_active_subscription", JSON.stringify(record));
-        localStorage.setItem("solarx_active_subscription", JSON.stringify(record));
+        sessionStorage.setItem("apnasolar_active_subscription", JSON.stringify(record));
       } catch {}
 
       setIsPaying(false);
@@ -332,7 +330,7 @@ export default function LandingPricingSection() {
                 </div>
                 <div>
                   <h3 className="font-extrabold text-slate-900 text-lg">Complete Your Plan Payment</h3>
-                  <p className="text-xs text-slate-500">Secure 256-bit encrypted checkout for SolarX</p>
+                  <p className="text-xs text-slate-500">Secure 256-bit encrypted checkout for ApnaSolar</p>
                 </div>
               </div>
               <button 

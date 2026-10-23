@@ -41,7 +41,7 @@ export const CustomerServiceRequests = () => {
             }));
             setRequests(mapped);
             setIsDbSynced(true);
-            sessionStorage.setItem('solarx_service_tickets', JSON.stringify(mapped));
+            sessionStorage.setItem('apnasolar_service_tickets', JSON.stringify(mapped));
             return;
           }
         }
@@ -50,7 +50,7 @@ export const CustomerServiceRequests = () => {
       }
 
       try {
-        const raw = sessionStorage.getItem('solarx_service_tickets');
+        const raw = sessionStorage.getItem('apnasolar_service_tickets');
         if (raw && isMounted) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed)) {
@@ -72,7 +72,7 @@ export const CustomerServiceRequests = () => {
     const updated = requests.filter(r => r.id !== id);
     setRequests(updated);
     try {
-      sessionStorage.setItem('solarx_service_tickets', JSON.stringify(updated));
+      sessionStorage.setItem('apnasolar_service_tickets', JSON.stringify(updated));
     } catch (e) {
       console.error(e);
     }

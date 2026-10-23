@@ -56,7 +56,7 @@ export default function PortalSwitcher() {
     () => () => {},
     () => {
       try {
-        return sessionStorage.getItem("solarx_user") || localStorage.getItem("solarx_user");
+        return sessionStorage.getItem("apnasolar_user");
       } catch {
         return null;
       }
@@ -76,7 +76,7 @@ export default function PortalSwitcher() {
   const isAdmin = useMemo(() => {
     if (!currentUser?.role) return false;
     const r = currentUser.role.toLowerCase();
-    return r === "admin" || r === "super admin" || currentUser.email === "solar@admin.com" || currentUser.email === "admin@solarx.in";
+    return r === "admin" || r === "super admin" || currentUser.email === "solar@admin.com" || currentUser.email === "admin@apnasolar.in";
   }, [currentUser]);
 
   // Only admins can see and access the cross-portal switcher pill

@@ -63,7 +63,7 @@ export default function BusinessSidebar() {
               <Sun className="w-5 h-5 animate-[spin_12s_linear_infinite]" />
             </div>
             <div className="whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-              <h1 className="text-base font-extrabold text-slate-900 tracking-tight leading-none">SolarX</h1>
+              <h1 className="text-base font-extrabold text-slate-900 tracking-tight leading-none">ApnaSolar</h1>
               <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">ENTERPRISE OS</span>
             </div>
           </Link>

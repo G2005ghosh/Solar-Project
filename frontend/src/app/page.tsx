@@ -31,7 +31,7 @@ export default function Home() {
                 S
               </div>
               <div>
-                <span className="text-xl font-extrabold tracking-tight text-slate-900">SolarX</span>
+                <span className="text-xl font-extrabold tracking-tight text-slate-900">ApnaSolar</span>
                 <span className="text-xs text-blue-600 font-semibold block -mt-1">Technologies</span>
               </div>
             </div>
@@ -42,7 +42,7 @@ export default function Home() {
           </div>
 
           <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-            <p>© {new Date().getFullYear()} SolarX Technologies Inc. All rights reserved.</p>
+            <p>© {new Date().getFullYear()} ApnaSolar Technologies Inc. All rights reserved.</p>
             <div className="flex gap-6 font-medium">
               <a href="#solutions" className="hover:text-blue-600 transition-colors">Solutions</a>
               <a href="#calculator" className="hover:text-blue-600 transition-colors">Savings Calculator</a>

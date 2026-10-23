@@ -77,11 +77,11 @@ export default function VendorsPurchasesPage() {
     notes: ""
   });
 
-  // Load from localStorage on mount
+  // Load from sessionStorage on mount
   useEffect(() => {
     Promise.resolve().then(() => {
       try {
-        const saved = localStorage.getItem("solarx_purchase_orders");
+        const saved = sessionStorage.getItem("apnasolar_purchase_orders");
         if (saved) {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed) && parsed.length > 0) {
@@ -89,9 +89,9 @@ export default function VendorsPurchasesPage() {
             return;
           }
         }
-        localStorage.setItem("solarx_purchase_orders", JSON.stringify(DEFAULT_ORDERS));
+        sessionStorage.setItem("apnasolar_purchase_orders", JSON.stringify(DEFAULT_ORDERS));
       } catch (err) {
-        console.error("Failed to read purchase orders from localStorage", err);
+        console.error("Failed to read purchase orders from sessionStorage", err);
       }
     });
   }, []);
@@ -99,7 +99,7 @@ export default function VendorsPurchasesPage() {
   const persistOrders = (newList: PurchaseOrder[]) => {
     setOrders(newList);
     try {
-      localStorage.setItem("solarx_purchase_orders", JSON.stringify(newList));
+      sessionStorage.setItem("apnasolar_purchase_orders", JSON.stringify(newList));
     } catch (err) {
       console.error("Failed to persist purchase orders", err);
     }

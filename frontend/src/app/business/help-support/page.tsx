@@ -46,7 +46,7 @@ interface RequestMessage {
 }
 
 /* ─── Constants ─── */
-const STORAGE_KEY = "solarx_support_requests";
+const STORAGE_KEY = "apnasolar_support_requests";
 
 const CATEGORIES = [
   "Account & Billing",
@@ -126,12 +126,12 @@ export default function HelpSupportPage() {
 
   const persist = useCallback((updated: SupportRequest[]) => {
     setRequests(updated);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
   }, []);
 
   useEffect(() => {
     Promise.resolve().then(() => {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = sessionStorage.getItem(STORAGE_KEY);
       if (saved) {
         setRequests(JSON.parse(saved));
       }
@@ -260,7 +260,7 @@ export default function HelpSupportPage() {
 
   // Refresh
   const handleRefresh = () => {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved = sessionStorage.getItem(STORAGE_KEY);
     if (saved) setRequests(JSON.parse(saved));
   };
 
@@ -301,7 +301,7 @@ export default function HelpSupportPage() {
         {[
           { icon: <BookOpen className="w-5 h-5" />, title: "Knowledge Base", desc: "Browse articles and guides", color: "bg-indigo-50 text-indigo-600" },
           { icon: <Headphones className="w-5 h-5" />, title: "Live Chat", desc: "Chat with our support team", color: "bg-emerald-50 text-emerald-600" },
-          { icon: <Mail className="w-5 h-5" />, title: "Email Support", desc: "support@solarx.io", color: "bg-amber-50 text-amber-600" },
+          { icon: <Mail className="w-5 h-5" />, title: "Email Support", desc: "support@apnasolar.io", color: "bg-amber-50 text-amber-600" },
         ].map((card, i) => (
           <Card key={i} className="bg-white border-slate-200/80 rounded-2xl shadow-sm hover:shadow-md transition-all cursor-pointer group p-5">
             <div className="flex items-start gap-4">
@@ -588,7 +588,7 @@ export default function HelpSupportPage() {
                   }`}>
                     <p className="text-sm leading-relaxed">{msg.text}</p>
                     <p className={`text-[10px] mt-2 ${msg.sender === "user" ? "text-blue-200" : "text-slate-400"}`}>
-                      {msg.sender === "user" ? "You" : "SolarX Support"} · {formatDate(msg.timestamp)}
+                      {msg.sender === "user" ? "You" : "ApnaSolar Support"} · {formatDate(msg.timestamp)}
                     </p>
                   </div>
                 </div>

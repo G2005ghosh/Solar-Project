@@ -89,10 +89,10 @@ export default function TourOverlay() {
   const pathname = usePathname();
 
   const handleEndTour = useCallback(() => {
-    sessionStorage.removeItem("solarx_tour_active");
-    sessionStorage.removeItem("solarx_tour_step");
-    localStorage.removeItem("solarx_tour_active");
-    localStorage.removeItem("solarx_tour_step");
+    sessionStorage.removeItem("apnasolar_tour_active");
+    sessionStorage.removeItem("apnasolar_tour_step");
+    sessionStorage.removeItem("apnasolar_tour_active");
+    sessionStorage.removeItem("apnasolar_tour_step");
     setIsActive(false);
     setTargetRect(null);
   }, []);
@@ -100,8 +100,8 @@ export default function TourOverlay() {
   useEffect(() => {
     // Only check once or when session storage changes; if user is not in a tour, do not run repeatedly
     const checkTourState = () => {
-      const active = (sessionStorage.getItem("solarx_tour_active") || localStorage.getItem("solarx_tour_active")) === "true";
-      const step = parseInt(sessionStorage.getItem("solarx_tour_step") || localStorage.getItem("solarx_tour_step") || "0", 10);
+      const active = (sessionStorage.getItem("apnasolar_tour_active")) === "true";
+      const step = parseInt(sessionStorage.getItem("apnasolar_tour_step") || "0", 10);
       
       if (active !== isActive || step !== stepIndex) {
         setIsActive(active);
@@ -159,8 +159,7 @@ export default function TourOverlay() {
 
   const handleNext = () => {
     if (stepIndex < TOUR_STEPS.length - 1) {
-      sessionStorage.setItem("solarx_tour_step", (stepIndex + 1).toString());
-      localStorage.setItem("solarx_tour_step", (stepIndex + 1).toString());
+      sessionStorage.setItem("apnasolar_tour_step", (stepIndex + 1).toString());
       setStepIndex(stepIndex + 1);
     } else {
       handleEndTour();
@@ -281,8 +280,7 @@ export default function TourOverlay() {
               {stepIndex > 0 && (
                 <button 
                   onClick={() => {
-                    sessionStorage.setItem("solarx_tour_step", (stepIndex - 1).toString());
-                    localStorage.setItem("solarx_tour_step", (stepIndex - 1).toString());
+                    sessionStorage.setItem("apnasolar_tour_step", (stepIndex - 1).toString());
                     setStepIndex(stepIndex - 1);
                   }}
                   className="text-sm font-semibold text-slate-500 hover:text-slate-800 transition-colors px-2 py-1.5"

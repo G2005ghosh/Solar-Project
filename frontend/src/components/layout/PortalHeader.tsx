@@ -21,11 +21,9 @@ export default function PortalHeader() {
     () => {
       try {
         return (
-          sessionStorage.getItem("solarx_user") ||
-          localStorage.getItem("solarx_user") ||
-          sessionStorage.getItem("solarx_registered_user") ||
-          localStorage.getItem("solarx_registered_user") ||
-          localStorage.getItem("solarx_customer_profile")
+          sessionStorage.getItem("apnasolar_user") ||
+          sessionStorage.getItem("apnasolar_registered_user") ||
+          sessionStorage.getItem("apnasolar_customer_profile")
         );
       } catch {
         return null;
@@ -43,11 +41,11 @@ export default function PortalHeader() {
     }
   }, [storedUserJson]);
 
-  const displayName = (isMounted && activeUser?.name) || "SolarX User";
+  const displayName = (isMounted && activeUser?.name) || "ApnaSolar User";
   const displayRole = (isMounted && activeUser?.role) || "Citizen";
-  const displayEmail = (isMounted && activeUser?.email) || "citizen@solarx.in";
+  const displayEmail = (isMounted && activeUser?.email) || "citizen@apnasolar.in";
 
-  // Derive initials (e.g. "SolarX User" -> "SU")
+  // Derive initials (e.g. "ApnaSolar User" -> "SU")
   const initials = useMemo(() => {
     if (!displayName) return "SU";
     const parts = displayName.trim().split(/\s+/);
@@ -67,11 +65,11 @@ export default function PortalHeader() {
       console.warn("Logout error:", e);
     }
     if (typeof window !== "undefined") {
-      sessionStorage.removeItem("solarx_token");
-      sessionStorage.removeItem("solarx_user");
-      sessionStorage.removeItem("solarx_registered_user");
-      localStorage.removeItem("solarx_token");
-      localStorage.removeItem("solarx_user");
+      sessionStorage.removeItem("apnasolar_token");
+      sessionStorage.removeItem("apnasolar_user");
+      sessionStorage.removeItem("apnasolar_registered_user");
+      sessionStorage.removeItem("apnasolar_token");
+      sessionStorage.removeItem("apnasolar_user");
     }
     router.push("/login");
   };

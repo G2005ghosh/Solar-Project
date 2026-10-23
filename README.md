@@ -1,4 +1,4 @@
-# ☀️ SolarX — Modern AI-Powered Solar EPC & Customer Management Platform
+# ☀️ ApnaSolar — Modern AI-Powered Solar EPC & Customer Management Platform
 
 <p align="center">
   <img src="https://img.shields.io/badge/Next.js-15-black?style=for-the-badge&logo=next.js" alt="Next.js" />
@@ -13,7 +13,7 @@
 
 ## 📖 Overview
 
-**SolarX** is a unified, full-stack solar energy platform designed to power the end-to-end solar lifecycle for **Citizens / Homeowners**, **Solar Installers & EPC Contractors**, and **Field Engineers**.
+**ApnaSolar** is a unified, full-stack solar energy platform designed to power the end-to-end solar lifecycle for **Citizens / Homeowners**, **Solar Installers & EPC Contractors**, and **Field Engineers**.
 
 The platform combines interactive 3D rooftop modeling, real-time IoT inverter telemetry, DISCOM net metering tracking, automated quotation generation with government subsidies (PM Surya Ghar), and an extensible **Solar AI** assistant ready for Google Gemini, OpenAI, or Claude.
 
@@ -48,7 +48,7 @@ The platform combines interactive 3D rooftop modeling, real-time IoT inverter te
 ## 🏗️ Architecture & Tech Stack
 
 ```
-solarx-website/
+apnasolar-website/
 ├── frontend/                 # Next.js 15 App Router Frontend
 │   ├── src/
 │   │   ├── app/              # Routes: Public (/), Portal (/portal), Business (/business)

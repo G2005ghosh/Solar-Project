@@ -109,7 +109,7 @@ export async function searchGeocodeLocation(query: string): Promise<LocationPres
     const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=6&addressdetails=1`, {
       headers: {
         'Accept': 'application/json',
-        'User-Agent': 'SolarX-SiteDesigner/2.0 (solarx-solar-platform)'
+        'User-Agent': 'ApnaSolar-SiteDesigner/2.0 (apnasolar-solar-platform)'
       }
     });
 
@@ -153,7 +153,7 @@ export async function reverseGeocodeLocation(lat: number, lng: number): Promise<
     const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`, {
       headers: {
         'Accept': 'application/json',
-        'User-Agent': 'SolarX-SiteDesigner/2.0 (solarx-solar-platform)'
+        'User-Agent': 'ApnaSolar-SiteDesigner/2.0 (apnasolar-solar-platform)'
       }
     });
     if (res.ok) {

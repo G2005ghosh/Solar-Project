@@ -9,10 +9,10 @@ export default function TourPage() {
 
   useEffect(() => {
     // Set tour state and redirect to dashboard to start
-    sessionStorage.setItem("solarx_tour_active", "true");
-    sessionStorage.setItem("solarx_tour_step", "0");
-    localStorage.setItem("solarx_tour_active", "true");
-    localStorage.setItem("solarx_tour_step", "0");
+    sessionStorage.setItem("apnasolar_tour_active", "true");
+    sessionStorage.setItem("apnasolar_tour_step", "0");
+    sessionStorage.setItem("apnasolar_tour_active", "true");
+    sessionStorage.setItem("apnasolar_tour_step", "0");
     router.replace("/business/dashboard");
   }, [router]);
 

@@ -26,7 +26,7 @@ export default function AddTechPage() {
     setIsSubmitting(true);
     
     // Fetch existing team
-    const existingData = localStorage.getItem("solarx_field_team");
+    const existingData = sessionStorage.getItem("apnasolar_field_team");
     let currentTeam = [];
     if (existingData) {
       currentTeam = JSON.parse(existingData);
@@ -64,9 +64,9 @@ export default function AddTechPage() {
       color: randomColor
     };
 
-    // Save to localStorage
+    // Save to sessionStorage
     const updatedTeam = [newTech, ...currentTeam];
-    localStorage.setItem("solarx_field_team", JSON.stringify(updatedTeam));
+    sessionStorage.setItem("apnasolar_field_team", JSON.stringify(updatedTeam));
 
     // Simulate network delay
     setTimeout(() => {

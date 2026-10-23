@@ -108,7 +108,7 @@ export default function LeadSourcesPage() {
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement("a");
                 a.href = url;
-                a.download = `SolarX_Lead_Sources_${timeframe.replace(/\s+/g, "_")}.csv`;
+                a.download = `ApnaSolar_Lead_Sources_${timeframe.replace(/\s+/g, "_")}.csv`;
                 a.click();
                 URL.revokeObjectURL(url);
               }}

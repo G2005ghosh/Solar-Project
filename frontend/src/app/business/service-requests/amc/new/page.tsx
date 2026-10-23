@@ -28,7 +28,7 @@ export default function CreateAMCPage() {
     setIsSubmitting(true);
     
     // Fetch existing contracts
-    const existingData = localStorage.getItem("solarx_amc_contracts");
+    const existingData = sessionStorage.getItem("apnasolar_amc_contracts");
     let currentContracts = [];
     if (existingData) {
       currentContracts = JSON.parse(existingData);
@@ -49,9 +49,9 @@ export default function CreateAMCPage() {
       terms: formData.terms
     };
 
-    // Save to localStorage
+    // Save to sessionStorage
     const updatedContracts = [newContract, ...currentContracts];
-    localStorage.setItem("solarx_amc_contracts", JSON.stringify(updatedContracts));
+    sessionStorage.setItem("apnasolar_amc_contracts", JSON.stringify(updatedContracts));
 
     // Simulate network delay
     setTimeout(() => {

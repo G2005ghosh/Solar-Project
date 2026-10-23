@@ -89,13 +89,115 @@ const MOCK_DATA = {
   }
 };
 
+
+const EMPTY_DATA = {
+  "6months": {
+    revenue: [
+      { name: 'Jan', current: 0, previous: 0 },
+      { name: 'Feb', current: 0, previous: 0 },
+      { name: 'Mar', current: 0, previous: 0 },
+      { name: 'Apr', current: 0, previous: 0 },
+      { name: 'May', current: 0, previous: 0 },
+      { name: 'Jun', current: 0, previous: 0 },
+    ],
+    installations: [
+      { name: 'Jan', installs: 0 },
+      { name: 'Feb', installs: 0 },
+      { name: 'Mar', installs: 0 },
+      { name: 'Apr', installs: 0 },
+      { name: 'May', installs: 0 },
+      { name: 'Jun', installs: 0 },
+    ],
+    conversion: [
+      { name: 'Won', value: 0 },
+      { name: 'Lost', value: 0 },
+    ],
+    kpis: [
+      { title: "Total Revenue", value: "₹0", icon: IndianRupee, color: "text-blue-500", bg: "bg-blue-50 dark:bg-blue-500/10", trend: "0%" },
+      { title: "Active Projects", value: "0", icon: Zap, color: "text-emerald-500", bg: "bg-emerald-50 dark:bg-emerald-500/10", trend: "0 ongoing" },
+      { title: "Total Leads", value: "0", icon: Users, color: "text-purple-500", bg: "bg-purple-50 dark:bg-purple-500/10", trend: "0 new" },
+      { title: "Win Rate", value: "0%", icon: TrendingUp, color: "text-amber-500", bg: "bg-amber-50 dark:bg-amber-500/10", trend: "0%" },
+    ]
+  },
+  "thisYear": {
+    revenue: [
+      { name: 'Q1', current: 0, previous: 0 },
+      { name: 'Q2', current: 0, previous: 0 },
+      { name: 'Q3', current: 0, previous: 0 },
+      { name: 'Q4', current: 0, previous: 0 },
+    ],
+    installations: [
+      { name: 'Q1', installs: 0 },
+      { name: 'Q2', installs: 0 },
+      { name: 'Q3', installs: 0 },
+      { name: 'Q4', installs: 0 },
+    ],
+    conversion: [
+      { name: 'Won', value: 0 },
+      { name: 'Lost', value: 0 },
+    ],
+    kpis: [
+      { title: "Total Revenue", value: "₹0", icon: IndianRupee, color: "text-blue-500", bg: "bg-blue-50 dark:bg-blue-500/10", trend: "0%" },
+      { title: "Active Projects", value: "0", icon: Zap, color: "text-emerald-500", bg: "bg-emerald-50 dark:bg-emerald-500/10", trend: "0 ongoing" },
+      { title: "Total Leads", value: "0", icon: Users, color: "text-purple-500", bg: "bg-purple-50 dark:bg-purple-500/10", trend: "0 new" },
+      { title: "Win Rate", value: "0%", icon: TrendingUp, color: "text-amber-500", bg: "bg-amber-50 dark:bg-amber-500/10", trend: "0%" },
+    ]
+  },
+  "allTime": {
+    revenue: [
+      { name: '2023', current: 0, previous: 0 },
+      { name: '2024', current: 0, previous: 0 },
+      { name: '2025', current: 0, previous: 0 },
+      { name: '2026', current: 0, previous: 0 },
+    ],
+    installations: [
+      { name: '2023', installs: 0 },
+      { name: '2024', installs: 0 },
+      { name: '2025', installs: 0 },
+      { name: '2026', installs: 0 },
+    ],
+    conversion: [
+      { name: 'Won', value: 0 },
+      { name: 'Lost', value: 0 },
+    ],
+    kpis: [
+      { title: "Total Revenue", value: "₹0", icon: IndianRupee, color: "text-blue-500", bg: "bg-blue-50 dark:bg-blue-500/10", trend: "0%" },
+      { title: "Active Projects", value: "0", icon: Zap, color: "text-emerald-500", bg: "bg-emerald-50 dark:bg-emerald-500/10", trend: "0 ongoing" },
+      { title: "Total Leads", value: "0", icon: Users, color: "text-purple-500", bg: "bg-purple-50 dark:bg-purple-500/10", trend: "0 new" },
+      { title: "Win Rate", value: "0%", icon: TrendingUp, color: "text-amber-500", bg: "bg-amber-50 dark:bg-amber-500/10", trend: "0%" },
+    ]
+  }
+};
+
 const COLORS = ['#1C64F2', '#e2e8f0']; // Blue and Slate-200
 
 export default function InsightsPage() {
+  const [metrics, setMetrics] = React.useState<any>(null);
+  const [hasData, setHasData] = React.useState<boolean>(false);
+
+  React.useEffect(() => {
+    async function checkData() {
+      try {
+        const storedProjects = sessionStorage.getItem("apnasolar_projects");
+        const storedQuotes = sessionStorage.getItem("apnasolar_quotations");
+        const pList = storedProjects ? JSON.parse(storedProjects) : [];
+        const qList = storedQuotes ? JSON.parse(storedQuotes) : [];
+        if (pList.length > 0 || qList.length > 0) {
+          setHasData(true);
+        } else {
+          setHasData(false);
+        }
+      } catch {
+        setHasData(false);
+      }
+    }
+    checkData();
+  }, []);
+
   const [timeRange, setTimeRange] = React.useState<"6months" | "thisYear" | "allTime">("6months");
   const [isExporting, setIsExporting] = React.useState(false);
 
-  const currentData = MOCK_DATA[timeRange];
+  const currentData = (hasData ? MOCK_DATA : EMPTY_DATA)[timeRange];
 
   const handleExport = () => {
     setIsExporting(true);
@@ -126,7 +228,7 @@ export default function InsightsPage() {
       // Trigger actual file download
       const link = document.createElement("a");
       link.href = url;
-      link.setAttribute("download", `SolarX_Insights_Report_${timeRange}.csv`);
+      link.setAttribute("download", `ApnaSolar_Insights_Report_${timeRange}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -184,6 +286,26 @@ export default function InsightsPage() {
             </button>
           </div>
         </motion.header>
+
+                {/* New user friendly welcome card if no active data */}
+        {!hasData && (
+          <div className="p-6 rounded-2xl bg-blue-50/60 dark:bg-blue-950/20 border border-blue-200/80 dark:border-blue-800/40 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-blue-500/20">
+                <TrendingUp className="w-6 h-6" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">Welcome to ApnaSolar Insights & Analytics</h2>
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                  Your pipeline analytics, conversion rate, and revenue charts will automatically compute as you create proposals, assign installers, and complete installations.
+                </p>
+              </div>
+            </div>
+            <a href="/business/projects/new" className="shrink-0 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-md shadow-blue-500/20">
+              + Launch Your First Project
+            </a>
+          </div>
+        )}
 
         {/* Top KPIs */}
         <motion.div 

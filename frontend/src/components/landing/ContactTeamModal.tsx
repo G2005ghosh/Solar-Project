@@ -37,9 +37,9 @@ export default function ContactTeamModal({ isOpen, onClose }: ContactModalProps)
     setIsSubmitting(true);
 
     setTimeout(() => {
-      // Save contact request to localStorage so it syncs with admin leads
+      // Save contact request to sessionStorage so it syncs with admin leads
       try {
-        const existingLeads = JSON.parse(localStorage.getItem("solarx_leads") || "[]");
+        const existingLeads = JSON.parse(sessionStorage.getItem("apnasolar_leads") || "[]");
         const newLead = {
           id: `LEAD-${Date.now().toString().slice(-4)}`,
           name: formData.fullName,
@@ -53,7 +53,7 @@ export default function ContactTeamModal({ isOpen, onClose }: ContactModalProps)
           createdAt: new Date().toISOString()
         };
         existingLeads.unshift(newLead);
-        localStorage.setItem("solarx_leads", JSON.stringify(existingLeads));
+        sessionStorage.setItem("apnasolar_leads", JSON.stringify(existingLeads));
       } catch {}
 
       setIsSubmitting(false);
