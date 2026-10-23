@@ -26,41 +26,10 @@ interface NotificationItem {
   actionLabel?: string;
 }
 
-const DEFAULT_NOTIFICATIONS: NotificationItem[] = [
-  {
-    id: 'notif-1',
-    title: 'Survey Scheduled for Oct 05',
-    time: '2 hours ago',
-    unread: true,
-    type: 'project',
-    description: 'Technician Rajesh Kumar will visit Plot 42 between 10:00 AM - 1:00 PM for roof measurements.',
-    link: '/portal/projects',
-    actionLabel: 'View Schedule',
-  },
-  {
-    id: 'notif-2',
-    title: 'New Official Quote Generated',
-    time: 'Yesterday',
-    unread: false,
-    type: 'quote',
-    description: 'Your engineered proposal QTN-2026-081 is ready with approved government subsidy deduction.',
-    link: '/portal/quotations',
-    actionLabel: 'Review Proposal',
-  },
-  {
-    id: 'notif-3',
-    title: 'System Generation Alert',
-    time: '3 days ago',
-    unread: false,
-    type: 'system',
-    description: 'Peak sunlight reached! Your system produced 28.4 kWh today, offsetting 100% of grid load.',
-    link: '/portal/monitoring',
-    actionLabel: 'Check Telemetry',
-  }
-];
+const DEFAULT_NOTIFICATIONS: NotificationItem[] = [];
 
 export const CustomerNotifications = () => {
-  const [notifications, setNotifications] = useState<NotificationItem[]>(DEFAULT_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [filter, setFilter] = useState<'all' | 'unread' | 'project' | 'quote' | 'service'>('all');
 
   useEffect(() => {
@@ -69,7 +38,7 @@ export const CustomerNotifications = () => {
         const generatedNotifs: NotificationItem[] = [];
 
         // 1. Read quotations for recent proposals
-        const rawQuotes = localStorage.getItem('solarx_quotations');
+        const rawQuotes = sessionStorage.getItem('solarx_quotations');
         if (rawQuotes) {
           const quotes = JSON.parse(rawQuotes);
           quotes.slice(0, 2).forEach((q: { id: string; project: string; advancePaid?: boolean; date?: string }) => {
@@ -100,7 +69,7 @@ export const CustomerNotifications = () => {
         }
 
         // 2. Read service requests
-        const rawServices = localStorage.getItem('solarx_service_tickets');
+        const rawServices = sessionStorage.getItem('solarx_service_tickets');
         if (rawServices) {
           const services = JSON.parse(rawServices);
           services.slice(0, 2).forEach((s: { id: string; category: string; createdAt?: string; status?: string; assignedTech?: string }) => {
@@ -118,7 +87,7 @@ export const CustomerNotifications = () => {
         }
 
         // 3. Read active projects
-        const rawProjects = localStorage.getItem('solarx_projects');
+        const rawProjects = sessionStorage.getItem('solarx_projects');
         if (rawProjects) {
           const prjs = JSON.parse(rawProjects);
           prjs.slice(0, 2).forEach((p: { id: string; title: string; submittedDate?: string; status?: string }) => {
@@ -135,12 +104,10 @@ export const CustomerNotifications = () => {
           });
         }
 
-        // Merge with defaults avoiding duplicate IDs
-        const combined = [...generatedNotifs, ...DEFAULT_NOTIFICATIONS.filter(d => !generatedNotifs.some(g => g.id === d.id))];
-        setNotifications(combined);
+        setNotifications(generatedNotifs);
       } catch (err) {
         console.error(err);
-        setNotifications(DEFAULT_NOTIFICATIONS);
+        setNotifications([]);
       }
     }, 0);
     return () => clearTimeout(timer);
@@ -274,9 +241,20 @@ export const CustomerNotifications = () => {
       <div className="space-y-3">
         {filtered.length === 0 ? (
           <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center text-slate-400 space-y-2">
-            <BellRing className="w-8 h-8 mx-auto text-slate-300" />
-            <p className="font-semibold text-slate-600 text-sm">No notifications found</p>
-            <p className="text-xs text-slate-400">All your active project alerts and updates will appear here.</p>
+            <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3">
+              <BellRing className="w-7 h-7" />
+            </div>
+            <p className="font-semibold text-slate-800 text-base">No notifications yet</p>
+            <p className="text-xs text-slate-500 max-w-sm mx-auto">
+              Your real-time project milestones, engineer survey visits, and official quote notices will appear here once generated.
+            </p>
+            <div className="pt-3">
+              <Link href="/portal/site-designer/new">
+                <Button className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm">
+                  Start First Solar Design
+                </Button>
+              </Link>
+            </div>
           </div>
         ) : (
           filtered.map((n) => {

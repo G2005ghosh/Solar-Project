@@ -93,9 +93,9 @@ export default function PortalHeader() {
         </div>
 
         {/* Quick Portal Badge / Status */}
-        <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/60 text-xs font-semibold text-emerald-700">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span>Grid Connected</span>
+        <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 border border-blue-200/60 text-xs font-semibold text-blue-700">
+          <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+          <span>Account Active</span>
         </div>
       </div>
 
@@ -139,7 +139,6 @@ export default function PortalHeader() {
           title="Notifications"
         >
           <Bell className="w-4 h-4" />
-          <span className="absolute top-0 right-0 w-2.5 h-2.5 bg-rose-500 border-2 border-white rounded-full"></span>
         </Link>
 
         {/* Divider */}

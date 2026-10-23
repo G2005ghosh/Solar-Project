@@ -22,26 +22,7 @@ interface ProjectItem {
   net_payable?: string | number;
 }
 
-const DEFAULT_PROJECTS: ProjectItem[] = [
-  {
-    id: 'PRJ-1042',
-    title: 'Residential Rooftop 6.5 kWp',
-    address: 'Plot 42, Green Valley Enclave, Sector 8',
-    status: ProjectStatus.UNDER_REVIEW,
-    submittedDate: 'Oct 01, 2026',
-    panels: 13,
-    estimatedSavings: '₹54,000 / yr',
-  },
-  {
-    id: 'PRJ-0988',
-    title: 'Farmhouse Installation 3.0 kWp',
-    address: 'Survey No. 12, Riverside Farm',
-    status: ProjectStatus.SURVEY_SCHEDULED,
-    submittedDate: 'Sep 24, 2026',
-    panels: 6,
-    estimatedSavings: '₹28,500 / yr',
-  },
-];
+const DEFAULT_PROJECTS: ProjectItem[] = [];
 
 export const CustomerProjects = () => {
   const [projects, setProjects] = useState<ProjectItem[]>([]);
@@ -53,35 +34,37 @@ export const CustomerProjects = () => {
       try {
         // 1. Fetch from PostgreSQL Backend API
         const dbProjects = await api.get<ProjectItem[]>('/portal/projects');
-        if (isMounted && Array.isArray(dbProjects) && dbProjects.length > 0) {
-          const mapped = dbProjects.map(p => ({
-            ...p,
-            submittedDate: p.submitted_date ? new Date(p.submitted_date).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : 'Oct 01, 2026',
-            estimatedSavings: p.estimatedSavings || '₹54,000 / yr'
-          }));
-          setProjects(mapped);
-          setIsDbSynced(true);
-          localStorage.setItem('solarx_projects', JSON.stringify(mapped));
-          return;
+        if (isMounted) {
+          if (Array.isArray(dbProjects)) {
+            const mapped = dbProjects.map(p => ({
+              ...p,
+              submittedDate: p.submitted_date ? new Date(p.submitted_date).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : 'Oct 01, 2026',
+              estimatedSavings: p.estimatedSavings || '₹54,000 / yr'
+            }));
+            setProjects(mapped);
+            setIsDbSynced(true);
+            sessionStorage.setItem('solarx_projects', JSON.stringify(mapped));
+            return;
+          }
+          setProjects([]);
         }
       } catch (err) {
         console.warn('Backend DB fetch failed, falling back to local state:', err);
-      }
-
-      // 2. Fallback to localStorage if offline
-      try {
-        const raw = localStorage.getItem('solarx_projects');
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) {
-            setProjects(parsed);
-            return;
+        // Fallback to sessionStorage only if backend is unreachable
+        try {
+          const raw = sessionStorage.getItem('solarx_projects');
+          if (raw && isMounted) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              setProjects(parsed);
+              return;
+            }
           }
+        } catch (e) {
+          console.error(e);
         }
-      } catch (e) {
-        console.error(e);
+        if (isMounted) setProjects([]);
       }
-      setProjects([]);
     }
 
     loadProjects();
@@ -96,7 +79,7 @@ export const CustomerProjects = () => {
     const updated = projects.filter(p => p.id !== projectId);
     setProjects(updated);
     try {
-      localStorage.setItem('solarx_projects', JSON.stringify(updated));
+      sessionStorage.setItem('solarx_projects', JSON.stringify(updated));
     } catch (err) {
       console.error(err);
     }
@@ -166,7 +149,25 @@ export const CustomerProjects = () => {
       </div>
 
       <div className="grid gap-6">
-        {projects.map((project) => (
+        {projects.length === 0 ? (
+          <div className="text-center py-16 bg-white border border-slate-200/80 rounded-2xl p-8">
+            <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3">
+              <Plus className="w-7 h-7" />
+            </div>
+            <h3 className="text-base font-bold text-slate-800">No active solar projects yet</h3>
+            <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+              You haven&apos;t started any rooftop installations yet. Launch our 3D Rooftop Designer to map your roof and request a turnkey quote.
+            </p>
+            <div className="mt-5 flex items-center justify-center gap-3">
+              <Link href="/portal/site-designer/new">
+                <Button className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold gap-1.5 shadow-sm">
+                  <Plus className="w-3.5 h-3.5" /> Start New Design
+                </Button>
+              </Link>
+            </div>
+          </div>
+        ) : (
+          projects.map((project) => (
           <Card key={project.id} className="bg-white border-slate-200 hover:border-blue-300 transition-all shadow-sm">
             <CardHeader className="pb-3 flex flex-row items-start justify-between">
               <div>
@@ -218,7 +219,7 @@ export const CustomerProjects = () => {
               </div>
             </CardContent>
           </Card>
-        ))}
+        )))}
       </div>
     </div>
   );

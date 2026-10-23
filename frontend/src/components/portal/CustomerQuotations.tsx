@@ -19,19 +19,7 @@ interface QuotationItem {
   warranty?: string;
 }
 
-const DEFAULT_QUOTES: QuotationItem[] = [
-  {
-    id: 'QTN-2026-081',
-    project: 'Residential Rooftop 6.5 kWp',
-    date: 'Oct 02, 2026',
-    validUntil: 'Oct 16, 2026',
-    totalAmount: '₹3,45,000',
-    subsidyDeduction: '- ₹78,000',
-    netPayable: '₹2,67,000',
-    bomSummary: '13x 500W Modules, 6kW Hybrid Inverter, Elevated Aluminum Structure, AC/DC DBs, Earthing Kit',
-    warranty: 'Includes 25-Year Performance Warranty & DISCOM Net-Metering',
-  }
-];
+const DEFAULT_QUOTES: QuotationItem[] = [];
 
 export const CustomerQuotations = () => {
   const [showTemplates, setShowTemplates] = useState(false);
@@ -43,7 +31,7 @@ export const CustomerQuotations = () => {
       const res = await fetch('http://localhost:5000/api/portal/quotations');
       if (res.ok) {
         const dbQuotes = await res.json();
-        if (Array.isArray(dbQuotes) && dbQuotes.length > 0) {
+        if (Array.isArray(dbQuotes)) {
           const mapped = dbQuotes.map(q => ({
             id: q.id,
             date: q.created_at ? new Date(q.created_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : 'Oct 01, 2026',
@@ -59,27 +47,28 @@ export const CustomerQuotations = () => {
           }));
           setQuotations(mapped);
           setIsDbSynced(true);
-          localStorage.setItem('solarx_quotations', JSON.stringify(mapped));
+          sessionStorage.setItem('solarx_quotations', JSON.stringify(mapped));
           return;
         }
+        setQuotations([]);
+        return;
       }
     } catch (err) {
       console.warn('Backend quotations fetch failed, using local cache:', err);
-    }
-
-    try {
-      const raw = localStorage.getItem('solarx_quotations');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          setQuotations(parsed);
-          return;
+      try {
+        const raw = sessionStorage.getItem('solarx_quotations');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            setQuotations(parsed);
+            return;
+          }
         }
+      } catch (e) {
+        console.error(e);
       }
-    } catch (e) {
-      console.error(e);
+      setQuotations([]);
     }
-    setQuotations([]);
   };
 
   useEffect(() => {
@@ -116,7 +105,7 @@ export const CustomerQuotations = () => {
     const updated = quotations.filter((q) => q.id !== id);
     setQuotations(updated);
     try {
-      localStorage.setItem('solarx_quotations', JSON.stringify(updated));
+      sessionStorage.setItem('solarx_quotations', JSON.stringify(updated));
     } catch {}
 
     setIsDeleting(false);
@@ -194,12 +183,12 @@ export const CustomerQuotations = () => {
   const handleConfirmAdvance = (q: QuotationItem) => {
     try {
       // 1. Mark advance paid in solarx_quotations
-      const savedQuotes = JSON.parse(localStorage.getItem('solarx_quotations') || '[]');
+      const savedQuotes = JSON.parse(sessionStorage.getItem('solarx_quotations') || '[]');
       const updatedQuotes = savedQuotes.map((x: QuotationItem) => x.id === q.id ? { ...x, advancePaid: true, status: 'ADVANCE_PAID' } : x);
-      localStorage.setItem('solarx_quotations', JSON.stringify(updatedQuotes));
+      sessionStorage.setItem('solarx_quotations', JSON.stringify(updatedQuotes));
 
       // 2. Also register or update in solarx_projects so it immediately progresses into active project execution
-      const existingProjects = JSON.parse(localStorage.getItem('solarx_projects') || '[]');
+      const existingProjects = JSON.parse(sessionStorage.getItem('solarx_projects') || '[]');
       const panelsCount = (q.bomSummary && typeof q.bomSummary === 'string' && q.bomSummary.includes('x'))
         ? q.bomSummary.split('x')[0]?.trim()
         : '12';
@@ -222,7 +211,7 @@ export const CustomerQuotations = () => {
 
       if (!existingProjects.some((p: { id: string }) => p.id === newProject.id)) {
         existingProjects.unshift(newProject);
-        localStorage.setItem('solarx_projects', JSON.stringify(existingProjects));
+        sessionStorage.setItem('solarx_projects', JSON.stringify(existingProjects));
       }
     } catch (e) {
       console.error(e);
@@ -260,7 +249,25 @@ export const CustomerQuotations = () => {
 
       {/* Quotation Cards */}
       <div className="grid gap-6">
-        {quotations.map((q) => (
+        {quotations.length === 0 ? (
+          <div className="text-center py-16 bg-white border border-slate-200/80 rounded-2xl p-8">
+            <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3">
+              <FileSpreadsheet className="w-7 h-7" />
+            </div>
+            <h3 className="text-base font-bold text-slate-800">No active quotations yet</h3>
+            <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+              Design your rooftop solar system in our 3D Studio or request a technical site survey to generate an official engineering quotation.
+            </p>
+            <div className="mt-5 flex items-center justify-center gap-3">
+              <Link href="/portal/site-designer/new">
+                <Button className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold gap-1.5 shadow-sm">
+                  <Plus className="w-3.5 h-3.5" /> Start Design & Get Quote
+                </Button>
+              </Link>
+            </div>
+          </div>
+        ) : (
+          quotations.map((q) => (
           <Card key={q.id} className="bg-white border-slate-200 shadow-sm overflow-hidden">
             <div className="bg-blue-600 px-6 py-3 text-white flex flex-wrap justify-between items-center text-sm font-medium">
               <div className="flex items-center gap-2">
@@ -357,7 +364,7 @@ export const CustomerQuotations = () => {
               )}
             </CardContent>
           </Card>
-        ))}
+        )))}
       </div>
 
       {/* Advance Payment Confirmation Modal */}

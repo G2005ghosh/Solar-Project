@@ -32,52 +32,7 @@ export interface StatementItem {
   discomRef?: string;
 }
 
-const DEFAULT_STATEMENTS: StatementItem[] = [
-  { 
-    id: "INV-2026-09", 
-    date: "Sep 01, 2026", 
-    billingMonth: "September 2026",
-    utilityBilled: 0.00, 
-    solarSaved: 12450, 
-    unitsExported: 410, 
-    unitsImported: 245,
-    status: "100% Offset",
-    discomRef: "DSC-NET-90214"
-  },
-  { 
-    id: "INV-2026-08", 
-    date: "Aug 01, 2026", 
-    billingMonth: "August 2026",
-    utilityBilled: 0.00, 
-    solarSaved: 13120, 
-    unitsExported: 435, 
-    unitsImported: 260,
-    status: "100% Offset",
-    discomRef: "DSC-NET-88402"
-  },
-  { 
-    id: "INV-2026-07", 
-    date: "Jul 01, 2026", 
-    billingMonth: "July 2026",
-    utilityBilled: 840.00, 
-    solarSaved: 15600, 
-    unitsExported: 490, 
-    unitsImported: 520,
-    status: "Paid via Net-Meter",
-    discomRef: "DSC-NET-76192"
-  },
-  { 
-    id: "INV-2026-06", 
-    date: "Jun 01, 2026", 
-    billingMonth: "June 2026",
-    utilityBilled: 0.00, 
-    solarSaved: 16200, 
-    unitsExported: 520, 
-    unitsImported: 310,
-    status: "100% Offset",
-    discomRef: "DSC-NET-65311"
-  },
-];
+const DEFAULT_STATEMENTS: StatementItem[] = [];
 
 export default function Payments() {
   const [statements, setStatements] = useState<StatementItem[]>([]);
@@ -104,7 +59,7 @@ export default function Payments() {
       try {
         const data = await api.get<any[]>('/portal/billing');
         if (isMounted) {
-          if (Array.isArray(data) && data.length > 0) {
+          if (Array.isArray(data)) {
             const mapped: StatementItem[] = data.map((d: any) => ({
               id: d.id,
               date: d.date_str || d.date || 'Recent',
@@ -117,22 +72,20 @@ export default function Payments() {
               discomRef: d.discom_ref || d.discomRef
             }));
             setStatements(mapped);
-            localStorage.setItem('solarx_billing_statements', JSON.stringify(mapped));
+            sessionStorage.setItem('solarx_billing_statements', JSON.stringify(mapped));
             return;
           }
-          // If DB returned empty, check localStorage cache
-          const raw = localStorage.getItem('solarx_billing_statements');
-          if (raw) {
-            setStatements(JSON.parse(raw));
-          } else {
-            setStatements([]);
-          }
+          setStatements([]);
         }
       } catch (e) {
         console.warn('Backend billing query failed, falling back to cache:', e);
-        const raw = localStorage.getItem('solarx_billing_statements');
+        const raw = sessionStorage.getItem('solarx_billing_statements');
         if (raw && isMounted) {
-          setStatements(JSON.parse(raw));
+          try {
+            setStatements(JSON.parse(raw));
+          } catch {
+            setStatements([]);
+          }
         }
       }
     }
@@ -142,7 +95,7 @@ export default function Payments() {
 
   const saveStatements = (list: StatementItem[]) => {
     setStatements(list);
-    localStorage.setItem('solarx_billing_statements', JSON.stringify(list));
+    sessionStorage.setItem('solarx_billing_statements', JSON.stringify(list));
   };
 
   // Calculations
@@ -481,12 +434,14 @@ export default function Payments() {
             </div>
             <div className="text-4xl font-extrabold text-slate-900">{currentMonthBilled}</div>
             <p className="text-xs text-emerald-600 font-semibold flex items-center gap-1 mt-2">
-              <TrendingDown className="w-4 h-4" /> 100% electricity bill offset by solar
+              <TrendingDown className="w-4 h-4" /> {statements.length > 0 ? "100% electricity bill offset by solar" : "Awaiting first utility billing cycle"}
             </p>
           </div>
           <div className="pt-4 border-t border-slate-100 mt-4 text-xs text-slate-400 flex items-center justify-between">
-            <span>DISCOM Account: <strong className="text-slate-700">102938475</strong> (Domestic LT)</span>
-            <span className="text-[11px] font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">Zero Due</span>
+            <span>DISCOM Account: <strong className="text-slate-700">{statements.length > 0 ? (statements[0].discomRef || "102938475") : "Pending Connection"}</strong></span>
+            <span className="text-[11px] font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">
+              {statements.length > 0 ? "Zero Due" : "No Due"}
+            </span>
           </div>
         </Card>
 
@@ -501,12 +456,16 @@ export default function Payments() {
             </div>
             <div className="text-4xl font-extrabold">{totalSolarSavingsFormatted}</div>
             <p className="text-xs text-blue-100 mt-2 font-medium">
-              Achieved 42% system capital recovery in 2.3 years
+              {statements.length > 0 
+                ? "Cumulative grid savings from exported clean energy" 
+                : "ROI accumulation will begin upon system commissioning"}
             </p>
           </div>
           <div className="pt-4 border-t border-blue-500/40 mt-4 text-xs text-blue-100 flex justify-between items-center">
             <span>Projected Payback:</span>
-            <strong className="bg-white/20 px-2.5 py-0.5 rounded-full text-[11px] font-mono">3.4 Years Remaining</strong>
+            <strong className="bg-white/20 px-2.5 py-0.5 rounded-full text-[11px] font-mono">
+              {statements.length > 0 ? "3.4 Years Remaining" : "Est. 3-4 Years"}
+            </strong>
           </div>
         </Card>
 
@@ -523,12 +482,12 @@ export default function Payments() {
               {cumulativeExportUnits.toLocaleString('en-IN')} <span className="text-lg font-normal text-slate-400">kWh</span>
             </div>
             <p className="text-xs text-slate-500 mt-2 font-medium">
-              Surplus green units credited for bank adjustment
+              {statements.length > 0 ? "Surplus green units credited for bank adjustment" : "No export readings logged yet"}
             </p>
           </div>
           <div className="pt-4 border-t border-slate-100 mt-4 text-xs text-slate-400 flex items-center justify-between">
             <span>Next DISCOM Settlement:</span>
-            <strong className="text-slate-700">March 31, 2027</strong>
+            <strong className="text-slate-700">{statements.length > 0 ? "March 31, 2027" : "Pending Net-Meter"}</strong>
           </div>
         </Card>
       </div>
@@ -547,82 +506,103 @@ export default function Payments() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50/80 text-slate-500 text-xs uppercase tracking-wider font-semibold border-b border-slate-200">
-              <tr>
-                <th className="px-6 py-4">Billing Period</th>
-                <th className="px-6 py-4">Units Exported</th>
-                <th className="px-6 py-4">Solar Savings</th>
-                <th className="px-6 py-4">Utility Charged</th>
-                <th className="px-6 py-4">Status</th>
-                <th className="px-6 py-4 text-right">Statement Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {statements.map((inv) => (
-                <tr key={inv.id} className="hover:bg-slate-50/60 transition-colors group">
-                  <td className="px-6 py-4 font-bold text-slate-900">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold shrink-0">
-                        <FileText className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div>{inv.billingMonth || inv.date}</div>
-                        <div className="text-xs text-slate-400 font-mono font-normal">{inv.id}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 font-semibold text-slate-700">
-                    {inv.unitsExported} kWh
-                  </td>
-                  <td className="px-6 py-4 font-bold text-emerald-600">
-                    ₹{inv.solarSaved.toLocaleString('en-IN')}
-                  </td>
-                  <td className="px-6 py-4 font-semibold text-slate-900">
-                    ₹{inv.utilityBilled.toFixed(2)}
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${
-                      inv.status.includes('100%') 
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
-                        : 'bg-blue-50 text-blue-700 border-blue-200'
-                    }`}>
-                      {inv.status}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                    <div className="flex items-center justify-end gap-1.5">
-                      <Button 
-                        onClick={() => setSelectedStatement(inv)}
-                        variant="ghost" 
-                        size="sm" 
-                        className="h-8 text-slate-600 hover:text-blue-600 hover:bg-slate-100 font-semibold gap-1 rounded-lg text-xs"
-                      >
-                        <Eye className="w-3.5 h-3.5" /> View
-                      </Button>
-                      <Button 
-                        onClick={() => handleDownloadStatement(inv)}
-                        variant="ghost" 
-                        size="sm" 
-                        className="h-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50 font-semibold gap-1 rounded-lg text-xs"
-                      >
-                        <Download className="w-3.5 h-3.5" /> PDF
-                      </Button>
-                      <button
-                        onClick={(e) => handleDeleteStatement(inv.id, e)}
-                        title="Delete record"
-                        className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors ml-1"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </td>
+        {statements.length === 0 ? (
+          <div className="p-12 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-4">
+              <Receipt className="w-7 h-7" />
+            </div>
+            <h4 className="text-base font-bold text-slate-800">No billing statements yet</h4>
+            <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+              Your monthly DISCOM bi-directional net-metering statement and energy export credits will appear here once your solar array is connected to the grid.
+            </p>
+            <div className="mt-5 flex items-center justify-center gap-3">
+              <Button 
+                onClick={() => setIsAddModalOpen(true)}
+                variant="outline"
+                className="text-xs rounded-xl border-slate-300 gap-1.5"
+              >
+                <Plus className="w-3.5 h-3.5 text-blue-600" /> Log First Reading
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-slate-50/80 text-slate-500 text-xs uppercase tracking-wider font-semibold border-b border-slate-200">
+                <tr>
+                  <th className="px-6 py-4">Billing Period</th>
+                  <th className="px-6 py-4">Units Exported</th>
+                  <th className="px-6 py-4">Solar Savings</th>
+                  <th className="px-6 py-4">Utility Charged</th>
+                  <th className="px-6 py-4">Status</th>
+                  <th className="px-6 py-4 text-right">Statement Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {statements.map((inv) => (
+                  <tr key={inv.id} className="hover:bg-slate-50/60 transition-colors group">
+                    <td className="px-6 py-4 font-bold text-slate-900">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold shrink-0">
+                          <FileText className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <div>{inv.billingMonth || inv.date}</div>
+                          <div className="text-xs text-slate-400 font-mono font-normal">{inv.id}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 font-semibold text-slate-700">
+                      {inv.unitsExported} kWh
+                    </td>
+                    <td className="px-6 py-4 font-bold text-emerald-600">
+                      ₹{inv.solarSaved.toLocaleString('en-IN')}
+                    </td>
+                    <td className="px-6 py-4 font-semibold text-slate-900">
+                      ₹{inv.utilityBilled.toFixed(2)}
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${
+                        inv.status.includes('100%') 
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
+                          : 'bg-blue-50 text-blue-700 border-blue-200'
+                      }`}>
+                        {inv.status}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <Button 
+                          onClick={() => setSelectedStatement(inv)}
+                          variant="ghost" 
+                          size="sm" 
+                          className="h-8 text-slate-600 hover:text-blue-600 hover:bg-slate-100 font-semibold gap-1 rounded-lg text-xs"
+                        >
+                          <Eye className="w-3.5 h-3.5" /> View
+                        </Button>
+                        <Button 
+                          onClick={() => handleDownloadStatement(inv)}
+                          variant="ghost" 
+                          size="sm" 
+                          className="h-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50 font-semibold gap-1 rounded-lg text-xs"
+                        >
+                          <Download className="w-3.5 h-3.5" /> PDF
+                        </Button>
+                        <button
+                          onClick={(e) => handleDeleteStatement(inv.id, e)}
+                          title="Delete record"
+                          className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors ml-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Card>
 
       {/* Statement Details Modal */}

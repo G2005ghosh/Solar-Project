@@ -37,110 +37,7 @@ export interface DocumentItem {
   contentHtml?: string; // Rich document content for previewing & printing
 }
 
-const DEFAULT_DOCUMENTS: DocumentItem[] = [
-  {
-    id: 'DOC-01',
-    title: 'Solar EPC Engineering & Installation Agreement',
-    category: 'Contracts',
-    size: '2.4 MB',
-    date: 'Oct 02, 2026',
-    docRef: 'SLX-EPC-2026-904',
-    issuer: 'SolarX Energy Solutions Pvt Ltd',
-    verified: true,
-    sha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-    description: 'Legally signed turnkey EPC contract detailing scope of work, safety covenants, and payment schedule.',
-    contentHtml: `
-      <h2>TURNKEY SOLAR EPC & INSTALLATION CONTRACT</h2>
-      <p><strong>Contract Reference:</strong> SLX-EPC-2026-904</p>
-      <p><strong>Execution Date:</strong> October 02, 2026</p>
-      <hr/>
-      <h3>1. Scope of Work</h3>
-      <p>SolarX EPC undertakes turnkey delivery including engineering design, equipment procurement (Tier-1 mono-PERC PV modules & hybrid inverters), physical roof mounting, electrical wiring, AC/DC distribution boxes with surge protection devices (SPD), earthing grid installation, and commissioning.</p>
-      <h3>2. Quality & Standards</h3>
-      <p>All materials and equipment comply with BIS (Bureau of Indian Standards) and IEC 61215/61730 certifications. Installation executed according to CEA safety guidelines and local DISCOM standards.</p>
-      <h3>3. Payment & Milestone Schedules</h3>
-      <p>20% Advance mobilization against BOM allocation, 70% upon delivery of major equipment on site, and 10% upon successful grid synchronization and net-meter testing.</p>
-      <h3>4. Signatures</h3>
-      <div style="margin-top: 30px; display: flex; justify-content: space-between;">
-        <div><strong>For SolarX EPC:</strong><br/><span style="color: #2563eb; font-weight: bold;">[DIGITALLY SIGNED & VERIFIED]</span><br/>Authorized Signatory</div>
-        <div><strong>For Customer:</strong><br/><span style="color: #059669; font-weight: bold;">[ACCEPTED VIA PORTAL]</span><br/>Aadhaar/OTP Verified</div>
-      </div>
-    `
-  },
-  {
-    id: 'DOC-02',
-    title: '25-Year Tier-1 Mono Perc Linear Warranty Certificate',
-    category: 'Warranties',
-    size: '1.1 MB',
-    date: 'Sep 29, 2026',
-    docRef: 'WRN-TIER1-88421',
-    issuer: 'SolarX Tier-1 Component Alliance',
-    verified: true,
-    sha256: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08',
-    description: 'Manufacturer warranty guaranteeing minimum 84.8% power performance retention at Year 25.',
-    contentHtml: `
-      <h2>25-YEAR PERFORMANCE & PRODUCT WARRANTY CERTIFICATE</h2>
-      <p><strong>Certificate No:</strong> WRN-TIER1-88421</p>
-      <p><strong>Effective Date:</strong> September 29, 2026</p>
-      <hr/>
-      <h3>1. 12-Year Limited Product Warranty</h3>
-      <p>Guarantees freedom from material defects, frame cracks, hot-spots, and manufacturing anomalies under standard meteorological exposure.</p>
-      <h3>2. 25-Year Linear Power Warranty</h3>
-      <p>Year 1 degradation: ≤ 2.0%. Annual linear degradation from Year 2 to Year 25: ≤ 0.55%. Guaranteed minimum retention at Year 25: <strong>84.8%</strong> of rated STC peak wattage.</p>
-      <h3>3. Authorized Service & Replacement</h3>
-      <p>Backed by SolarX Comprehensive O&M Network with nationwide on-site replacement protocol.</p>
-    `
-  },
-  {
-    id: 'DOC-03',
-    title: 'DISCOM Net-Metering Sanction Letter & Feasibility NOC',
-    category: 'Approvals',
-    size: '890 KB',
-    date: 'Sep 25, 2026',
-    docRef: 'DISCOM-NOC-44910',
-    issuer: 'State Electricity Distribution Board (DISCOM)',
-    verified: true,
-    sha256: '5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8',
-    description: 'Official DISCOM approval for bi-directional solar energy feed-in and grid interconnection.',
-    contentHtml: `
-      <h2>STATE ELECTRICITY DISTRIBUTION COMPANY - NO OBJECTION CERTIFICATE</h2>
-      <p><strong>NOC Reference:</strong> DISCOM-NOC-44910</p>
-      <p><strong>Sanction Date:</strong> September 25, 2026</p>
-      <hr/>
-      <h3>Sanction of Grid Interconnection</h3>
-      <p>Substation technical feasibility study completed. The transformer loading ratio allows reverse solar injection without harmonics interference. Technical approval for bi-directional net-meter replacement granted under the State Rooftop Solar Policy.</p>
-      <p><strong>Grid Voltage:</strong> 415V Three Phase, 50 Hz</p>
-      <p><strong>Approved Export Capacity:</strong> As specified in Solar EPC proposal.</p>
-    `
-  },
-  {
-    id: 'DOC-04',
-    title: 'Hybrid Inverter Commissioning Report & O&M Manual',
-    category: 'Manuals',
-    size: '4.8 MB',
-    date: 'Sep 15, 2026',
-    docRef: 'MAN-INV-HYB-991',
-    issuer: 'SolarX Systems Engineering',
-    verified: true,
-    sha256: '4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a',
-    description: 'Full wiring schematic, electrical circuit diagrams, inverter operating protocols, and error code guide.',
-    contentHtml: `
-      <h2>HYBRID INVERTER COMMISSIONING PROTOCOL & USER MANUAL</h2>
-      <p><strong>Manual Code:</strong> MAN-INV-HYB-991</p>
-      <hr/>
-      <h3>1. System Architecture</h3>
-      <p>Dual MPPT input channels, pure sine wave output, IP65 waterproof rated chassis, Wi-Fi IoT remote telemetry integration.</p>
-      <h3>2. Daily Operations & LED Indicators</h3>
-      <ul>
-        <li><strong>Solid Green:</strong> Normal solar export & grid synchronization.</li>
-        <li><strong>Blinking Amber:</strong> Grid outage / running in islanded UPS backup mode.</li>
-        <li><strong>Flashing Red:</strong> DC insulation fault or ground fault circuit interrupter (GFCI) triggered.</li>
-      </ul>
-      <h3>3. Routine Maintenance Instructions</h3>
-      <p>Ensure air ventilation heatsink is free of dust quarterly. Do not disconnect DC isolator under active solar load.</p>
-    `
-  }
-];
+const DEFAULT_DOCUMENTS: DocumentItem[] = [];
 
 export const CustomerDocuments = () => {
   const [filter, setFilter] = useState('All');
@@ -170,7 +67,7 @@ export const CustomerDocuments = () => {
       try {
         const data = await api.get<any[]>('/portal/documents');
         if (isMounted) {
-          if (Array.isArray(data) && data.length > 0) {
+          if (Array.isArray(data)) {
             const mapped: DocumentItem[] = data.map((d: any) => ({
               id: d.id,
               title: d.title,
@@ -185,21 +82,20 @@ export const CustomerDocuments = () => {
               contentHtml: d.content_html || d.contentHtml
             }));
             setDocuments(mapped);
-            localStorage.setItem('solarx_documents', JSON.stringify(mapped));
+            sessionStorage.setItem('solarx_documents', JSON.stringify(mapped));
             return;
           }
-          const raw = localStorage.getItem('solarx_documents');
-          if (raw) {
-            setDocuments(JSON.parse(raw));
-          } else {
-            setDocuments([]);
-          }
+          setDocuments([]);
         }
       } catch (err) {
         console.warn('Backend documents fetch failed, checking local cache:', err);
-        const raw = localStorage.getItem('solarx_documents');
+        const raw = sessionStorage.getItem('solarx_documents');
         if (raw && isMounted) {
-          setDocuments(JSON.parse(raw));
+          try {
+            setDocuments(JSON.parse(raw));
+          } catch {
+            setDocuments([]);
+          }
         }
       }
     }
@@ -209,7 +105,7 @@ export const CustomerDocuments = () => {
 
   const saveDocuments = (newDocs: DocumentItem[]) => {
     setDocuments(newDocs);
-    localStorage.setItem('solarx_documents', JSON.stringify(newDocs));
+    sessionStorage.setItem('solarx_documents', JSON.stringify(newDocs));
   };
 
   // Filtered documents
@@ -496,18 +392,35 @@ export const CustomerDocuments = () => {
       {/* Documents Grid */}
       {filteredDocs.length === 0 ? (
         <div className="text-center py-16 bg-white border border-slate-200/80 rounded-2xl p-8">
-          <AlertCircle className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-          <h3 className="text-base font-bold text-slate-800">No documents found</h3>
+          <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3">
+            <FileText className="w-7 h-7" />
+          </div>
+          <h3 className="text-base font-bold text-slate-800">
+            {documents.length === 0 ? "No documents uploaded yet" : "No documents found"}
+          </h3>
           <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-            {searchQuery ? `No files matched "${searchQuery}". Try a different keyword.` : `No documents filed under ${filter} yet.`}
+            {documents.length === 0 
+              ? "Your signed EPC contracts, DISCOM approvals, and 25-year component warranty certificates will appear here once issued."
+              : searchQuery ? `No files matched "${searchQuery}". Try a different keyword.` : `No documents filed under ${filter} yet.`}
           </p>
-          <Button 
-            onClick={() => { setFilter('All'); setSearchQuery(''); }}
-            variant="outline" 
-            className="mt-4 text-xs rounded-xl"
-          >
-            Clear Filters
-          </Button>
+          <div className="mt-4 flex items-center justify-center gap-2">
+            {documents.length === 0 ? (
+              <Button 
+                onClick={() => setIsUploadModalOpen(true)}
+                className="bg-blue-600 hover:bg-blue-700 text-white text-xs rounded-xl gap-1.5 shadow-sm"
+              >
+                <Plus className="w-3.5 h-3.5" /> Upload First Document
+              </Button>
+            ) : (
+              <Button 
+                onClick={() => { setFilter('All'); setSearchQuery(''); }}
+                variant="outline" 
+                className="text-xs rounded-xl"
+              >
+                Clear Filters
+              </Button>
+            )}
+          </div>
         </div>
       ) : (
         <div className="grid md:grid-cols-2 gap-5">

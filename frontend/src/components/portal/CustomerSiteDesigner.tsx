@@ -26,11 +26,12 @@ export const CustomerSiteDesigner = () => {
     try {
       setLoading(true);
       const res = await api.get<SiteDesignItem[]>('/portal/designs');
-      if (Array.isArray(res) && res.length > 0) {
+      if (Array.isArray(res)) {
         setDrafts(res);
+        sessionStorage.setItem('solarx_saved_designs', JSON.stringify(res));
       } else {
-        // Check localStorage fallback
-        const localRaw = localStorage.getItem('solarx_saved_designs');
+        // Check sessionStorage fallback
+        const localRaw = sessionStorage.getItem('solarx_saved_designs');
         if (localRaw) {
           try {
             setDrafts(JSON.parse(localRaw));
@@ -42,14 +43,16 @@ export const CustomerSiteDesigner = () => {
         }
       }
     } catch (err) {
-      console.warn('Failed to fetch designs from API, reading local storage:', err);
-      const localRaw = localStorage.getItem('solarx_saved_designs');
+      console.warn('Failed to fetch designs from API, reading session storage:', err);
+      const localRaw = sessionStorage.getItem('solarx_saved_designs');
       if (localRaw) {
         try {
           setDrafts(JSON.parse(localRaw));
         } catch {
           setDrafts([]);
         }
+      } else {
+        setDrafts([]);
       }
     } finally {
       setLoading(false);
@@ -77,10 +80,10 @@ export const CustomerSiteDesigner = () => {
       console.warn('Error deleting design via API:', err);
     }
 
-    // Update local state and localStorage
+    // Update local state and sessionStorage
     const updated = drafts.filter(d => d.id !== id);
     setDrafts(updated);
-    localStorage.setItem('solarx_saved_designs', JSON.stringify(updated));
+    sessionStorage.setItem('solarx_saved_designs', JSON.stringify(updated));
   };
 
   const formatDate = (dateStr?: string) => {

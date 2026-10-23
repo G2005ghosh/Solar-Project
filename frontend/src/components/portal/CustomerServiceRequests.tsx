@@ -16,29 +16,10 @@ interface ServiceTicket {
   assignedTech: string;
 }
 
-const DEFAULT_REQUESTS: ServiceTicket[] = [
-  {
-    id: 'SR-2026-03',
-    category: 'Inverter Diagnostics',
-    description: 'WiFi telemetry disconnected after router restart. Red LED indicator blinks once every 5 seconds.',
-    status: 'In Progress',
-    priority: 'Medium',
-    createdAt: 'Oct 01, 2026',
-    assignedTech: 'Aakash Verma',
-  },
-  {
-    id: 'SR-2026-01',
-    category: 'Routine AMC Panel Cleaning',
-    description: 'Annual Maintenance Contract - bi-monthly dust removal & string voltage check.',
-    status: 'Resolved',
-    priority: 'Low',
-    createdAt: 'Aug 14, 2026',
-    assignedTech: 'Rajesh Kumar',
-  }
-];
+const DEFAULT_REQUESTS: ServiceTicket[] = [];
 
 export const CustomerServiceRequests = () => {
-  const [requests, setRequests] = useState<ServiceTicket[]>(DEFAULT_REQUESTS);
+  const [requests, setRequests] = useState<ServiceTicket[]>([]);
   const [isDbSynced, setIsDbSynced] = useState(false);
 
   useEffect(() => {
@@ -48,7 +29,7 @@ export const CustomerServiceRequests = () => {
         const res = await fetch('http://localhost:5000/api/portal/service-tickets');
         if (res.ok) {
           const dbTickets = await res.json();
-          if (isMounted && Array.isArray(dbTickets) && dbTickets.length > 0) {
+          if (isMounted && Array.isArray(dbTickets)) {
             const mapped = dbTickets.map(t => ({
               id: t.id,
               category: t.category,
@@ -60,7 +41,7 @@ export const CustomerServiceRequests = () => {
             }));
             setRequests(mapped);
             setIsDbSynced(true);
-            localStorage.setItem('solarx_service_tickets', JSON.stringify(mapped));
+            sessionStorage.setItem('solarx_service_tickets', JSON.stringify(mapped));
             return;
           }
         }
@@ -69,18 +50,18 @@ export const CustomerServiceRequests = () => {
       }
 
       try {
-        const raw = localStorage.getItem('solarx_service_tickets');
+        const raw = sessionStorage.getItem('solarx_service_tickets');
         if (raw && isMounted) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setRequests([...parsed, ...DEFAULT_REQUESTS.filter(d => !parsed.some((p: ServiceTicket) => p.id === d.id))]);
+          if (Array.isArray(parsed)) {
+            setRequests(parsed);
             return;
           }
         }
       } catch (err) {
         console.error(err);
       }
-      if (isMounted) setRequests(DEFAULT_REQUESTS);
+      if (isMounted) setRequests([]);
     }
 
     loadTickets();
@@ -91,7 +72,7 @@ export const CustomerServiceRequests = () => {
     const updated = requests.filter(r => r.id !== id);
     setRequests(updated);
     try {
-      localStorage.setItem('solarx_service_tickets', JSON.stringify(updated));
+      sessionStorage.setItem('solarx_service_tickets', JSON.stringify(updated));
     } catch (e) {
       console.error(e);
     }
@@ -119,7 +100,25 @@ export const CustomerServiceRequests = () => {
       </div>
 
       <div className="grid gap-4">
-        {requests.map((r) => (
+        {requests.length === 0 ? (
+          <div className="text-center py-16 bg-white border border-slate-200/80 rounded-2xl p-8">
+            <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3">
+              <Wrench className="w-7 h-7" />
+            </div>
+            <h3 className="text-base font-bold text-slate-800">No service tickets</h3>
+            <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+              Your system is running smoothly. If you ever require panel cleaning, inverter diagnostics, or technician assistance, raise a ticket here.
+            </p>
+            <div className="mt-5 flex items-center justify-center gap-3">
+              <Link href="/portal/service-requests/new">
+                <Button className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold gap-1.5 shadow-sm">
+                  <Plus className="w-3.5 h-3.5" /> Raise First Ticket
+                </Button>
+              </Link>
+            </div>
+          </div>
+        ) : (
+          requests.map((r) => (
           <Card key={r.id} className="bg-white border-slate-200 shadow-sm">
             <CardHeader className="pb-2 flex flex-row items-center justify-between">
               <div className="flex items-center gap-3">
@@ -157,7 +156,7 @@ export const CustomerServiceRequests = () => {
               </div>
             </CardContent>
           </Card>
-        ))}
+        )))}
       </div>
     </div>
   );

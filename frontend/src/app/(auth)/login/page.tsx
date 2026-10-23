@@ -20,7 +20,11 @@ import {
   Eye,
   EyeOff,
   Lock,
-  Key
+  Key,
+  Compass,
+  Cpu,
+  TrendingUp,
+  Building2
 } from "lucide-react";
 
 interface LoginRoleOption {
@@ -35,6 +39,7 @@ interface LoginRoleOption {
   route: string;
   icon: LucideIcon;
   avatarUrl: string;
+  previewTag?: string;
 }
 
 const LOGIN_ROLES: LoginRoleOption[] = [
@@ -67,7 +72,7 @@ const LOGIN_ROLES: LoginRoleOption[] = [
   {
     id: "Admin",
     title: "Administrator",
-    subtitle: "Security & Governance Hub",
+    subtitle: "Operations & Governance Hub",
     iconBg: "from-blue-50 to-indigo-100",
     badgeBg: "bg-blue-100/80 text-blue-950",
     badgeText: "text-blue-900",
@@ -76,6 +81,48 @@ const LOGIN_ROLES: LoginRoleOption[] = [
     route: "/business/dashboard",
     icon: ShieldCheck,
     avatarUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=400&auto=format&fit=crop"
+  },
+  {
+    id: "Surveyor",
+    title: "Site Surveyor",
+    subtitle: "3D CAD & Shadow Audits",
+    iconBg: "from-cyan-50 to-sky-100",
+    badgeBg: "bg-cyan-100/80 text-cyan-950",
+    badgeText: "text-cyan-900",
+    arrowColor: "text-cyan-600",
+    glowColor: "group-hover:border-cyan-300 group-hover:shadow-cyan-100",
+    route: "/installer/jobs",
+    icon: Compass,
+    avatarUrl: "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?q=80&w=400&auto=format&fit=crop",
+    previewTag: "Showcase"
+  },
+  {
+    id: "Discom",
+    title: "DISCOM Inspector",
+    subtitle: "Net-Meter & Subsidy Signoff",
+    iconBg: "from-purple-50 to-indigo-100",
+    badgeBg: "bg-purple-100/80 text-purple-950",
+    badgeText: "text-purple-900",
+    arrowColor: "text-purple-600",
+    glowColor: "group-hover:border-purple-300 group-hover:shadow-purple-100",
+    route: "/portal/monitoring",
+    icon: Cpu,
+    avatarUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400&auto=format&fit=crop",
+    previewTag: "Showcase"
+  },
+  {
+    id: "Sales",
+    title: "Sales & Partner",
+    subtitle: "Proposals & Lead Closing",
+    iconBg: "from-rose-50 to-orange-100",
+    badgeBg: "bg-rose-100/80 text-rose-950",
+    badgeText: "text-rose-900",
+    arrowColor: "text-rose-500",
+    glowColor: "group-hover:border-rose-300 group-hover:shadow-rose-100",
+    route: "/business/quotations",
+    icon: TrendingUp,
+    avatarUrl: "https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=400&auto=format&fit=crop",
+    previewTag: "Showcase"
   }
 ];
 
@@ -551,8 +598,15 @@ function LoginFormContent() {
                               className="object-cover object-top rounded-xl sm:rounded-2xl shadow-sm filter drop-shadow-md group-hover:scale-105 transition-transform duration-300" 
                             />
                             
+                            {/* Showcase Pill Badge for preview roles */}
+                            {item.previewTag && (
+                              <div className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full bg-slate-900/80 backdrop-blur-md text-[10px] font-bold text-amber-300 border border-amber-300/30 shadow-xs z-20">
+                                {item.previewTag}
+                              </div>
+                            )}
+
                             {/* Floating Role Icon Badge */}
-                            <div className="absolute bottom-1 right-1 p-1.5 rounded-xl bg-white/95 backdrop-blur-md shadow-md text-slate-800 border border-white z-20">
+                            <div className="absolute bottom-1.5 right-1.5 p-1.5 rounded-xl bg-white/95 backdrop-blur-md shadow-md text-slate-800 border border-white z-20">
                               <IconComponent className="w-3.5 h-3.5" />
                             </div>
                           </div>
@@ -563,8 +617,11 @@ function LoginFormContent() {
                           <p className={`font-bold text-xs sm:text-[13px] tracking-tight ${item.badgeText} leading-snug line-clamp-1`}>
                             {item.title}
                           </p>
-                          <div className="flex items-center justify-center mt-0.5">
-                            <ChevronRight className={`w-4 h-4 ${item.arrowColor} stroke-[2.5] group-hover:translate-x-1 transition-transform`} />
+                          <span className="text-[10px] text-slate-500 font-medium truncate max-w-full">
+                            {item.subtitle}
+                          </span>
+                          <div className="flex items-center justify-center mt-1">
+                            <ChevronRight className={`w-3.5 h-3.5 ${item.arrowColor} stroke-[2.5] group-hover:translate-x-1 transition-transform`} />
                           </div>
                         </div>
                       </motion.div>
