@@ -40,13 +40,13 @@ export default function InstallerHeader() {
     }
   }, [storedUserJson]);
 
-  const displayName = (isMounted && activeUser?.name) || "Mike Tech";
-  const displayRole = (isMounted && activeUser?.role) || "Lead Installer";
+  const displayName = (isMounted && activeUser?.name) || "Field Installer";
+  const displayRole = (isMounted && activeUser?.role) || "Installer";
   const displayEmail = (isMounted && (activeUser as any)?.email) || "installer@solarx.in";
 
   // Derive initials
   const initials = useMemo(() => {
-    if (!displayName) return "MT";
+    if (!displayName) return "FI";
     const parts = displayName.trim().split(/\s+/);
     if (parts.length >= 2) {
       return `${parts[0][0]}${parts[1][0]}`.toUpperCase();

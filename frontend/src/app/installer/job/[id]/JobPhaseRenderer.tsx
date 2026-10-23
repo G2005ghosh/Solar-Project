@@ -93,7 +93,7 @@ export function JobPhaseRenderer({ projectId, currentPath }: { projectId: string
     let isMounted = true;
     async function loadProject() {
       // 1. Identify active logged-in technician
-      const sessionUserRaw = sessionStorage.getItem("solarx_user") || sessionStorage.getItem("solarx_registered_user") || localStorage.getItem("solarx_user");
+      const sessionUserRaw = sessionStorage.getItem("solarx_user") || sessionStorage.getItem("solarx_registered_user");
       let activeUserName: string | null = null;
       if (sessionUserRaw) {
         try {
@@ -161,17 +161,19 @@ export function JobPhaseRenderer({ projectId, currentPath }: { projectId: string
       body: JSON.stringify({ status: nextStatus, phase: nextStatus === "Completed" ? "completed" : "installation", progress: nextProgress })
     }).catch(e => console.warn(e));
 
-    // Update project in localStorage
-    const savedProjects = localStorage.getItem("solarx_projects");
+    // Update project in sessionStorage
+    const savedProjects = sessionStorage.getItem("solarx_projects");
     if (savedProjects) {
-      const projects: StoredProject[] = JSON.parse(savedProjects);
-      const updated = projects.map((p: StoredProject) => {
-        if (p.id === assignedProject.id) {
-          return { ...p, status: nextStatus, progress: nextProgress };
-        }
-        return p;
-      });
-      localStorage.setItem("solarx_projects", JSON.stringify(updated));
+      try {
+        const projects: StoredProject[] = JSON.parse(savedProjects);
+        const updated = projects.map((p: StoredProject) => {
+          if (p.id === assignedProject.id) {
+            return { ...p, status: nextStatus, progress: nextProgress };
+          }
+          return p;
+        });
+        sessionStorage.setItem("solarx_projects", JSON.stringify(updated));
+      } catch {}
       setAssignedProject({ ...assignedProject, status: nextStatus, progress: nextProgress });
       
       // Clear tasks for the new phase

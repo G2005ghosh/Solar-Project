@@ -57,12 +57,18 @@ export default function InstallerDashboard() {
       }
 
       if (allProjects.length === 0) {
-        const savedProjects = sessionStorage.getItem("solarx_projects") || localStorage.getItem("solarx_projects");
-        if (savedProjects) allProjects = JSON.parse(savedProjects);
+        const savedProjects = sessionStorage.getItem("solarx_projects");
+        if (savedProjects) {
+          try {
+            allProjects = JSON.parse(savedProjects);
+          } catch {
+            allProjects = [];
+          }
+        }
       }
 
       // Check current logged-in user from session storage
-      const sessionUserRaw = sessionStorage.getItem("solarx_user") || sessionStorage.getItem("solarx_registered_user") || localStorage.getItem("solarx_user");
+      const sessionUserRaw = sessionStorage.getItem("solarx_user") || sessionStorage.getItem("solarx_registered_user");
       let activeUserName: string | null = null;
       if (sessionUserRaw) {
         try {

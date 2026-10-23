@@ -16,15 +16,17 @@ export default function JobIdRedirect() {
   const params = useParams();
 
   useEffect(() => {
-    const savedProjects = localStorage.getItem("solarx_projects");
+    const savedProjects = sessionStorage.getItem("solarx_projects");
     if (savedProjects) {
-      const projects = JSON.parse(savedProjects);
-      const project = projects.find((p: { id: string; status: string }) => p.id === params.id);
-      if (project) {
-        const path = STATUS_TO_PATH[project.status] || "survey";
-        router.replace(`/installer/job/${params.id}/${path}`);
-        return;
-      }
+      try {
+        const projects = JSON.parse(savedProjects);
+        const project = projects.find((p: { id: string; status: string }) => p.id === params.id);
+        if (project) {
+          const path = STATUS_TO_PATH[project.status] || "survey";
+          router.replace(`/installer/job/${params.id}/${path}`);
+          return;
+        }
+      } catch {}
     }
     // Fallback if project not found
     router.replace("/installer/schedule");

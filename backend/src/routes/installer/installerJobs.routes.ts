@@ -55,4 +55,28 @@ router.patch('/:id/phase', async (req: Request, res: Response) => {
   }
 });
 
+// POST /api/installer/jobs/compliance-report - Saves compliance photos and signature to DB
+router.post('/compliance-report', async (req: Request, res: Response) => {
+  try {
+    const { id, project_id, installer_name, notes, signature, assets } = req.body;
+    const reportId = id || `RPT-${Date.now().toString().slice(-6)}`;
+
+    const insertRes = await query(
+      `INSERT INTO compliance_reports (id, project_id, installer_name, notes, signature, assets)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT (id) DO UPDATE SET
+         notes = EXCLUDED.notes,
+         signature = EXCLUDED.signature,
+         assets = EXCLUDED.assets
+       RETURNING *`,
+      [reportId, project_id || 'PRJ-1042', installer_name || 'Technician', notes || '', signature || '', JSON.stringify(assets || [])]
+    );
+
+    res.json({ success: true, report: insertRes.rows[0] });
+  } catch (error: any) {
+    console.error('Error saving compliance report:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 export default router;

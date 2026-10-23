@@ -10,9 +10,9 @@ function getUnreadCount(): number {
   if (typeof window === "undefined") return 0;
   try {
     const savedState: Record<string, { read: boolean; deleted: boolean }> = JSON.parse(
-      localStorage.getItem("solarx_notif_state") || "{}"
+      sessionStorage.getItem("solarx_notif_state") || "{}"
     );
-    const savedTeam = localStorage.getItem("solarx_field_team");
+    const savedTeam = sessionStorage.getItem("solarx_field_team");
 
     let total = 0;
 
@@ -61,7 +61,7 @@ export default function InstallerLayout({ children }: { children: React.ReactNod
 
   useEffect(() => {
     queueMicrotask(() => {
-      const storedUser = sessionStorage.getItem("solarx_user") || localStorage.getItem("solarx_user");
+      const storedUser = sessionStorage.getItem("solarx_user");
       if (storedUser) {
         try {
           const u = JSON.parse(storedUser);
@@ -73,7 +73,7 @@ export default function InstallerLayout({ children }: { children: React.ReactNod
         } catch {}
       }
 
-      const savedTeam = localStorage.getItem("solarx_field_team");
+      const savedTeam = sessionStorage.getItem("solarx_field_team");
       if (savedTeam) {
         try {
           const team: { name: string; role: string }[] = JSON.parse(savedTeam);
