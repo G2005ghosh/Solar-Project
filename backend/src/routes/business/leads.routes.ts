@@ -15,7 +15,7 @@ router.get('/', async (req: Request, res: Response) => {
               u.survey_slot, u.survey_date, u.property_type, u.notes,
               (SELECT count(*) FROM projects p WHERE p.user_id = u.id) as project_count
        FROM users u 
-       WHERE u.role = 'Customer' OR u.role IS NULL 
+       WHERE u.role = 'Customer' OR u.role IS NULL OR u.lead_status IS NOT NULL
        ORDER BY COALESCE(u.updated_at, u.created_at) DESC 
        LIMIT 50`
     );

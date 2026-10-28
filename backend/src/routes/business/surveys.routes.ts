@@ -88,10 +88,11 @@ router.post('/', async (req: Request, res: Response) => {
     let userId: string;
     if (existing.rows.length > 0) {
       userId = existing.rows[0].id;
-      // Update with new survey request & device info
+      // Update with new survey request & device info, and ensure role is Customer
       await query(
         `UPDATE users 
          SET name = $1, phone = COALESCE($2, phone), address = COALESCE($3, address),
+             role = 'Customer',
              lead_status = 'New inquiry',
              source = 'Website Survey Form',
              device = $4, browser = $5, os = $6, ip_address = $7, referrer_url = $8,
