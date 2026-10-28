@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   Search, Plus, Phone, Mail, MapPin, 
-  Download, ChevronDown, UserPlus, Zap, Smartphone, Tablet, Globe, Monitor, Calendar
+  Download, ChevronDown, UserPlus, Zap, Smartphone, Tablet, Globe, Monitor, Calendar, Trash2
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -202,6 +202,39 @@ export default function LeadsPage() {
       date: "Just now"
     };
     setLeads(prev => [newLead, ...prev]);
+  };
+
+  const handleDeleteLead = async (e: React.MouseEvent, leadId: string, leadDbId?: string) => {
+    e.stopPropagation();
+    if (!window.confirm("Are you sure you want to delete this lead inquiry?")) return;
+
+    // 1. Immediately remove from local state
+    setLeads(prev => prev.filter(l => l.id !== leadId && l.dbId !== leadId && l.dbId !== leadDbId));
+
+    // 2. Remove from sessionStorage
+    try {
+      const cached = sessionStorage.getItem("apnasolar_leads");
+      if (cached) {
+        const list = JSON.parse(cached);
+        const updated = list.filter((l: LeadItem) => l.id !== leadId && l.dbId !== leadId && l.dbId !== leadDbId);
+        sessionStorage.setItem("apnasolar_leads", JSON.stringify(updated));
+      }
+    } catch (err) {
+      console.warn("Storage delete err:", err);
+    }
+
+    // 3. Send delete call to backend database
+    const targetId = leadDbId || leadId;
+    try {
+      await api.delete(`/business/leads/${targetId}`);
+    } catch {
+      // Fallback try customer endpoint
+      try {
+        await api.delete(`/business/customers/${targetId}`);
+      } catch (err) {
+        console.warn("Backend delete note:", err);
+      }
+    }
   };
 
 
@@ -428,8 +461,17 @@ export default function LeadsPage() {
                           className="bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-700 cursor-grab active:cursor-grabbing hover:shadow-md transition-shadow group relative z-10"
                         >
                           <div className="flex justify-between items-start mb-2">
-                            <h4 className="font-bold text-slate-900 dark:text-white group-hover:text-blue-600 transition-colors">{lead.name}</h4>
-                            <span className="text-xs font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1"><Zap className="w-3 h-3"/> {lead.estKw}</span>
+                            <h4 className="font-bold text-slate-900 dark:text-white group-hover:text-blue-600 transition-colors pr-2">{lead.name}</h4>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="text-xs font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1"><Zap className="w-3 h-3"/> {lead.estKw}</span>
+                              <button
+                                onClick={(e) => handleDeleteLead(e, lead.id, lead.dbId)}
+                                title="Delete Lead"
+                                className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </div>
                           <div className="space-y-1.5 mb-3">
                             <div className="flex items-center text-xs text-slate-500 dark:text-slate-400 gap-2">
@@ -534,9 +576,18 @@ export default function LeadsPage() {
                       </td>
                       <td className="p-5 text-slate-500 text-xs">{lead.date}</td>
                       <td className="p-5 text-right">
-                        <Link href={lead.status === 'Converted' ? `/business/leads-customers/customers/${lead.id}` : `/business/leads-customers/leads/${lead.id}`} className="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline">
-                          View Profile
-                        </Link>
+                        <div className="flex items-center justify-end gap-3">
+                          <Link href={lead.status === 'Converted' ? `/business/leads-customers/customers/${lead.id}` : `/business/leads-customers/leads/${lead.id}`} className="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                            View Profile
+                          </Link>
+                          <button
+                            onClick={(e) => handleDeleteLead(e, lead.id, lead.dbId)}
+                            title="Delete Lead"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}

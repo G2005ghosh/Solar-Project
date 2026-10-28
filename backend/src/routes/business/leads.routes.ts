@@ -108,4 +108,35 @@ router.post('/', async (req: Request, res: Response) => {
   res.status(201).json(result);
 });
 
+router.delete('/:id', async (req: Request, res: Response) => {
+  try {
+    const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const cleanId = String(rawId || '').replace(/^LD-/i, '').toLowerCase();
+
+    // 1. Delete associated projects or references if any
+    await query(`DELETE FROM projects WHERE user_id::text = $1 OR user_id::text ILIKE $2`, [cleanId, `${cleanId}%`]);
+
+    // 2. Delete user/lead from database
+    const deleteRes = await query(
+      `DELETE FROM users 
+       WHERE id::text = $1 OR id::text ILIKE $2 OR LOWER(email) = LOWER($1)
+       RETURNING id, name, email`,
+      [cleanId, `${cleanId}%`]
+    );
+
+    if (deleteRes.rows.length > 0) {
+      return res.json({
+        success: true,
+        message: 'Lead deleted successfully',
+        deleted: deleteRes.rows[0]
+      });
+    }
+
+    return res.status(404).json({ error: 'Lead not found or already deleted' });
+  } catch (err: any) {
+    console.error('Error deleting lead:', err);
+    res.status(500).json({ error: 'Failed to delete lead from database' });
+  }
+});
+
 export default router;
