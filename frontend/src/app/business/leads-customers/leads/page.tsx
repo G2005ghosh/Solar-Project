@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   Search, Plus, Phone, Mail, MapPin, 
-  Download, ChevronDown, UserPlus, Zap, Smartphone, Tablet, Globe, Monitor
+  Download, ChevronDown, UserPlus, Zap, Smartphone, Tablet, Globe, Monitor, Calendar
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -73,7 +73,7 @@ export default function LeadsPage() {
         const customers = await api.get<CustomerApiRecord[]>('/business/customers');
         if (isMounted && Array.isArray(customers) && customers.length > 0) {
           const mapped: LeadItem[] = customers.map((c: CustomerApiRecord, i: number) => {
-            const loc = c.city ? (c.state ? `${c.city}, ${c.state}` : c.city) : (c.address || "Location pending");
+            const loc = c.address || (c.city ? (c.state ? `${c.city}, ${c.state}` : c.city) : "Location pending");
             const phone = c.phone || (c.email ? "Contact via email" : "No phone provided");
             
             // Check if user has an active project or was converted
@@ -440,6 +440,14 @@ export default function LeadsPage() {
                               <Phone className="w-3.5 h-3.5 shrink-0 text-slate-400" /> 
                               <span className="truncate">{lead.phone}</span>
                             </div>
+                            {/* Preferred Survey Slot badge if present */}
+                            {(lead.surveyDate || lead.surveySlot) && (
+                              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 rounded-xl px-2.5 py-1.5 border border-emerald-200 dark:border-emerald-800/40 mt-1.5">
+                                <Calendar className="w-3.5 h-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                <span className="truncate">{lead.surveyDate || 'Date set'}{lead.surveySlot ? ` (${lead.surveySlot})` : ''}</span>
+                              </div>
+                            )}
+
                             {/* Device & Traffic Arrival Badge */}
                             <div className="flex items-center justify-between text-[11px] bg-slate-50 dark:bg-slate-900/60 rounded-xl px-2.5 py-1.5 border border-slate-100 dark:border-slate-800 text-slate-600 dark:text-slate-300 mt-2">
                               <div className="flex items-center gap-1.5 font-medium">
@@ -504,6 +512,11 @@ export default function LeadsPage() {
                       <td className="p-5">
                         <div className="font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1"><Zap className="w-3.5 h-3.5"/> {lead.estKw}</div>
                         <div className="text-xs text-slate-500 flex items-center gap-1 mt-1"><MapPin className="w-3 h-3"/> {lead.city} ({lead.roofArea})</div>
+                        {(lead.surveyDate || lead.surveySlot) && (
+                          <div className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 mt-1">
+                            <Calendar className="w-3 h-3"/> {lead.surveyDate || 'Date set'}{lead.surveySlot ? ` • ${lead.surveySlot}` : ''}
+                          </div>
+                        )}
                       </td>
                       <td className="p-5">
                         <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold border ${getStatusColor(lead.status)}`}>

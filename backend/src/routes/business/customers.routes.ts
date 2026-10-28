@@ -6,7 +6,7 @@ const router = Router();
 router.get('/', async (req: Request, res: Response) => {
   try {
     const resDb = await query(
-      `SELECT u.id, u.name, u.email, u.phone, u.address, u.city, u.state, u.pincode, u.created_at, u.role, 
+      `SELECT u.id, u.name, u.email, u.phone, u.address, u.city, u.state, u.pincode, u.created_at, u.updated_at, u.role, 
               COALESCE(u.status, 'Active') as status,
               COALESCE(u.lead_status, 'Qualified') as lead_status,
               COALESCE(u.source, 'Direct Customer Registration') as source,
@@ -15,7 +15,7 @@ router.get('/', async (req: Request, res: Response) => {
               (SELECT count(*) FROM projects p WHERE p.user_id = u.id) as project_count
        FROM users u
        WHERE u.role = 'Customer' OR u.role IS NULL 
-       ORDER BY u.created_at DESC 
+       ORDER BY COALESCE(u.updated_at, u.created_at) DESC 
        LIMIT 50`
     );
     res.json(resDb.rows || []);
