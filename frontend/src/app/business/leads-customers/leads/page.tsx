@@ -5,12 +5,58 @@ import { api } from "@/lib/api";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   Search, Plus, Phone, Mail, MapPin, 
-  Download, ChevronDown, UserPlus, Zap
+  Download, ChevronDown, UserPlus, Zap, Smartphone, Tablet, Globe, Monitor
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 type LeadStatus = "New inquiry" | "Contacted" | "Qualified" | "On hold" | "Lost" | "Converted";
+
+interface CustomerApiRecord {
+  id: string;
+  name?: string;
+  email?: string;
+  phone?: string;
+  city?: string;
+  state?: string;
+  address?: string;
+  property_type?: string;
+  lead_status?: string;
+  source?: string;
+  device?: string;
+  browser?: string;
+  os?: string;
+  referrer_url?: string;
+  landing_page?: string;
+  survey_slot?: string;
+  survey_date?: string;
+  notes?: string;
+  project_count?: string | number;
+  created_at?: string;
+}
+
+interface LeadItem {
+  id: string;
+  dbId?: string;
+  name: string;
+  email: string;
+  phone: string;
+  city: string;
+  roofArea: string;
+  estKw: string;
+  status: LeadStatus;
+  source: string;
+  device?: string;
+  browser?: string;
+  os?: string;
+  referrer?: string;
+  landingPage?: string;
+  surveySlot?: string | null;
+  surveyDate?: string | null;
+  notes?: string | null;
+  date: string;
+  timeAgo?: string;
+}
 
 export default function LeadsPage() {
   const router = useRouter();
@@ -18,23 +64,36 @@ export default function LeadsPage() {
   const [topTab, setTopTab] = useState<'Pipeline' | 'All customers'>('Pipeline');
   const [searchQuery, setSearchQuery] = useState("");
 
-  const [leads, setLeads] = useState<any[]>([]);
+  const [leads, setLeads] = useState<LeadItem[]>([]);
 
   useEffect(() => {
     let isMounted = true;
     async function loadCustomers() {
       try {
-        const customers = await api.get<any[]>('/business/customers');
+        const customers = await api.get<CustomerApiRecord[]>('/business/customers');
         if (isMounted && Array.isArray(customers) && customers.length > 0) {
-          const mapped = customers.map((c, i) => {
+          const mapped: LeadItem[] = customers.map((c: CustomerApiRecord, i: number) => {
             const loc = c.city ? (c.state ? `${c.city}, ${c.state}` : c.city) : (c.address || "Location pending");
             const phone = c.phone || (c.email ? "Contact via email" : "No phone provided");
+            
             // Check if user has an active project or was converted
-            const isConverted = (c.project_count && parseInt(c.project_count, 10) > 0);
+            const isConverted = Boolean(c.project_count && Number(c.project_count) > 0);
             
             // Check session override if user just clicked convert in this session
             const sessionConverted = (sessionStorage.getItem(`apnasolar_converted_${c.id}`) === 'true');
-            const initialStatus: LeadStatus = (isConverted || sessionConverted) ? "Converted" : "Qualified";
+            
+            // Determine lead stage: check database column lead_status
+            let leadStage: LeadStatus = "Qualified";
+            if (isConverted || sessionConverted) {
+              leadStage = "Converted";
+            } else if (c.lead_status) {
+              leadStage = c.lead_status as LeadStatus;
+            }
+
+            const device = c.device || "Desktop";
+            const browser = c.browser || "Chrome";
+            const os = c.os || "Windows";
+            const source = c.source || "Website Survey Form";
 
             return {
               id: c.id ? `LD-${c.id.substring(0, 6).toUpperCase()}` : `LD-${100 + i}`,
@@ -43,11 +102,20 @@ export default function LeadsPage() {
               email: c.email || "No email on record",
               phone: phone,
               city: loc,
-              roofArea: isConverted ? "Rooftop EPC Project Active" : "Rooftop Survey Pending",
+              roofArea: isConverted ? "Rooftop EPC Project Active" : (c.property_type ? `${c.property_type} Array` : "Rooftop Survey Pending"),
               estKw: isConverted ? "5.0 kWp System" : "Capacity On Survey",
-              status: initialStatus,
-              source: "Direct Customer Registration",
-              date: c.created_at ? new Date(c.created_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit' }) : "Recent"
+              status: leadStage,
+              source: source,
+              device: device,
+              browser: browser,
+              os: os,
+              referrer: c.referrer_url || "Direct Website Visit",
+              landingPage: c.landing_page || "/book-survey",
+              surveySlot: c.survey_slot || null,
+              surveyDate: c.survey_date || null,
+              notes: c.notes || null,
+              date: c.created_at ? new Date(c.created_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit' }) : "Recent",
+              timeAgo: c.created_at ? new Date(c.created_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : ""
             };
           });
           setLeads(mapped);
@@ -365,10 +433,26 @@ export default function LeadsPage() {
                           </div>
                           <div className="space-y-1.5 mb-3">
                             <div className="flex items-center text-xs text-slate-500 dark:text-slate-400 gap-2">
-                              <MapPin className="w-3.5 h-3.5" /> {lead.city}
+                              <MapPin className="w-3.5 h-3.5 shrink-0 text-slate-400" /> 
+                              <span className="truncate">{lead.city}</span>
                             </div>
                             <div className="flex items-center text-xs text-slate-500 dark:text-slate-400 gap-2">
-                              <Phone className="w-3.5 h-3.5" /> {lead.phone}
+                              <Phone className="w-3.5 h-3.5 shrink-0 text-slate-400" /> 
+                              <span className="truncate">{lead.phone}</span>
+                            </div>
+                            {/* Device & Traffic Arrival Badge */}
+                            <div className="flex items-center justify-between text-[11px] bg-slate-50 dark:bg-slate-900/60 rounded-xl px-2.5 py-1.5 border border-slate-100 dark:border-slate-800 text-slate-600 dark:text-slate-300 mt-2">
+                              <div className="flex items-center gap-1.5 font-medium">
+                                {lead.device === 'Mobile' ? (
+                                  <Smartphone className="w-3 h-3 text-blue-500" />
+                                ) : lead.device === 'Tablet' ? (
+                                  <Tablet className="w-3 h-3 text-purple-500" />
+                                ) : (
+                                  <Monitor className="w-3 h-3 text-indigo-500" />
+                                )}
+                                <span>{lead.device} • {lead.browser}</span>
+                              </div>
+                              <span className="text-[10px] text-slate-400 font-mono">{lead.timeAgo || lead.date}</span>
                             </div>
                           </div>
                           <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-700">
@@ -426,7 +510,15 @@ export default function LeadsPage() {
                           {lead.status}
                         </span>
                       </td>
-                      <td className="p-5 text-slate-600 dark:text-slate-300 font-medium text-xs">{lead.source}</td>
+                      <td className="p-5 text-slate-600 dark:text-slate-300 text-xs">
+                        <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1">
+                          <Globe className="w-3 h-3 text-blue-500" /> {lead.source}
+                        </div>
+                        <div className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
+                          {lead.device === 'Mobile' ? <Smartphone className="w-3 h-3 text-blue-500" /> : <Monitor className="w-3 h-3 text-slate-400" />}
+                          <span>{lead.device} ({lead.browser} / {lead.os})</span>
+                        </div>
+                      </td>
                       <td className="p-5 text-slate-500 text-xs">{lead.date}</td>
                       <td className="p-5 text-right">
                         <Link href={lead.status === 'Converted' ? `/business/leads-customers/customers/${lead.id}` : `/business/leads-customers/leads/${lead.id}`} className="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline">

@@ -4,8 +4,8 @@ import React, { use, useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   ArrowLeft, Mail, Phone, MapPin, Zap, 
-  Clock, CheckCircle2, MoreHorizontal, FileText, ArrowRight, Loader2,
-  Calendar, ShieldCheck, UserCheck
+  Clock, CheckCircle2, MoreHorizontal, ArrowRight, Loader2,
+  Monitor, Smartphone, Tablet, Globe
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,6 +13,7 @@ import { api } from "@/lib/api";
 
 interface LeadData {
   id: string;
+  dbId?: string;
   name: string;
   status: string;
   email: string;
@@ -23,6 +24,41 @@ interface LeadData {
   source: string;
   created: string;
   notes: string;
+  device?: string;
+  browser?: string;
+  os?: string;
+  referrer?: string;
+  landingPage?: string;
+  surveySlot?: string;
+  surveyDate?: string;
+}
+
+interface LeadApiDetail {
+  id: string;
+  name?: string;
+  email?: string;
+  phone?: string;
+  city?: string;
+  state?: string;
+  address?: string;
+  property_type?: string;
+  lead_status?: string;
+  source?: string;
+  notes?: string;
+  device?: string;
+  browser?: string;
+  os?: string;
+  referrer_url?: string;
+  landing_page?: string;
+  survey_slot?: string;
+  survey_date?: string;
+  created_at?: string;
+}
+
+interface ConvertResponse {
+  success?: boolean;
+  customerId?: string;
+  message?: string;
 }
 
 export default function LeadProfilePage({ params }: { params: Promise<{ id: string }> }) {
@@ -32,7 +68,6 @@ export default function LeadProfilePage({ params }: { params: Promise<{ id: stri
   
   const [isConverting, setIsConverting] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
 
   const [lead, setLead] = useState<LeadData>({
     id: leadId,
@@ -61,8 +96,8 @@ export default function LeadProfilePage({ params }: { params: Promise<{ id: stri
       try {
         const stored = sessionStorage.getItem("apnasolar_leads");
         if (stored) {
-          const list = JSON.parse(stored);
-          const found = list.find((item: any) => 
+          const list: LeadData[] = JSON.parse(stored);
+          const found = list.find((item: LeadData) => 
             item.id?.toLowerCase() === leadId.toLowerCase() ||
             item.dbId?.toLowerCase() === leadId.toLowerCase() ||
             leadId.toLowerCase().includes((item.dbId || "").substring(0, 6).toLowerCase())
@@ -78,10 +113,9 @@ export default function LeadProfilePage({ params }: { params: Promise<{ id: stri
               roofArea: found.roofArea || "Survey Required",
               estKw: found.estKw || "Capacity on Survey",
               source: found.source || "Direct Customer Registration",
-              created: found.date || "Recent",
+              created: found.created || "Recent",
               notes: `Customer account registered in ApnaSolar.`
             });
-            setLoading(false);
           }
         }
       } catch (err) {
@@ -90,7 +124,7 @@ export default function LeadProfilePage({ params }: { params: Promise<{ id: stri
 
       // 2. Fetch live data from backend endpoint
       try {
-        const res = await api.get<any>(`/business/leads/${leadId}`);
+        const res = await api.get<LeadApiDetail>(`/business/leads/${leadId}`);
         if (isMounted && res) {
           const loc = res.city ? (res.state ? `${res.city}, ${res.state}` : res.city) : (res.address || "New Delhi, Delhi");
           const phone = res.phone || (res.email ? "Contact via email" : "No phone provided");
@@ -99,15 +133,22 @@ export default function LeadProfilePage({ params }: { params: Promise<{ id: stri
           setLead({
             id: leadId,
             name: res.name || "Customer Lead",
-            status: "Qualified",
+            status: res.lead_status || "Qualified",
             email: res.email || "No email on record",
             phone: phone,
             city: loc,
-            roofArea: "Survey Required",
+            roofArea: res.property_type ? `${res.property_type} Array` : "Survey Required",
             estKw: "Capacity on Survey",
-            source: "Direct Customer Registration",
+            source: res.source || "Website Survey Form",
             created: createdDate,
-            notes: "Active registered customer in ApnaSolar database."
+            notes: res.notes || "Requested comprehensive site audit.",
+            device: res.device || "Desktop",
+            browser: res.browser || "Chrome",
+            os: res.os || "Windows",
+            referrer: res.referrer_url || "Direct Website Visit",
+            landingPage: res.landing_page || "/book-survey",
+            surveySlot: res.survey_slot || "09:00 AM - 11:00 AM",
+            surveyDate: res.survey_date || createdDate
           });
 
           setTimeline([
@@ -117,8 +158,6 @@ export default function LeadProfilePage({ params }: { params: Promise<{ id: stri
         }
       } catch (err) {
         console.warn("Backend lookup failed:", err);
-      } finally {
-        if (isMounted) setLoading(false);
       }
     }
 
@@ -130,7 +169,7 @@ export default function LeadProfilePage({ params }: { params: Promise<{ id: stri
     setIsConverting(true);
     try {
       // Call real backend conversion endpoint
-      const res = await api.post<any>(`/business/leads/${leadId}/convert`, {});
+      const res = await api.post<ConvertResponse>(`/business/leads/${leadId}/convert`, {});
       
       // Set session flags for instant reflection in both pages
       const targetId = res?.customerId || leadId;
@@ -141,8 +180,8 @@ export default function LeadProfilePage({ params }: { params: Promise<{ id: stri
       try {
         const stored = sessionStorage.getItem("apnasolar_leads");
         if (stored) {
-          const list = JSON.parse(stored);
-          const updated = list.map((item: any) => {
+          const list: LeadData[] = JSON.parse(stored);
+          const updated = list.map((item: LeadData) => {
             if (item.id === leadId || item.dbId === leadId || item.id === lead.id || item.dbId === targetId) {
               return { ...item, status: "Converted" };
             }
@@ -268,6 +307,51 @@ export default function LeadProfilePage({ params }: { params: Promise<{ id: stri
                     <p className="font-semibold text-slate-900 dark:text-white">{lead.city}</p>
                   </div>
                 </div>
+              </div>
+            </motion.div>
+
+            {/* Device & Traffic Attribution Card */}
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="bg-white dark:bg-slate-900 rounded-[32px] p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Visitor & Device Info</h3>
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">
+                  Live Attribution
+                </span>
+              </div>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700">
+                  <div className="flex items-center gap-2.5">
+                    {lead.device === 'Mobile' ? (
+                      <Smartphone className="w-4 h-4 text-blue-600" />
+                    ) : lead.device === 'Tablet' ? (
+                      <Tablet className="w-4 h-4 text-purple-600" />
+                    ) : (
+                      <Monitor className="w-4 h-4 text-indigo-600" />
+                    )}
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">Device</span>
+                  </div>
+                  <span className="text-xs font-bold text-slate-900 dark:text-white">{lead.device || 'Desktop'}</span>
+                </div>
+
+                <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700">
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">Browser & OS</span>
+                  <span className="text-xs font-bold text-slate-900 dark:text-white">{lead.browser || 'Chrome'} on {lead.os || 'Windows'}</span>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Referrer / Arrival Channel</span>
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 truncate">
+                    <Globe className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{lead.referrer || 'Direct Website Visit'}</span>
+                  </div>
+                </div>
+
+                {lead.surveySlot && (
+                  <div className="flex items-center justify-between p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30">
+                    <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">Booked Audit Slot</span>
+                    <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">{lead.surveyDate} ({lead.surveySlot})</span>
+                  </div>
+                )}
               </div>
             </motion.div>
 

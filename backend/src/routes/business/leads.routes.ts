@@ -7,10 +7,16 @@ const router = Router();
 router.get('/', async (req: Request, res: Response) => {
   try {
     const resDb = await query(
-      `SELECT id, name, email, phone, address, city, state, pincode, created_at, role, COALESCE(status, 'Active') as status 
-       FROM users 
-       WHERE role = 'Customer' OR role IS NULL 
-       ORDER BY created_at DESC 
+      `SELECT u.id, u.name, u.email, u.phone, u.address, u.city, u.state, u.pincode, u.created_at, u.role, 
+              COALESCE(u.status, 'Active') as status,
+              COALESCE(u.lead_status, 'Qualified') as lead_status,
+              COALESCE(u.source, 'Direct Customer Registration') as source,
+              u.device, u.browser, u.os, u.ip_address, u.referrer_url, u.landing_page,
+              u.survey_slot, u.survey_date, u.property_type, u.notes,
+              (SELECT count(*) FROM projects p WHERE p.user_id = u.id) as project_count
+       FROM users u 
+       WHERE u.role = 'Customer' OR u.role IS NULL 
+       ORDER BY u.created_at DESC 
        LIMIT 50`
     );
     res.json(resDb.rows || []);
@@ -25,7 +31,12 @@ router.get('/:id', async (req: Request, res: Response) => {
     // Check by full UUID or prefix match (e.g. if passed LD-0283DF or 0283df54-...)
     const cleanId = String(rawId || '').replace(/^LD-/i, '').toLowerCase();
     const resDb = await query(
-      `SELECT id, name, email, phone, address, city, state, pincode, created_at, role 
+      `SELECT id, name, email, phone, address, city, state, pincode, created_at, role,
+              COALESCE(status, 'Active') as status,
+              COALESCE(lead_status, 'Qualified') as lead_status,
+              COALESCE(source, 'Direct Customer Registration') as source,
+              device, browser, os, ip_address, referrer_url, landing_page,
+              survey_slot, survey_date, property_type, notes
        FROM users 
        WHERE id::text = $1 OR id::text ILIKE $2 OR LOWER(email) = LOWER($1)
        LIMIT 1`,

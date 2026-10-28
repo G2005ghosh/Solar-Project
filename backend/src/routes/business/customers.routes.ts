@@ -8,6 +8,10 @@ router.get('/', async (req: Request, res: Response) => {
     const resDb = await query(
       `SELECT u.id, u.name, u.email, u.phone, u.address, u.city, u.state, u.pincode, u.created_at, u.role, 
               COALESCE(u.status, 'Active') as status,
+              COALESCE(u.lead_status, 'Qualified') as lead_status,
+              COALESCE(u.source, 'Direct Customer Registration') as source,
+              u.device, u.browser, u.os, u.ip_address, u.referrer_url, u.landing_page,
+              u.survey_slot, u.survey_date, u.property_type, u.notes,
               (SELECT count(*) FROM projects p WHERE p.user_id = u.id) as project_count
        FROM users u
        WHERE u.role = 'Customer' OR u.role IS NULL 
@@ -26,7 +30,12 @@ router.get('/:id', async (req: Request, res: Response) => {
     const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     const cleanId = String(rawId || '').replace(/^(CUST-|LD-)/i, '').toLowerCase();
     const resDb = await query(
-      `SELECT id, name, email, phone, address, city, state, pincode, created_at, role 
+      `SELECT id, name, email, phone, address, city, state, pincode, created_at, role,
+              COALESCE(status, 'Active') as status,
+              COALESCE(lead_status, 'Qualified') as lead_status,
+              COALESCE(source, 'Direct Customer Registration') as source,
+              device, browser, os, ip_address, referrer_url, landing_page,
+              survey_slot, survey_date, property_type, notes
        FROM users 
        WHERE id::text = $1 OR id::text ILIKE $2 OR LOWER(email) = LOWER($1)
        LIMIT 1`,
