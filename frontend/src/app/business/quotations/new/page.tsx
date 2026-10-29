@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   ArrowRight, ArrowLeft, CheckCircle2, User, 
-  MapPin, Zap, Sun, Battery, DollarSign, 
+  Zap, Sun, Battery, DollarSign, 
   FileText, Building2, Send, Download, Sparkles, Search
 } from "lucide-react";
 import Link from "next/link";
@@ -17,10 +17,22 @@ export default function CreateProposalPage() {
 
   // Form State
   const [formData, setFormData] = useState({
+    firstName: "",
+    lastName: "",
     customerName: "",
     email: "",
+    phone: "",
+    streetAddress: "",
+    streetAddress2: "",
+    city: "",
+    state: "",
+    pincode: "",
+    bpNumber: "",
     address: "",
     systemSize: 8,
+    connectionType: "Single Phase",
+    sanctionLoad: "5",
+    rooftopArea: "500",
     panelType: "Monocrystalline PERC (400W)",
     inverterType: "String Inverter with Optimizers",
     batteryAdded: false,
@@ -121,34 +133,161 @@ export default function CreateProposalPage() {
                   <p className="text-slate-500 dark:text-slate-400 text-sm">Enter the prospect&apos;s details or select from CRM leads.</p>
                 </div>
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div className="space-y-2 md:col-span-2">
                     <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Search Existing Lead (Optional)</label>
                     <div className="relative">
                       <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                      <input type="text" placeholder="Start typing a name..." className="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border-none focus:ring-2 focus:ring-[#1C64F2]/50 outline-none text-slate-900 dark:text-white" />
+                      <input type="text" placeholder="Start typing a name..." className="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border-none focus:ring-2 focus:ring-[#1C64F2]/50 outline-none text-slate-900 dark:text-white text-sm" />
                     </div>
                   </div>
 
-                  <div className="space-y-2">
-                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Full Name</label>
-                    <div className="relative">
-                      <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                      <input type="text" value={formData.customerName} onChange={(e) => updateForm('customerName', e.target.value)} placeholder="e.g. John Doe" className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-[#1C64F2]/50 outline-none transition-all dark:text-white" />
-                    </div>
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Email Address</label>
-                    <input type="email" value={formData.email} onChange={(e) => updateForm('email', e.target.value)} placeholder="e.g. john@example.com" className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-[#1C64F2]/50 outline-none transition-all dark:text-white" />
+                  {/* First Name & Last Name */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                      First Name <span className="text-rose-500">*</span>
+                    </label>
+                    <input 
+                      type="text" 
+                      value={formData.firstName} 
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        updateForm('firstName', val);
+                        updateForm('customerName', `${val} ${formData.lastName}`.trim());
+                      }} 
+                      placeholder="John" 
+                      className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-[#1C64F2]/50 outline-none text-slate-900 dark:text-white text-sm" 
+                    />
                   </div>
 
-                  <div className="space-y-2 md:col-span-2">
-                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Installation Address</label>
-                    <div className="relative">
-                      <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                      <input type="text" value={formData.address} onChange={(e) => updateForm('address', e.target.value)} placeholder="Full street address..." className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-[#1C64F2]/50 outline-none transition-all dark:text-white" />
-                    </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                      Last Name <span className="text-rose-500">*</span>
+                    </label>
+                    <input 
+                      type="text" 
+                      value={formData.lastName} 
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        updateForm('lastName', val);
+                        updateForm('customerName', `${formData.firstName} ${val}`.trim());
+                      }} 
+                      placeholder="Doe" 
+                      className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-[#1C64F2]/50 outline-none text-slate-900 dark:text-white text-sm" 
+                    />
+                  </div>
+
+                  {/* Street Address */}
+                  <div className="space-y-1.5 md:col-span-2">
+                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                      Street Address
+                    </label>
+                    <input 
+                      type="text" 
+                      value={formData.streetAddress} 
+                      onChange={(e) => {
+                        updateForm('streetAddress', e.target.value);
+                        updateForm('address', e.target.value);
+                      }} 
+                      placeholder="123 Main Street" 
+                      className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-[#1C64F2]/50 outline-none text-slate-900 dark:text-white text-sm" 
+                    />
+                  </div>
+
+                  {/* Street Address Line 2 (Optional) */}
+                  <div className="space-y-1.5 md:col-span-2">
+                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                      Street Address Line 2 (Optional)
+                    </label>
+                    <input 
+                      type="text" 
+                      value={formData.streetAddress2} 
+                      onChange={(e) => updateForm('streetAddress2', e.target.value)} 
+                      placeholder="Apartment, Suite, Floor" 
+                      className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-[#1C64F2]/50 outline-none text-slate-900 dark:text-white text-sm" 
+                    />
+                  </div>
+
+                  {/* City & State / Province */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                      City
+                    </label>
+                    <input 
+                      type="text" 
+                      value={formData.city} 
+                      onChange={(e) => updateForm('city', e.target.value)} 
+                      placeholder="e.g., Mumbai, Delhi, Bangalore" 
+                      className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-[#1C64F2]/50 outline-none text-slate-900 dark:text-white text-sm" 
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                      State / Province
+                    </label>
+                    <input 
+                      type="text" 
+                      value={formData.state} 
+                      onChange={(e) => updateForm('state', e.target.value)} 
+                      placeholder="e.g., Maharashtra, Gujarat, etc." 
+                      className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-[#1C64F2]/50 outline-none text-slate-900 dark:text-white text-sm" 
+                    />
+                  </div>
+
+                  {/* Postal / Zip Code & Phone Number */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                      Postal / Zip Code
+                    </label>
+                    <input 
+                      type="text" 
+                      value={formData.pincode} 
+                      onChange={(e) => updateForm('pincode', e.target.value)} 
+                      placeholder="110001" 
+                      className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-[#1C64F2]/50 outline-none text-slate-900 dark:text-white text-sm" 
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                      Phone Number <span className="text-rose-500">*</span>
+                    </label>
+                    <input 
+                      type="tel" 
+                      value={formData.phone} 
+                      onChange={(e) => updateForm('phone', e.target.value)} 
+                      placeholder="+91 98765 43210" 
+                      className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-[#1C64F2]/50 outline-none text-slate-900 dark:text-white text-sm" 
+                    />
+                    <p className="text-[11px] text-slate-400">Enter a valid phone number</p>
+                  </div>
+
+                  {/* Email Address & BP Number */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                      Email Address <span className="text-rose-500">*</span>
+                    </label>
+                    <input 
+                      type="email" 
+                      value={formData.email} 
+                      onChange={(e) => updateForm('email', e.target.value)} 
+                      placeholder="john@example.com" 
+                      className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-[#1C64F2]/50 outline-none text-slate-900 dark:text-white text-sm" 
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                      BP Number <span className="text-rose-500">*</span>
+                    </label>
+                    <input 
+                      type="text" 
+                      value={formData.bpNumber} 
+                      onChange={(e) => updateForm('bpNumber', e.target.value)} 
+                      placeholder="BP-12345" 
+                      className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-[#1C64F2]/50 outline-none text-slate-900 dark:text-white text-sm" 
+                    />
                   </div>
                 </div>
               </motion.div>
@@ -212,6 +351,78 @@ export default function CreateProposalPage() {
                         <option>Microinverter System</option>
                         <option>Hybrid String Inverter</option>
                       </select>
+                    </div>
+                  </div>
+
+                  {/* Installation Details Section */}
+                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold">2</span>
+                        <h3 className="font-bold text-slate-900 dark:text-white text-base">Installation Details</h3>
+                      </div>
+                      <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                        ⚠️ Required for DISCOM
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* Connection Type Dropdown */}
+                      <div className="space-y-2">
+                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1">
+                          Connection Type <span className="text-rose-500">*</span>
+                        </label>
+                        <select
+                          value={formData.connectionType}
+                          onChange={(e) => updateForm('connectionType', e.target.value)}
+                          className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-[#1C64F2]/50 outline-none text-slate-700 dark:text-slate-300 text-sm font-medium"
+                        >
+                          <option value="Single Phase">Single Phase</option>
+                          <option value="Three Phase">Three Phase</option>
+                          <option value="Hybrid">Hybrid</option>
+                        </select>
+                      </div>
+
+                      {/* Sanction Load */}
+                      <div className="space-y-2">
+                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                          Sanction Load (in KW)
+                        </label>
+                        <input
+                          type="number"
+                          value={formData.sanctionLoad}
+                          onChange={(e) => updateForm('sanctionLoad', e.target.value)}
+                          placeholder="e.g., 5"
+                          className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-[#1C64F2]/50 outline-none text-slate-700 dark:text-slate-300 text-sm"
+                        />
+                      </div>
+
+                      {/* Solar Plant Capacity (Derived from System Size) */}
+                      <div className="space-y-2">
+                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                          Solar Plant Capacity (kWp)
+                        </label>
+                        <input
+                          type="text"
+                          readOnly
+                          value={`${formData.systemSize} kWp (${formData.connectionType})`}
+                          className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 text-sm font-semibold cursor-not-allowed"
+                        />
+                      </div>
+
+                      {/* Rooftop Area */}
+                      <div className="space-y-2">
+                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                          Rooftop Area (in Sq. Ft.)
+                        </label>
+                        <input
+                          type="number"
+                          value={formData.rooftopArea}
+                          onChange={(e) => updateForm('rooftopArea', e.target.value)}
+                          placeholder="e.g., 500"
+                          className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-[#1C64F2]/50 outline-none text-slate-700 dark:text-slate-300 text-sm"
+                        />
+                      </div>
                     </div>
                   </div>
 

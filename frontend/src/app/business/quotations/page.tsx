@@ -25,8 +25,17 @@ interface Quote {
   systemSize: string;
 }
 
-// Dummy Data
-const DUMMY_QUOTES: Quote[] = [];
+interface QuoteApiRecord {
+  id?: string;
+  customer_name?: string;
+  title?: string;
+  gross_price?: string | number;
+  total_amount?: string | number;
+  status?: string;
+  created_at?: string;
+  system_size?: string;
+  panel_count?: number;
+}
 
 // Dynamic metrics calculation helper
 function getMetrics(quotes: Quote[]) {
@@ -60,13 +69,13 @@ export default function QuotationsPage() {
     let isMounted = true;
     async function fetchBusinessQuotes() {
       try {
-        const dbQuotes = await api.get<any[]>('/business/quotations');
+        const dbQuotes = await api.get<QuoteApiRecord[]>('/business/quotations');
         if (isMounted && Array.isArray(dbQuotes) && dbQuotes.length > 0) {
-          const mapped: Quote[] = dbQuotes.map((q: any) => ({
+          const mapped: Quote[] = dbQuotes.map((q: QuoteApiRecord) => ({
             id: q.id || `QTN-${Math.floor(100 + Math.random() * 900)}`,
             customer: q.customer_name || q.title || "Solar Prospect",
             project: q.title || "Turnkey Rooftop Solar",
-            amount: parseFloat(q.gross_price || q.total_amount || 345000),
+            amount: parseFloat(String(q.gross_price || q.total_amount || 345000)),
             status: (q.status === 'SENT' ? 'Sent' : q.status === 'ACCEPTED' ? 'Accepted' : q.status || 'Sent') as QuoteStatus,
             date: q.created_at ? new Date(q.created_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : 'Recent',
             expiry: '30 Days',
@@ -80,7 +89,7 @@ export default function QuotationsPage() {
       }
 
       // If no quotes exist, remain empty for fresh user experience
-      if (isMounted && quotesList.length === 0) {
+      if (isMounted) {
         setQuotesList([]);
       }
     }
@@ -101,7 +110,44 @@ export default function QuotationsPage() {
   const [isProgramDropdownOpen, setIsProgramDropdownOpen] = useState(false);
   const [selectedProgram, setSelectedProgram] = useState("All programs");
   const [programSearchTerm, setProgramSearchTerm] = useState("");
-  const availablePrograms = ["All programs", "Standard EPC", "PM Surya Ghar"];
+  const availablePrograms = ["All programs", "Standard EPC", "PM Surya Ghar", "Commercial CAPEX", "Industrial OPEX"];
+
+  // New Dropdown States for all Template Configuration fields
+  const [selectedTemplateName, setSelectedTemplateName] = useState("Complete Solar Package • 540-550W - organization variant");
+  const [isTemplateNameDropdownOpen, setIsTemplateNameDropdownOpen] = useState(false);
+  const [templateNameSearchTerm, setTemplateNameSearchTerm] = useState("");
+  const availableTemplateNames = [
+    "Complete Solar Package • 540-550W - organization variant",
+    "Complete Solar Package • Emmvee 580W - organization variant",
+    "ApnaSolar reviewed 3 kW rooftop baseline",
+    "Commercial 50 kW High-Efficiency Package",
+    "Residential 5 kW Hybrid Inverter Setup"
+  ];
+
+  const [selectedRefCapacity, setSelectedRefCapacity] = useState("");
+  const [isRefCapacityDropdownOpen, setIsRefCapacityDropdownOpen] = useState(false);
+  const [refCapacitySearchTerm, setRefCapacitySearchTerm] = useState("");
+  const availableRefCapacities = ["3", "5", "8", "10", "15", "25", "50", "100"];
+
+  const [selectedProposalOption, setSelectedProposalOption] = useState("standard");
+  const [isProposalOptionDropdownOpen, setIsProposalOptionDropdownOpen] = useState(false);
+  const [proposalOptionSearchTerm, setProposalOptionSearchTerm] = useState("");
+  const availableProposalOptions = ["standard", "turnkey", "DCR compliant", "reviewed platform baseline", "custom EPC"];
+
+  const [selectedProposalTitle, setSelectedProposalTitle] = useState("Solar proposal");
+  const [isProposalTitleDropdownOpen, setIsProposalTitleDropdownOpen] = useState(false);
+  const [proposalTitleSearchTerm, setProposalTitleSearchTerm] = useState("");
+  const availableProposalTitles = [
+    "Solar proposal",
+    "Turnkey EPC Rooftop Proposal",
+    "Commercial Solar System Proposal",
+    "PM Surya Ghar Subsidy Proposal"
+  ];
+
+  const [selectedValidity, setSelectedValidity] = useState("15");
+  const [isValidityDropdownOpen, setIsValidityDropdownOpen] = useState(false);
+  const [validitySearchTerm, setValiditySearchTerm] = useState("");
+  const availableValidities = ["7", "15", "30", "45", "60", "90"];
 
   const [openScaleByDropdown, setOpenScaleByDropdown] = useState<number | null>(null);
   const [scaleBySearchTerm, setScaleBySearchTerm] = useState("");
@@ -126,9 +172,26 @@ export default function QuotationsPage() {
   const templateCounterRef = React.useRef(100);
 
   const handleUseTemplate = (tpl: TemplateItem) => {
-    const clonedName = tpl.name + " - organization variant";
+    // 1. Check if an organization variant / draft already exists for this template
+    const existingDraft = templatesList.find(t => 
+      t.id === tpl.id || 
+      t.name === `${tpl.name} - organization variant` ||
+      (tpl.name.includes("- organization variant") && t.name === tpl.name)
+    );
+
+    if (existingDraft && existingDraft.status === "Draft") {
+      // Edit the existing draft without creating a duplicate
+      handleEditDraft(existingDraft);
+      return;
+    }
+
+    // 2. Otherwise create a single organization variant draft
+    const clonedName = tpl.name.includes("- organization variant") 
+      ? tpl.name 
+      : `${tpl.name} - organization variant`;
     setNewTemplateName(clonedName);
     setSelectedProgram(tpl.program);
+    setSelectedProposalOption(tpl.proposalOption || "standard");
     
     const generatedRules = Array.from({ length: tpl.rules || 1 }).map((_, i) => ({
       id: templateCounterRef.current + i + 1,
@@ -136,7 +199,6 @@ export default function QuotationsPage() {
     }));
     setScalingRules(generatedRules);
     
-    // Instantly create the draft in the background so it shows up in the list
     const newDraftId = ++templateCounterRef.current;
     setEditingTemplateId(newDraftId);
     
@@ -150,7 +212,8 @@ export default function QuotationsPage() {
       status: "Draft"
     };
     
-    setTemplatesList(prev => [instantDraft, ...prev]);
+    // Replace the base template or prepend the single draft, ensuring no duplicates
+    setTemplatesList(prev => [instantDraft, ...prev.filter(t => t.name !== clonedName)]);
     setActiveModalView("create");
   };
 
@@ -158,6 +221,7 @@ export default function QuotationsPage() {
     setEditingTemplateId(tpl.id);
     setNewTemplateName(tpl.name);
     setSelectedProgram(tpl.program);
+    setSelectedProposalOption(tpl.proposalOption || "standard");
     const generatedRules = Array.from({ length: tpl.rules || 1 }).map((_, i) => ({
       id: templateCounterRef.current + i + 1,
       scaleBy: "Per panel"
@@ -167,11 +231,22 @@ export default function QuotationsPage() {
   };
 
   const handlePublishTemplate = (tplId: number) => {
-    setTemplatesList(prev => prev.map(t => 
-      t.id === tplId 
-        ? { ...t, status: "Active", version: t.version.replace("Draft", "ApnaSolar baseline").replace("Organization", "ApnaSolar baseline") } 
-        : t
-    ));
+    setTemplatesList(prev => {
+      const target = prev.find(t => t.id === tplId);
+      if (!target) return prev;
+      
+      const published = {
+        ...target,
+        status: "Active",
+        version: target.version.replace("Draft", "ApnaSolar baseline").replace("Organization", "ApnaSolar baseline")
+      };
+
+      // Keep only one copy of this template
+      const baseName = target.name.replace(" - organization variant", "");
+      return prev
+        .filter(t => t.id !== tplId && t.name !== baseName)
+        .concat([published]);
+    });
   };
 
   const handleSaveTemplate = () => {
@@ -653,38 +728,254 @@ export default function QuotationsPage() {
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
                           <div className="space-y-6">
-                            <div className="flex flex-col gap-2">
+                            
+                            {/* Template name Dropdown */}
+                            <div className="flex flex-col gap-2 relative">
                               <label className="text-xs font-bold tracking-wider text-slate-500 uppercase">Template name</label>
-                              <input 
-                                type="text" 
-                                placeholder="e.g. 5 kW premium EPC" 
-                                value={newTemplateName}
-                                onChange={(e) => setNewTemplateName(e.target.value)}
-                                className="w-full px-5 py-3.5 rounded-2xl bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-semibold transition-all" 
-                              />
+                              <div className="relative">
+                                <div 
+                                  onClick={() => setIsTemplateNameDropdownOpen(!isTemplateNameDropdownOpen)}
+                                  className={`w-full px-5 py-3.5 rounded-2xl border flex items-center justify-between cursor-pointer transition-all ${
+                                    isTemplateNameDropdownOpen 
+                                      ? "bg-white dark:bg-slate-900 border-[#1C64F2] ring-2 ring-[#1C64F2]/50 text-slate-900 dark:text-white" 
+                                      : "bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                                  }`}
+                                >
+                                  {isTemplateNameDropdownOpen ? (
+                                    <div className="flex items-center gap-2 w-full">
+                                      <Search className="w-4 h-4 text-[#1C64F2]" />
+                                      <input 
+                                        type="text" 
+                                        autoFocus
+                                        placeholder="Type or select..." 
+                                        value={templateNameSearchTerm}
+                                        onChange={(e) => {
+                                          setTemplateNameSearchTerm(e.target.value);
+                                          setSelectedTemplateName(e.target.value);
+                                          setNewTemplateName(e.target.value);
+                                        }}
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="bg-transparent border-none focus:outline-none text-sm font-semibold w-full placeholder:text-slate-400 dark:text-white"
+                                      />
+                                    </div>
+                                  ) : (
+                                    <span className="font-semibold text-sm truncate pr-2">{newTemplateName || selectedTemplateName}</span>
+                                  )}
+                                  <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${isTemplateNameDropdownOpen ? 'rotate-180' : ''}`} />
+                                </div>
+
+                                <AnimatePresence>
+                                  {isTemplateNameDropdownOpen && (
+                                    <motion.div 
+                                      initial={{ opacity: 0, y: -5 }}
+                                      animate={{ opacity: 1, y: 0 }}
+                                      exit={{ opacity: 0, y: -5 }}
+                                      className="absolute z-50 top-[calc(100%+8px)] left-0 w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden"
+                                    >
+                                      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+                                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Choose a template variant</span>
+                                        <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                          {availableTemplateNames.length}
+                                        </span>
+                                      </div>
+                                      <div className="p-2 flex flex-col gap-1 max-h-60 overflow-y-auto">
+                                        {availableTemplateNames
+                                          .filter(t => t.toLowerCase().includes(templateNameSearchTerm.toLowerCase()))
+                                          .map((name) => (
+                                          <div 
+                                            key={name}
+                                            onClick={() => {
+                                              setSelectedTemplateName(name);
+                                              setNewTemplateName(name);
+                                              setIsTemplateNameDropdownOpen(false);
+                                              setTemplateNameSearchTerm("");
+                                            }}
+                                            className={`flex items-center justify-between px-4 py-3 rounded-xl cursor-pointer text-sm font-bold transition-all ${
+                                              (newTemplateName || selectedTemplateName) === name 
+                                                ? "bg-[#1C64F2] text-white shadow-md shadow-blue-500/20" 
+                                                : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
+                                            }`}
+                                          >
+                                            <span className="truncate pr-2">{name}</span>
+                                            {(newTemplateName || selectedTemplateName) === name && <Check className="w-4 h-4 text-white shrink-0" />}
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </motion.div>
+                                  )}
+                                </AnimatePresence>
+                              </div>
                             </div>
-                            <div className="flex flex-col gap-2">
+
+                            {/* Reference capacity Dropdown */}
+                            <div className="flex flex-col gap-2 relative">
                               <label className="text-xs font-bold tracking-wider text-slate-500 uppercase">Reference capacity (kW)</label>
-                              <input type="number" placeholder="Enter capacity" className="w-full px-5 py-3.5 rounded-2xl bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-semibold transition-all" />
+                              <div className="relative">
+                                <div 
+                                  onClick={() => setIsRefCapacityDropdownOpen(!isRefCapacityDropdownOpen)}
+                                  className={`w-full px-5 py-3.5 rounded-2xl border flex items-center justify-between cursor-pointer transition-all ${
+                                    isRefCapacityDropdownOpen 
+                                      ? "bg-white dark:bg-slate-900 border-[#1C64F2] ring-2 ring-[#1C64F2]/50 text-slate-900 dark:text-white" 
+                                      : "bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                                  }`}
+                                >
+                                  {isRefCapacityDropdownOpen ? (
+                                    <div className="flex items-center gap-2 w-full">
+                                      <Search className="w-4 h-4 text-[#1C64F2]" />
+                                      <input 
+                                        type="text" 
+                                        autoFocus
+                                        placeholder="Type or select capacity..." 
+                                        value={refCapacitySearchTerm}
+                                        onChange={(e) => {
+                                          setRefCapacitySearchTerm(e.target.value);
+                                          setSelectedRefCapacity(e.target.value);
+                                        }}
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="bg-transparent border-none focus:outline-none text-sm font-semibold w-full placeholder:text-slate-400 dark:text-white"
+                                      />
+                                    </div>
+                                  ) : (
+                                    <span className="font-semibold text-sm">{selectedRefCapacity ? `${selectedRefCapacity} kW` : "Enter capacity"}</span>
+                                  )}
+                                  <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isRefCapacityDropdownOpen ? 'rotate-180' : ''}`} />
+                                </div>
+
+                                <AnimatePresence>
+                                  {isRefCapacityDropdownOpen && (
+                                    <motion.div 
+                                      initial={{ opacity: 0, y: -5 }}
+                                      animate={{ opacity: 1, y: 0 }}
+                                      exit={{ opacity: 0, y: -5 }}
+                                      className="absolute z-50 top-[calc(100%+8px)] left-0 w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden"
+                                    >
+                                      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+                                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Select standard capacity</span>
+                                        <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                          {availableRefCapacities.length}
+                                        </span>
+                                      </div>
+                                      <div className="p-2 flex flex-col gap-1 max-h-60 overflow-y-auto">
+                                        {availableRefCapacities
+                                          .filter(c => c.toLowerCase().includes(refCapacitySearchTerm.toLowerCase()))
+                                          .map((cap) => (
+                                          <div 
+                                            key={cap}
+                                            onClick={() => {
+                                              setSelectedRefCapacity(cap);
+                                              setIsRefCapacityDropdownOpen(false);
+                                              setRefCapacitySearchTerm("");
+                                            }}
+                                            className={`flex items-center justify-between px-4 py-3 rounded-xl cursor-pointer text-sm font-bold transition-all ${
+                                              selectedRefCapacity === cap 
+                                                ? "bg-[#1C64F2] text-white shadow-md shadow-blue-500/20" 
+                                                : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
+                                            }`}
+                                          >
+                                            <span>{cap} kW System</span>
+                                            {selectedRefCapacity === cap && <Check className="w-4 h-4 text-white" />}
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </motion.div>
+                                  )}
+                                </AnimatePresence>
+                              </div>
                             </div>
-                            <div className="flex flex-col gap-2">
+
+                            {/* Proposal title Dropdown */}
+                            <div className="flex flex-col gap-2 relative">
                               <label className="text-xs font-bold tracking-wider text-slate-500 uppercase">Proposal title</label>
-                              <input type="text" placeholder="Solar proposal" className="w-full px-5 py-3.5 rounded-2xl bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-semibold transition-all" />
+                              <div className="relative">
+                                <div 
+                                  onClick={() => setIsProposalTitleDropdownOpen(!isProposalTitleDropdownOpen)}
+                                  className={`w-full px-5 py-3.5 rounded-2xl border flex items-center justify-between cursor-pointer transition-all ${
+                                    isProposalTitleDropdownOpen 
+                                      ? "bg-white dark:bg-slate-900 border-[#1C64F2] ring-2 ring-[#1C64F2]/50 text-slate-900 dark:text-white" 
+                                      : "bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                                  }`}
+                                >
+                                  {isProposalTitleDropdownOpen ? (
+                                    <div className="flex items-center gap-2 w-full">
+                                      <Search className="w-4 h-4 text-[#1C64F2]" />
+                                      <input 
+                                        type="text" 
+                                        autoFocus
+                                        placeholder="Type or select title..." 
+                                        value={proposalTitleSearchTerm}
+                                        onChange={(e) => {
+                                          setProposalTitleSearchTerm(e.target.value);
+                                          setSelectedProposalTitle(e.target.value);
+                                        }}
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="bg-transparent border-none focus:outline-none text-sm font-semibold w-full placeholder:text-slate-400 dark:text-white"
+                                      />
+                                    </div>
+                                  ) : (
+                                    <span className="font-semibold text-sm">{selectedProposalTitle}</span>
+                                  )}
+                                  <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isProposalTitleDropdownOpen ? 'rotate-180' : ''}`} />
+                                </div>
+
+                                <AnimatePresence>
+                                  {isProposalTitleDropdownOpen && (
+                                    <motion.div 
+                                      initial={{ opacity: 0, y: -5 }}
+                                      animate={{ opacity: 1, y: 0 }}
+                                      exit={{ opacity: 0, y: -5 }}
+                                      className="absolute z-50 top-[calc(100%+8px)] left-0 w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden"
+                                    >
+                                      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+                                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Choose proposal title template</span>
+                                        <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                          {availableProposalTitles.length}
+                                        </span>
+                                      </div>
+                                      <div className="p-2 flex flex-col gap-1 max-h-60 overflow-y-auto">
+                                        {availableProposalTitles
+                                          .filter(t => t.toLowerCase().includes(proposalTitleSearchTerm.toLowerCase()))
+                                          .map((title) => (
+                                          <div 
+                                            key={title}
+                                            onClick={() => {
+                                              setSelectedProposalTitle(title);
+                                              setIsProposalTitleDropdownOpen(false);
+                                              setProposalTitleSearchTerm("");
+                                            }}
+                                            className={`flex items-center justify-between px-4 py-3 rounded-xl cursor-pointer text-sm font-bold transition-all ${
+                                              selectedProposalTitle === title 
+                                                ? "bg-[#1C64F2] text-white shadow-md shadow-blue-500/20" 
+                                                : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
+                                            }`}
+                                          >
+                                            <span>{title}</span>
+                                            {selectedProposalTitle === title && <Check className="w-4 h-4 text-white" />}
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </motion.div>
+                                  )}
+                                </AnimatePresence>
+                              </div>
                             </div>
+
                             <div className="flex flex-col gap-2">
                               <label className="text-xs font-bold tracking-wider text-slate-500 uppercase">Price tax basis</label>
-                              <select className="w-full px-5 py-3.5 rounded-2xl bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-semibold appearance-none transition-all cursor-pointer">
+                              <select className="w-full px-5 py-3.5 rounded-2xl bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-semibold transition-all cursor-pointer">
                                 <option>Use item tax settings</option>
+                                <option>Exclusive of GST (18%)</option>
+                                <option>Inclusive of all taxes</option>
                               </select>
                             </div>
                           </div>
 
                           <div className="space-y-6">
+                            
+                            {/* Program Dropdown */}
                             <div className="flex flex-col gap-2 relative">
                               <label className="text-xs font-bold tracking-wider text-slate-500 uppercase">Program</label>
                               
                               <div className="relative">
-                                {/* Simulated Input Box */}
                                 <div 
                                   onClick={() => setIsProgramDropdownOpen(!isProgramDropdownOpen)}
                                   className={`w-full px-5 py-3.5 rounded-2xl border flex items-center justify-between cursor-pointer transition-all ${
@@ -712,7 +1003,6 @@ export default function QuotationsPage() {
                                   <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isProgramDropdownOpen ? 'rotate-180' : ''}`} />
                                 </div>
 
-                                {/* Popover */}
                                 <AnimatePresence>
                                   {isProgramDropdownOpen && (
                                     <motion.div 
@@ -754,14 +1044,159 @@ export default function QuotationsPage() {
                                 </AnimatePresence>
                               </div>
                             </div>
-                            <div className="flex flex-col gap-2">
+
+                            {/* Proposal option Dropdown */}
+                            <div className="flex flex-col gap-2 relative">
                               <label className="text-xs font-bold tracking-wider text-slate-500 uppercase">Proposal option</label>
-                              <input type="text" placeholder="standard" className="w-full px-5 py-3.5 rounded-2xl bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-semibold transition-all" />
+                              <div className="relative">
+                                <div 
+                                  onClick={() => setIsProposalOptionDropdownOpen(!isProposalOptionDropdownOpen)}
+                                  className={`w-full px-5 py-3.5 rounded-2xl border flex items-center justify-between cursor-pointer transition-all ${
+                                    isProposalOptionDropdownOpen 
+                                      ? "bg-white dark:bg-slate-900 border-[#1C64F2] ring-2 ring-[#1C64F2]/50 text-slate-900 dark:text-white" 
+                                      : "bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                                  }`}
+                                >
+                                  {isProposalOptionDropdownOpen ? (
+                                    <div className="flex items-center gap-2 w-full">
+                                      <Search className="w-4 h-4 text-[#1C64F2]" />
+                                      <input 
+                                        type="text" 
+                                        autoFocus
+                                        placeholder="Type or select proposal option..." 
+                                        value={proposalOptionSearchTerm}
+                                        onChange={(e) => {
+                                          setProposalOptionSearchTerm(e.target.value);
+                                          setSelectedProposalOption(e.target.value);
+                                        }}
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="bg-transparent border-none focus:outline-none text-sm font-semibold w-full placeholder:text-slate-400 dark:text-white"
+                                      />
+                                    </div>
+                                  ) : (
+                                    <span className="font-semibold text-sm">{selectedProposalOption}</span>
+                                  )}
+                                  <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isProposalOptionDropdownOpen ? 'rotate-180' : ''}`} />
+                                </div>
+
+                                <AnimatePresence>
+                                  {isProposalOptionDropdownOpen && (
+                                    <motion.div 
+                                      initial={{ opacity: 0, y: -5 }}
+                                      animate={{ opacity: 1, y: 0 }}
+                                      exit={{ opacity: 0, y: -5 }}
+                                      className="absolute z-50 top-[calc(100%+8px)] left-0 w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden"
+                                    >
+                                      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+                                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Choose proposal type</span>
+                                        <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                          {availableProposalOptions.length}
+                                        </span>
+                                      </div>
+                                      <div className="p-2 flex flex-col gap-1 max-h-60 overflow-y-auto">
+                                        {availableProposalOptions
+                                          .filter(o => o.toLowerCase().includes(proposalOptionSearchTerm.toLowerCase()))
+                                          .map((opt) => (
+                                          <div 
+                                            key={opt}
+                                            onClick={() => {
+                                              setSelectedProposalOption(opt);
+                                              setIsProposalOptionDropdownOpen(false);
+                                              setProposalOptionSearchTerm("");
+                                            }}
+                                            className={`flex items-center justify-between px-4 py-3 rounded-xl cursor-pointer text-sm font-bold transition-all ${
+                                              selectedProposalOption === opt 
+                                                ? "bg-[#1C64F2] text-white shadow-md shadow-blue-500/20" 
+                                                : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
+                                            }`}
+                                          >
+                                            <span>{opt}</span>
+                                            {selectedProposalOption === opt && <Check className="w-4 h-4 text-white" />}
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </motion.div>
+                                  )}
+                                </AnimatePresence>
+                              </div>
                             </div>
-                            <div className="flex flex-col gap-2">
+
+                            {/* Validity Dropdown */}
+                            <div className="flex flex-col gap-2 relative">
                               <label className="text-xs font-bold tracking-wider text-slate-500 uppercase">Validity (days)</label>
-                              <input type="number" placeholder="15" className="w-full px-5 py-3.5 rounded-2xl bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-semibold transition-all" />
+                              <div className="relative">
+                                <div 
+                                  onClick={() => setIsValidityDropdownOpen(!isValidityDropdownOpen)}
+                                  className={`w-full px-5 py-3.5 rounded-2xl border flex items-center justify-between cursor-pointer transition-all ${
+                                    isValidityDropdownOpen 
+                                      ? "bg-white dark:bg-slate-900 border-[#1C64F2] ring-2 ring-[#1C64F2]/50 text-slate-900 dark:text-white" 
+                                      : "bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                                  }`}
+                                >
+                                  {isValidityDropdownOpen ? (
+                                    <div className="flex items-center gap-2 w-full">
+                                      <Search className="w-4 h-4 text-[#1C64F2]" />
+                                      <input 
+                                        type="text" 
+                                        autoFocus
+                                        placeholder="Type or select days..." 
+                                        value={validitySearchTerm}
+                                        onChange={(e) => {
+                                          setValiditySearchTerm(e.target.value);
+                                          setSelectedValidity(e.target.value);
+                                        }}
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="bg-transparent border-none focus:outline-none text-sm font-semibold w-full placeholder:text-slate-400 dark:text-white"
+                                      />
+                                    </div>
+                                  ) : (
+                                    <span className="font-semibold text-sm">{selectedValidity} Days</span>
+                                  )}
+                                  <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isValidityDropdownOpen ? 'rotate-180' : ''}`} />
+                                </div>
+
+                                <AnimatePresence>
+                                  {isValidityDropdownOpen && (
+                                    <motion.div 
+                                      initial={{ opacity: 0, y: -5 }}
+                                      animate={{ opacity: 1, y: 0 }}
+                                      exit={{ opacity: 0, y: -5 }}
+                                      className="absolute z-50 top-[calc(100%+8px)] left-0 w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden"
+                                    >
+                                      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+                                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Select quote validity window</span>
+                                        <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                          {availableValidities.length}
+                                        </span>
+                                      </div>
+                                      <div className="p-2 flex flex-col gap-1 max-h-60 overflow-y-auto">
+                                        {availableValidities
+                                          .filter(v => v.includes(validitySearchTerm))
+                                          .map((days) => (
+                                          <div 
+                                            key={days}
+                                            onClick={() => {
+                                              setSelectedValidity(days);
+                                              setIsValidityDropdownOpen(false);
+                                              setValiditySearchTerm("");
+                                            }}
+                                            className={`flex items-center justify-between px-4 py-3 rounded-xl cursor-pointer text-sm font-bold transition-all ${
+                                              selectedValidity === days 
+                                                ? "bg-[#1C64F2] text-white shadow-md shadow-blue-500/20" 
+                                                : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
+                                            }`}
+                                          >
+                                            <span>{days} Days</span>
+                                            {selectedValidity === days && <Check className="w-4 h-4 text-white" />}
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </motion.div>
+                                  )}
+                                </AnimatePresence>
+                              </div>
                             </div>
+
                             <div className="flex flex-col gap-2">
                               <label className="text-xs font-bold tracking-wider text-slate-500 uppercase">Subsidy (₹)</label>
                               <input type="number" placeholder="0" className="w-full px-5 py-3.5 rounded-2xl bg-slate-50/50 hover:bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white font-semibold transition-all" />
