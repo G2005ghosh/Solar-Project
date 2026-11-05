@@ -6,31 +6,12 @@ import { Sun, Calendar, LayoutDashboard, ClipboardList, LogOut, Wrench, Bell, Re
 import { Button } from "@/components/ui/button";
 import InstallerHeader from "@/components/layout/InstallerHeader";
 import RequireSession from "@/components/auth/RequireSession";
+import { api } from "@/lib/api";
 
-function getUnreadCount(): number {
-  if (typeof window === "undefined") return 0;
+async function getAssignedJobCount(): Promise<number> {
   try {
-    const savedState: Record<string, { read: boolean; deleted: boolean }> = JSON.parse(
-      sessionStorage.getItem("apnasolar_notif_state") || "{}"
-    );
-    const savedTeam = sessionStorage.getItem("apnasolar_field_team");
-
-    let total = 0;
-
-    if (savedTeam) {
-      const team: { id: string; assignedProjectId?: string; task?: string }[] = JSON.parse(savedTeam);
-      const me = team[0];
-      if (me?.assignedProjectId) {
-        const id = `assign-${me.assignedProjectId}`;
-        if (!savedState[id]?.read && !savedState[id]?.deleted) total++;
-      }
-      if (me?.task) {
-        const id = `task-${me.id}`;
-        if (!savedState[id]?.read && !savedState[id]?.deleted) total++;
-      }
-    }
-
-    return total;
+    const jobs = await api.get<unknown[]>("/installer/jobs/assigned");
+    return Array.isArray(jobs) ? jobs.length : 0;
   } catch {
     return 0;
   }
@@ -61,35 +42,28 @@ export default function InstallerLayout({ children }: { children: React.ReactNod
   };
 
   useEffect(() => {
-    queueMicrotask(() => {
+    try {
       const storedUser = sessionStorage.getItem("apnasolar_user");
       if (storedUser) {
-        try {
-          const u = JSON.parse(storedUser);
-          if (u.name) {
-            setCurrentUser({ name: u.name, role: u.role || "Lead Installer" });
-            setUnreadCount(getUnreadCount());
-            return;
-          }
-        } catch {}
+        const u = JSON.parse(storedUser);
+        if (u.name) {
+          setCurrentUser({ name: u.name, role: u.role || "Installer" });
+        }
       }
+    } catch {
+      // ignore
+    }
 
-      const savedTeam = sessionStorage.getItem("apnasolar_field_team");
-      if (savedTeam) {
-        try {
-          const team: { name: string; role: string }[] = JSON.parse(savedTeam);
-          if (team.length > 0) setCurrentUser(team[0]);
-        } catch {}
-      }
-      setUnreadCount(getUnreadCount());
-    });
-
-    const handleStorage = () => setUnreadCount(getUnreadCount());
-    window.addEventListener("storage", handleStorage);
-    const interval = setInterval(() => setUnreadCount(getUnreadCount()), 3000);
+    let cancelled = false;
+    const loadJobs = async () => {
+      const count = await getAssignedJobCount();
+      if (!cancelled) setUnreadCount(count);
+    };
+    void loadJobs();
+    const interval = setInterval(() => void loadJobs(), 15000);
 
     return () => {
-      window.removeEventListener("storage", handleStorage);
+      cancelled = true;
       clearInterval(interval);
     };
   }, []);

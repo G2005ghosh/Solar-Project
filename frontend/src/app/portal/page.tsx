@@ -16,6 +16,7 @@ import {
   RotateCcw
 } from "lucide-react";
 import Link from "next/link";
+import { api } from "@/lib/api";
 
 interface ProjectRecord {
   id: string;
@@ -105,72 +106,39 @@ export default function CustomerDashboard() {
 
         // 2. Read projects from backend and cache to sessionStorage
         try {
-          const pRes = await fetch('http://localhost:5000/api/portal/projects');
-          if (pRes.ok) {
-            const dbProjects = await pRes.json();
-            if (isMountedLocal && Array.isArray(dbProjects) && dbProjects.length > 0) {
-              setLatestProject(dbProjects[0]);
-              sessionStorage.setItem('apnasolar_projects', JSON.stringify(dbProjects));
-            }
+          const dbProjects = await api.get<ProjectRecord[]>('/portal/projects');
+          if (isMountedLocal && Array.isArray(dbProjects) && dbProjects.length > 0) {
+            setLatestProject(dbProjects[0]);
           }
         } catch {
-          const rawProjects = sessionStorage.getItem('apnasolar_projects');
-          if (rawProjects && isMountedLocal) {
-            const projects: ProjectRecord[] = JSON.parse(rawProjects);
-            if (projects.length > 0) {
-              setLatestProject(projects[0]);
-            }
-          }
+          if (isMountedLocal) setLatestProject(null);
         }
 
-        // 3. Read billing statements directly from PostgreSQL backend API and cache to sessionStorage
         try {
-          const bRes = await fetch('http://localhost:5000/api/portal/billing');
-          if (bRes.ok) {
-            const dbBilling = await bRes.json();
-            if (isMountedLocal && Array.isArray(dbBilling) && dbBilling.length > 0) {
-              const sumSavings = dbBilling.reduce((acc: number, s: any) => acc + (Number(s.solar_saved) || 0), 0);
-              setLifetimeSavings(sumSavings);
-              setTotalCycles(dbBilling.length);
+          const dbBilling = await api.get<any[]>('/portal/billing');
+          if (isMountedLocal && Array.isArray(dbBilling) && dbBilling.length > 0) {
+            const sumSavings = dbBilling.reduce((acc: number, s: any) => acc + (Number(s.solar_saved) || 0), 0);
+            setLifetimeSavings(sumSavings);
+            setTotalCycles(dbBilling.length);
 
-              const totalExport = dbBilling.reduce((acc: number, s: any) => acc + (Number(s.units_exported) || 0), 0);
-              const calculatedCo2 = Number(((totalExport * 0.82) / 1000).toFixed(1));
-              if (calculatedCo2 > 0) setCo2Tons(calculatedCo2);
-
-              sessionStorage.setItem('apnasolar_billing_statements', JSON.stringify(dbBilling));
-            }
+            const totalExport = dbBilling.reduce((acc: number, s: any) => acc + (Number(s.units_exported) || 0), 0);
+            const calculatedCo2 = Number(((totalExport * 0.82) / 1000).toFixed(1));
+            if (calculatedCo2 > 0) setCo2Tons(calculatedCo2);
           }
         } catch {
-          const rawBilling = sessionStorage.getItem('apnasolar_billing_statements');
-          if (rawBilling && isMountedLocal) {
-            const statements: StatementItem[] = JSON.parse(rawBilling);
-            if (statements.length > 0) {
-              const sumSavings = statements.reduce((acc, s) => acc + (s.solarSaved || 0), 0);
-              setLifetimeSavings(sumSavings);
-              setTotalCycles(statements.length);
-
-              const totalExport = statements.reduce((acc, s) => acc + (s.unitsExported || 0), 0);
-              const calculatedCo2 = Number(((totalExport * 0.82) / 1000).toFixed(1));
-              if (calculatedCo2 > 0) setCo2Tons(calculatedCo2);
-            }
-          }
+          // billing is optional on new customer accounts
         }
 
-        // 4. Read real daily energy generation logs from PostgreSQL backend and cache to sessionStorage
         try {
-          const genRes = await fetch('http://localhost:5000/api/portal/monitoring/daily-generation');
-          if (genRes.ok) {
-            const dbGen = await genRes.json();
-            if (isMountedLocal && Array.isArray(dbGen) && dbGen.length > 0) {
-              const mapped = dbGen.map((g: any) => ({
-                day: g.day_label,
-                dateStr: g.date_str,
-                kwh: Number(g.kwh)
-              }));
-              setGenerationLogs(mapped);
-              sessionStorage.setItem('apnasolar_daily_generation', JSON.stringify(mapped));
-              return;
-            }
+          const dbGen = await api.get<any[]>('/portal/monitoring/daily-generation');
+          if (isMountedLocal && Array.isArray(dbGen) && dbGen.length > 0) {
+            const mapped = dbGen.map((g: any) => ({
+              day: g.day_label,
+              dateStr: g.date_str,
+              kwh: Number(g.kwh)
+            }));
+            setGenerationLogs(mapped);
+            return;
           }
         } catch {
           // Fallback to sessionStorage

@@ -1,6 +1,7 @@
 "use client";
 
 import { api } from "@/lib/api";
+import { toast } from "sonner";
 
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -46,14 +47,8 @@ export default function FieldTeamPage() {
     async function fetchTeamAndProjects() {
       // 1. Fetch real team from backend database
       try {
-        const teamData = await api.get<any[]>('/business/team');
-        if (isMounted && Array.isArray(teamData) && teamData.length > 0) {
-          // Filter field-related roles
-          const fieldRoles = ['Field Lead', 'Lead Tech', 'Installer', 'Electrician', 'Surveyor', 'Engineer'];
-          const fieldMembers = teamData.filter(u => 
-            fieldRoles.some(r => (u.role || '').toLowerCase().includes(r.toLowerCase()))
-          );
-
+        const teamData = await api.get<any[]>('/business/field-team');
+        if (isMounted && Array.isArray(teamData)) {
           const roleColors: Record<string, string> = {
             'Field Lead': 'text-blue-500 bg-blue-500/10 border-blue-500/20',
             'Lead Tech': 'text-amber-500 bg-amber-500/10 border-amber-500/20',
@@ -61,32 +56,23 @@ export default function FieldTeamPage() {
             'Surveyor': 'text-purple-500 bg-purple-500/10 border-purple-500/20',
           };
 
-          const mapped = (fieldMembers.length > 0 ? fieldMembers : teamData).map((m: any, idx: number) => ({
+          const mapped = teamData.map((m: any, idx: number) => ({
             id: m.id || `TM-${idx + 1}`,
             name: m.name || 'Field Technician',
-            role: m.role || 'Certified Solar Tech',
-            phone: m.phone || '+91 98765 43210',
-            status: m.status === 'Active' ? 'Available' : (m.status || 'Available'),
-            location: m.phone ? 'Dispatched / On Field' : 'Central Warehouse',
-            task: m.role?.includes('Lead') ? 'Overseeing site compliance & safety' : 'Awaiting project dispatch assignment',
-            color: roleColors[m.role] || 'text-blue-500 bg-blue-500/10 border-blue-500/20'
+            role: m.specialization || m.role || 'Installer',
+            phone: m.phone || '',
+            status: m.status || 'Available',
+            location: m.location || 'Unassigned',
+            task: m.task || 'Awaiting project dispatch assignment',
+            assignedProjectId: m.assignedProjectId || null,
+            color: roleColors[m.specialization] || roleColors[m.role] || 'text-blue-500 bg-blue-500/10 border-blue-500/20'
           }));
 
           setTeam(mapped);
-          sessionStorage.setItem("apnasolar_field_team", JSON.stringify(mapped));
-        } else {
-          // Check session storage
-          const saved = sessionStorage.getItem("apnasolar_field_team");
-          if (saved && isMounted) {
-            try { setTeam(JSON.parse(saved)); } catch {}
-          }
         }
       } catch (err) {
         console.warn('Backend team fetch failed:', err);
-        const saved = sessionStorage.getItem("apnasolar_field_team");
-        if (saved && isMounted) {
-          try { setTeam(JSON.parse(saved)); } catch {}
-        }
+        if (isMounted) setTeam([]);
       }
 
       // 2. Fetch projects from database for project assignment
@@ -94,13 +80,9 @@ export default function FieldTeamPage() {
         const dbProjects = await api.get<any[]>('/business/projects');
         if (isMounted && Array.isArray(dbProjects)) {
           setProjects(dbProjects);
-          sessionStorage.setItem("apnasolar_projects", JSON.stringify(dbProjects));
         }
       } catch (err) {
-        const savedProjects = sessionStorage.getItem("apnasolar_projects");
-        if (savedProjects && isMounted) {
-          try { setProjects(JSON.parse(savedProjects)); } catch {}
-        }
+        if (isMounted) setProjects([]);
       }
     }
 
@@ -108,49 +90,39 @@ export default function FieldTeamPage() {
     return () => { isMounted = false; };
   }, []);
 
-  const handleDispatch = (e: React.FormEvent) => {
+  const handleDispatch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!assigningTech) return;
 
     const project = projects.find(p => p.id === dispatchForm.projectId);
-    const locationName = project ? project.name : dispatchForm.projectId;
+    const locationName = project ? (project.title || project.name) : dispatchForm.projectId;
 
-    const updatedTeam = team.map(t => {
-      if (t.id === assigningTech.id) {
-        return { 
-          ...t, 
-          location: locationName,
-          assignedProjectId: dispatchForm.projectId,
-          task: dispatchForm.task, 
-          status: dispatchForm.status 
-        };
-      }
-      return t;
-    });
-
-    setTeam(updatedTeam);
-    sessionStorage.setItem("apnasolar_field_team", JSON.stringify(updatedTeam));
-
-    if (project) {
-      const initials = assigningTech.name.split(' ').map((n: string) => n[0]).join('').toUpperCase().substring(0, 2);
-      const updatedProjects = projects.map(p => {
-        if (p.id === dispatchForm.projectId) {
-          const currentTeam = p.team?.includes("UN") ? [] : (p.team || []);
-          if (!currentTeam.includes(initials)) {
-            return { 
-              ...p, 
-              team: [...currentTeam, initials], 
-              assignedTechIds: [...(p.assignedTechIds || []), assigningTech.id] 
-            };
-          }
-        }
-        return p;
+    try {
+      await api.post('/business/assignments', {
+        projectId: dispatchForm.projectId,
+        technicianId: assigningTech.id,
+        task: dispatchForm.task,
+        status: dispatchForm.status,
       });
-      sessionStorage.setItem("apnasolar_projects", JSON.stringify(updatedProjects));
-      setProjects(updatedProjects);
-    }
 
-    setAssigningTech(null);
+      const updatedTeam = team.map(t => {
+        if (t.id === assigningTech.id) {
+          return {
+            ...t,
+            location: locationName,
+            assignedProjectId: dispatchForm.projectId,
+            task: dispatchForm.task,
+            status: dispatchForm.status
+          };
+        }
+        return t;
+      });
+      setTeam(updatedTeam);
+      toast.success(`${assigningTech.name} assigned to ${locationName}`);
+      setAssigningTech(null);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not save assignment');
+    }
   };
 
   const filteredTeam = team.filter(member => 
@@ -235,6 +207,13 @@ export default function FieldTeamPage() {
         transition={{ delay: 0.4 }}
         className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
       >
+        {filteredTeam.length === 0 && (
+          <div className="col-span-full rounded-[28px] border border-dashed border-slate-300 bg-white p-10 text-center text-slate-500">
+            <p className="font-semibold text-slate-700">No field technicians yet</p>
+            <p className="text-sm mt-1">Add an installer, then assign them to a customer project.</p>
+            <Link href="/business/field-team/new" className="inline-block mt-4 text-blue-600 font-bold text-sm">Add technician</Link>
+          </div>
+        )}
         {filteredTeam.map((member, i) => (
           <motion.div 
             key={member.id}
@@ -319,7 +298,7 @@ export default function FieldTeamPage() {
                     >
                       <option value="" disabled>Select a Project</option>
                       {projects.map((p: any) => (
-                        <option key={p.id} value={p.id}>{p.name} - {p.status}</option>
+                        <option key={p.id} value={p.id}>{p.title || p.name} — {p.status}</option>
                       ))}
                     </select>
                   </div>

@@ -115,15 +115,7 @@ export function useProject(initialProjectId?: string) {
   const assignFieldTech = useCallback(async (projectId: string, techId: string, techName?: string) => {
     setIsLoading(true);
     try {
-      await api.post(`/business/assignments`, { projectId, techId, techName }).catch(() => {
-        // Local state fallback
-        const saved = sessionStorage.getItem("apnasolar_projects");
-        if (saved) {
-          const list: Project[] = JSON.parse(saved);
-          const updated = list.map(p => p.id === projectId ? { ...p, assignedTo: techName || techId } : p);
-          sessionStorage.setItem("apnasolar_projects", JSON.stringify(updated));
-        }
-      });
+      await api.post(`/business/assignments`, { projectId, technicianId: techId, techId, task: techName });
 
       setProjects(prev => prev.map(p => p.id === projectId ? { ...p, assignedTo: techName || techId } : p));
       return true;

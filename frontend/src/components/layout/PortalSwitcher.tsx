@@ -4,6 +4,7 @@ import React, { useState, useSyncExternalStore, useMemo } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { User, ShieldCheck, HardHat, ExternalLink, ChevronDown, Lock } from "lucide-react";
+import { normalizeRole } from "@/lib/roles";
 
 export interface PortalLink {
   id: "portal" | "business" | "installer";
@@ -74,9 +75,8 @@ export default function PortalSwitcher() {
   }, [storedUserJson]);
 
   const isAdmin = useMemo(() => {
-    if (!currentUser?.role) return false;
-    const r = currentUser.role.toLowerCase();
-    return r === "admin" || r === "super admin" || currentUser.email === "solar@admin.com" || currentUser.email === "admin@apnasolar.in";
+    const r = normalizeRole(currentUser?.role);
+    return r === "admin" || r === "business";
   }, [currentUser]);
 
   // Only admins can see and access the cross-portal switcher pill

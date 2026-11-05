@@ -1,7 +1,13 @@
 'use client';
 
 import { AuthProvider } from '@/context/AuthContext';
+import { Toaster } from 'sonner';
 
 export default function Providers({ children }: { children: React.ReactNode }) {
-  return <AuthProvider>{children}</AuthProvider>;
+  return (
+    <AuthProvider>
+      {children}
+      <Toaster richColors position="top-right" />
+    </AuthProvider>
+  );
 }

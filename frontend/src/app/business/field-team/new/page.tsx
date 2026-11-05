@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { api } from "@/lib/api";
+import { toast } from "sonner";
 
 export default function AddTechPage() {
   const router = useRouter();
@@ -15,64 +17,39 @@ export default function AddTechPage() {
 
   const [formData, setFormData] = useState({
     name: "",
+    email: "",
+    password: "",
     phone: "",
-    role: "Master Solar Electrician",
+    role: "Installer",
     location: "HQ Reserve",
     task: "Awaiting next deployment dispatch"
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    
-    // Fetch existing team
-    const existingData = sessionStorage.getItem("apnasolar_field_team");
-    let currentTeam = [];
-    if (existingData) {
-      currentTeam = JSON.parse(existingData);
-    } else {
-      // Default initial mock if none exists
-      currentTeam = [
-        { id: "TM-01", name: "Rajesh Kumar", role: "Certified Surveyor Lead", phone: "+91 98221 00991", status: "On Site Survey", location: "Sector 8 (John Doe Site)", task: "Rooftop boundary and tilt verification", color: "text-blue-500 bg-blue-500/10 border-blue-500/20" },
-        { id: "TM-02", name: "Aakash Verma", role: "Master Solar Electrician", phone: "+91 98771 44552", status: "In Transit", location: "Apex Agro Mill (Phase 2)", task: "Inverter bi-directional sync testing", color: "text-amber-500 bg-amber-500/10 border-amber-500/20" },
-        { id: "TM-03", name: "Sunil Rawat", role: "Structure Specialist", phone: "+91 99112 88334", status: "Available", location: "Central Warehouse (Noida)", task: "Awaiting next deployment dispatch", color: "text-emerald-500 bg-emerald-500/10 border-emerald-500/20" },
-        { id: "TM-04", name: "Priya Sharma", role: "Grid Integration Engineer", phone: "+91 98443 11223", status: "Inspecting", location: "TechCorp HQ (Austin)", task: "Final DISCOM meter checking", color: "text-purple-500 bg-purple-500/10 border-purple-500/20" },
-      ];
+    if (formData.password.length < 8) {
+      toast.error("Password must be at least 8 characters");
+      return;
     }
-    
-    // Generate new tech ID
-    const newId = `TM-0${currentTeam.length + 1}`;
-    
-    // Determine color randomly or based on role
-    const colors = [
-      "text-blue-500 bg-blue-500/10 border-blue-500/20",
-      "text-emerald-500 bg-emerald-500/10 border-emerald-500/20",
-      "text-purple-500 bg-purple-500/10 border-purple-500/20",
-      "text-amber-500 bg-amber-500/10 border-amber-500/20",
-      "text-rose-500 bg-rose-500/10 border-rose-500/20"
-    ];
-    const randomColor = colors[Math.floor(Math.random() * colors.length)];
-
-    const newTech = {
-      id: newId,
-      name: formData.name,
-      phone: formData.phone,
-      role: formData.role,
-      status: "Available",
-      location: formData.location,
-      task: formData.task,
-      color: randomColor
-    };
-
-    // Save to sessionStorage
-    const updatedTeam = [newTech, ...currentTeam];
-    sessionStorage.setItem("apnasolar_field_team", JSON.stringify(updatedTeam));
-
-    // Simulate network delay
-    setTimeout(() => {
-      setIsSubmitting(false);
+    setIsSubmitting(true);
+    try {
+      await api.post("/business/team", {
+        name: formData.name,
+        email: formData.email,
+        password: formData.password,
+        phone: formData.phone,
+        role: "Installer",
+        specialization: formData.role,
+        location: formData.location,
+        status: "Available",
+      });
+      toast.success("Technician created. They can log in on the Installer portal.");
       router.push("/business/field-team");
-    }, 1200);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not create technician");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -114,6 +91,29 @@ export default function AddTechPage() {
                     placeholder="e.g. Rahul Gupta"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white" 
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Login Email</label>
+                  <input 
+                    type="email" 
+                    required
+                    placeholder="rahul@installer.apnasolar.in"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white" 
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Portal Password</label>
+                  <input 
+                    type="password" 
+                    required
+                    minLength={8}
+                    placeholder="Min 8 characters"
+                    value={formData.password}
+                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1C64F2]/50 text-slate-900 dark:text-white" 
                   />
                 </div>

@@ -4,6 +4,7 @@ import React, { useState, useSyncExternalStore, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, Bell, LogOut, ShieldCheck, ChevronDown, User, RefreshCw, HardHat } from "lucide-react";
+import PortalSwitcher from "./PortalSwitcher";
 
 export default function InstallerHeader() {
   const router = useRouter();
@@ -95,6 +96,7 @@ export default function InstallerHeader() {
       </div>
 
       <div className="flex items-center gap-3 sm:gap-4 ml-4 shrink-0">
+        <PortalSwitcher />
         {/* Quick Refresh Button */}
         <button
           type="button"

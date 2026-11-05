@@ -23,28 +23,25 @@ export default function JobsRedirect() {
     let isMounted = true;
     async function routeToJob() {
       // 1. Identify the logged-in installer
-      const sessionUserRaw = sessionStorage.getItem("apnasolar_user") || sessionStorage.getItem("apnasolar_registered_user");
-      let activeUserName: string | null = null;
-      if (sessionUserRaw) {
-        try {
+      let activeUserId: string | null = null;
+      try {
+        const sessionUserRaw = sessionStorage.getItem("apnasolar_user");
+        if (sessionUserRaw) {
           const u = JSON.parse(sessionUserRaw);
-          activeUserName = u.name || null;
-        } catch {}
-      }
+          activeUserId = u.id || null;
+        }
+      } catch {}
 
       try {
         const liveJobs = await api.get<any[]>('/installer/jobs/assigned');
         if (isMounted && Array.isArray(liveJobs) && liveJobs.length > 0) {
-          // If we have an active logged-in user, route to THEIR assigned job only
-          if (activeUserName) {
-            const myJob = liveJobs.find(j => 
-              j.assignedTech && j.assignedTech.toLowerCase().includes(activeUserName!.toLowerCase().split(' ')[0])
-            );
-            if (myJob) {
-              const path = STATUS_TO_PATH[myJob.stage || myJob.status] || "survey";
-              router.replace(`/installer/job/${myJob.id}/${path}`);
-              return;
-            }
+          const myJob = liveJobs.find(j =>
+            !activeUserId || j.assignedUserId === activeUserId || j.assigned_user_id === activeUserId
+          ) || liveJobs[0];
+          if (myJob) {
+            const path = STATUS_TO_PATH[myJob.stage || myJob.status] || "survey";
+            router.replace(`/installer/job/${myJob.id}/${path}`);
+            return;
           }
         }
       } catch (err) {

@@ -20,11 +20,7 @@ import {
   Eye,
   EyeOff,
   Lock,
-  Key,
-  Compass,
-  Cpu,
-  TrendingUp,
-  Building2
+  Key
 } from "lucide-react";
 
 interface LoginRoleOption {
@@ -81,48 +77,6 @@ const LOGIN_ROLES: LoginRoleOption[] = [
     route: "/business/dashboard",
     icon: ShieldCheck,
     avatarUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=400&auto=format&fit=crop"
-  },
-  {
-    id: "Surveyor",
-    title: "Site Surveyor",
-    subtitle: "3D CAD & Shadow Audits",
-    iconBg: "from-cyan-50 to-sky-100",
-    badgeBg: "bg-cyan-100/80 text-cyan-950",
-    badgeText: "text-cyan-900",
-    arrowColor: "text-cyan-600",
-    glowColor: "group-hover:border-cyan-300 group-hover:shadow-cyan-100",
-    route: "/installer/jobs",
-    icon: Compass,
-    avatarUrl: "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?q=80&w=400&auto=format&fit=crop",
-    previewTag: "Showcase"
-  },
-  {
-    id: "Discom",
-    title: "DISCOM Inspector",
-    subtitle: "Net-Meter & Subsidy Signoff",
-    iconBg: "from-purple-50 to-indigo-100",
-    badgeBg: "bg-purple-100/80 text-purple-950",
-    badgeText: "text-purple-900",
-    arrowColor: "text-purple-600",
-    glowColor: "group-hover:border-purple-300 group-hover:shadow-purple-100",
-    route: "/portal/monitoring",
-    icon: Cpu,
-    avatarUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400&auto=format&fit=crop",
-    previewTag: "Showcase"
-  },
-  {
-    id: "Sales",
-    title: "Sales & Partner",
-    subtitle: "Proposals & Lead Closing",
-    iconBg: "from-rose-50 to-orange-100",
-    badgeBg: "bg-rose-100/80 text-rose-950",
-    badgeText: "text-rose-900",
-    arrowColor: "text-rose-500",
-    glowColor: "group-hover:border-rose-300 group-hover:shadow-rose-100",
-    route: "/business/quotations",
-    icon: TrendingUp,
-    avatarUrl: "https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=400&auto=format&fit=crop",
-    previewTag: "Showcase"
   }
 ];
 

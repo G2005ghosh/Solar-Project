@@ -8,7 +8,7 @@ const router = Router();
 router.get('/assigned', async (req: Request, res: Response) => {
   try {
     const filter = isStaff(req.user)
-      ? { assigned_user_id: { $nin: [null, ''] } }
+      ? { assigned_user_id: { $exists: true, $nin: [null, ''] } }
       : { assigned_user_id: req.user!.id };
     const rows = await findMany('projects', filter, { sort: { created_at: -1 }, limit: 20 });
     const mapped = rows.map((p: any) => ({

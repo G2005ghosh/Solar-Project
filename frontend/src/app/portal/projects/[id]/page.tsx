@@ -14,6 +14,7 @@ import {
   ShieldCheck, 
   Layers
 } from 'lucide-react';
+import { api } from '@/lib/api';
 
   interface ProjectRecord {
     id: string;
@@ -64,13 +65,10 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
     async function fetchProjectData() {
       try {
         // Try PostgreSQL Backend API first
-        const res = await fetch(`http://localhost:5000/api/portal/projects/${projectId}`);
-        if (res.ok) {
-          const dbProject = await res.json();
-          if (isMounted && dbProject) {
-            setProject(dbProject);
-            return;
-          }
+        const dbProject = await api.get<ProjectRecord>(`/portal/projects/${projectId}`);
+        if (isMounted && dbProject) {
+          setProject(dbProject);
+          return;
         }
       } catch (err) {
         console.warn('Backend project details fetch failed, falling back to local state:', err);

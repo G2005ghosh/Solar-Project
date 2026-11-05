@@ -159,9 +159,7 @@ export default function BookSurvey() {
       toast.success("Site Survey booked successfully! Your request has been logged.");
     } catch (error: any) {
       console.error("Survey submission failed:", error);
-      toast.error("Booking recorded offline. Our operations desk will reach out.");
-      setBookedReference(`SRV-${Math.floor(1000 + Math.random() * 9000)}`);
-      setIsSubmitted(true);
+      toast.error(error?.message || "Could not book the survey. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
