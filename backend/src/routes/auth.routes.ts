@@ -7,6 +7,7 @@ import { requireAuth } from '../middleware/auth.middleware';
 import { authLimiter } from '../middleware/rateLimit.middleware';
 import { hashPassword, verifyPasswordAndUpgrade } from '../utils/password';
 import { isStaff, normalizeRole } from '../utils/access';
+import { deliverOtp } from '../utils/mail';
 
 const router = Router();
 const COOKIE_NAME = 'apnasolar_auth_token';
@@ -109,10 +110,20 @@ router.post('/send-otp', authLimiter, async (req: Request, res: Response) => {
     const expiresAt = Date.now() + 10 * 60 * 1000;
     const effectiveRole = existingUser ? existingUser.role : (role || 'Customer');
     otpStore.set(normalizedEmail, { code, expiresAt, role: effectiveRole });
+    const delivery = await deliverOtp(normalizedEmail, code);
+    // #region agent log
+    fetch('http://127.0.0.1:7580/ingest/10490f35-be1e-41d5-8a72-d673d710d488',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'e5dfa1'},body:JSON.stringify({sessionId:'e5dfa1',runId:'post-fix',hypothesisId:'B',location:'backend/src/routes/auth.routes.ts:send-otp',message:'OTP issued',data:{hasExistingUser:Boolean(existingUser),requestedRole:role||null,effectiveRole,otpStored:true,delivery,emailDeliveryImplemented:delivery!=='none',codeLength:code.length},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
+
+    if (delivery === 'none') {
+      return res.status(503).json({ error: 'Email delivery is not configured' });
+    }
 
     return res.status(200).json({
       success: true,
-      message: 'If this email can receive messages, a verification code has been sent.'
+      message: delivery === 'dev-console'
+        ? 'Verification code issued. Check the API terminal (email is not configured).'
+        : 'If this email can receive messages, a verification code has been sent.'
     });
   } catch (err) {
     console.error('Send OTP error:', err);

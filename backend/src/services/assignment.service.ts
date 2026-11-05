@@ -25,6 +25,9 @@ export async function assignTechnicianToProject(input: {
 
   const technician = await findById('users', input.technicianId);
   if (!technician || !isFieldRole(String(technician.role))) {
+    // #region agent log
+    fetch('http://127.0.0.1:7580/ingest/10490f35-be1e-41d5-8a72-d673d710d488',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'e5dfa1'},body:JSON.stringify({sessionId:'e5dfa1',runId:'pre-fix',hypothesisId:'E',location:'backend/src/services/assignment.service.ts:assign',message:'Technician rejected',data:{hasTechnician:Boolean(technician),role:technician?String(technician.role):null,isField:technician?isFieldRole(String(technician.role)):false,techIdLen:String(input.technicianId).length,projectIdLen:String(input.projectId).length},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     const err = new Error('Technician not found') as Error & { status?: number };
     err.status = 404;
     throw err;

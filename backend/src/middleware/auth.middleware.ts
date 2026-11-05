@@ -41,6 +41,9 @@ function decodeToken(token: string): AuthenticatedUser {
 export const requireAuth = (req: Request, res: Response, next: NextFunction) => {
   const token = readToken(req);
   if (!token) {
+    // #region agent log
+    fetch('http://127.0.0.1:7580/ingest/10490f35-be1e-41d5-8a72-d673d710d488',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'e5dfa1'},body:JSON.stringify({sessionId:'e5dfa1',runId:'pre-fix',hypothesisId:'D',location:'backend/src/middleware/auth.middleware.ts:requireAuth',message:'Auth rejected: no token',data:{method:req.method,path:req.originalUrl,hasCookie:Boolean(req.cookies?.[COOKIE_NAME]),hasBearer:Boolean(req.headers.authorization)},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     return res.status(401).json({ error: 'Unauthorized: Authentication required' });
   }
 
@@ -48,6 +51,9 @@ export const requireAuth = (req: Request, res: Response, next: NextFunction) => 
     req.user = decodeToken(token);
     return next();
   } catch {
+    // #region agent log
+    fetch('http://127.0.0.1:7580/ingest/10490f35-be1e-41d5-8a72-d673d710d488',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'e5dfa1'},body:JSON.stringify({sessionId:'e5dfa1',runId:'pre-fix',hypothesisId:'D',location:'backend/src/middleware/auth.middleware.ts:requireAuth',message:'Auth rejected: invalid token',data:{method:req.method,path:req.originalUrl},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     return res.status(401).json({ error: 'Unauthorized: Invalid or expired session' });
   }
 };

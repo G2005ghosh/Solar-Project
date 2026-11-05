@@ -11,6 +11,9 @@ router.get('/assigned', async (req: Request, res: Response) => {
       ? { assigned_user_id: { $exists: true, $nin: [null, ''] } }
       : { assigned_user_id: req.user!.id };
     const rows = await findMany('projects', filter, { sort: { created_at: -1 }, limit: 20 });
+    // #region agent log
+    fetch('http://127.0.0.1:7580/ingest/10490f35-be1e-41d5-8a72-d673d710d488',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'e5dfa1'},body:JSON.stringify({sessionId:'e5dfa1',runId:'pre-fix',hypothesisId:'E',location:'backend/src/routes/installer/installerJobs.routes.ts:assigned',message:'Installer jobs query',data:{staff:isStaff(req.user),userIdLen:String(req.user?.id||'').length,role:req.user?.role||null,rowCount:rows.length,sampleAssigned:rows[0]?String(rows[0].assigned_user_id||''):null},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     const mapped = rows.map((p: any) => ({
       id: p.id,
       projectTitle: p.title,

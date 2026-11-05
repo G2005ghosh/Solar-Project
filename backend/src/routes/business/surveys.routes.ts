@@ -87,6 +87,9 @@ router.get('/', requireAuth, requireRole('Admin', 'Business'), async (req: Reque
 
 router.post('/', authLimiter, async (req: Request, res: Response) => {
   try {
+    // #region agent log
+    fetch('http://127.0.0.1:7580/ingest/10490f35-be1e-41d5-8a72-d673d710d488',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'e5dfa1'},body:JSON.stringify({sessionId:'e5dfa1',runId:'pre-fix',hypothesisId:'C',location:'backend/src/routes/business/surveys.routes.ts:post-entry',message:'Survey POST reached handler',data:{hasName:Boolean(req.body?.name),hasEmail:Boolean(req.body?.email),authed:Boolean(req.user)},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     const {
       name, email, phone, address,
       propertyType, preferredDate, preferredTime, notes,
@@ -172,6 +175,9 @@ router.post('/', authLimiter, async (req: Request, res: Response) => {
     const savedUser = await findById('users', userId);
     if (savedUser) delete savedUser.password;
 
+    // #region agent log
+    fetch('http://127.0.0.1:7580/ingest/10490f35-be1e-41d5-8a72-d673d710d488',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'e5dfa1'},body:JSON.stringify({sessionId:'e5dfa1',runId:'pre-fix',hypothesisId:'C',location:'backend/src/routes/business/surveys.routes.ts:post',message:'Survey booked',data:{createdNew:!existing,hasProjectId:Boolean(projectId),userIdLen:String(userId).length},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     res.status(201).json({
       success: true,
       message: 'Survey booked and lead logged to admin pipeline',
