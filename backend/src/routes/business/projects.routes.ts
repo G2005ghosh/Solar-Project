@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { projectService } from '../../services/project.service';
-import { insertDoc, routeParam, updateById } from '../../config/db';
+import { insertDoc, routeParam } from '../../config/db';
+import { assignTechnicianToProject } from '../../services/assignment.service';
 
 const router = Router();
 
@@ -23,8 +24,9 @@ router.post('/', async (req: Request, res: Response) => {
       status: projectStatus,
       phase: 'survey',
       system_capacity_kw: capacity,
-      assigned_to: assigned_to || 'Rajesh Kumar (Lead Tech)',
-      user_id: req.user?.id,
+      assigned_to: assigned_to || null,
+      assigned_user_id: req.body.assigned_user_id || null,
+      user_id: req.body.user_id || req.body.customerId || null,
     });
     res.status(201).json(created);
   } catch (error) {
@@ -39,12 +41,20 @@ router.get('/:id', async (req: Request, res: Response) => {
 
 router.patch('/:id/assign', async (req: Request, res: Response) => {
   try {
-    const updated = await updateById('projects', routeParam(req.params.id), {
-      assigned_to: req.body.assigned_to,
+    const technicianId = req.body.technicianId || req.body.assigned_user_id;
+    if (!technicianId) {
+      return res.status(400).json({ error: 'technicianId is required' });
+    }
+    const result = await assignTechnicianToProject({
+      projectId: routeParam(req.params.id),
+      technicianId: String(technicianId),
+      task: req.body.task,
+      fieldStatus: req.body.status || req.body.fieldStatus,
+      assignedBy: req.user?.id,
     });
-    res.json(updated);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to update project' });
+    res.json(result.project);
+  } catch (error: any) {
+    res.status(error?.status || 500).json({ error: error?.message || 'Failed to update project' });
   }
 });
 

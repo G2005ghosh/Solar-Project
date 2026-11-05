@@ -36,12 +36,14 @@ router.post('/', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Password must be at least 8 characters' });
     }
 
-    const requestedRole = normalizeRole(role || 'Installer');
+    let requestedRole = normalizeRole(role || 'Installer');
+    let specialization = req.body.specialization || '';
+    if (requestedRole !== 'admin' && !ASSIGNABLE_ROLES.has(requestedRole)) {
+      specialization = String(role);
+      requestedRole = 'installer';
+    }
     if (requestedRole === 'admin' && normalizeRole(req.user?.role) !== 'admin') {
       return res.status(403).json({ error: 'Only administrators can create admin users' });
-    }
-    if (requestedRole !== 'admin' && !ASSIGNABLE_ROLES.has(requestedRole)) {
-      return res.status(400).json({ error: 'Invalid role' });
     }
 
     const users = await col('users');
@@ -56,10 +58,12 @@ router.post('/', async (req: Request, res: Response) => {
     const created = await insertDoc('users', randomUUID(), {
       email: String(email).toLowerCase().trim(),
       name,
-      role: role || 'Installer',
+      role: requestedRole === 'installer' ? 'Installer' : (role || 'Installer'),
+      specialization,
       status: status || 'Active',
       password: hashed,
       phone: phone || '',
+      location: req.body.location || '',
     });
 
     res.status(201).json({

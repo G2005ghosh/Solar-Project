@@ -35,7 +35,7 @@ export const createProject = async (req: Request, res: Response) => {
       total_amount = 345000,
       net_payable = 267000,
       subsidy = 78000,
-      assigned_to = 'Rajesh Kumar (Lead Tech)',
+      assigned_to = null,
       design_data = null
     } = req.body;
 
@@ -49,7 +49,8 @@ export const createProject = async (req: Request, res: Response) => {
       total_amount,
       net_payable,
       subsidy,
-      assigned_to,
+      assigned_to: assigned_to || null,
+      assigned_user_id: req.body.assigned_user_id || null,
       design_data: design_data || null,
       user_id: req.user!.id,
     });

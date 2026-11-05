@@ -8,16 +8,8 @@ const router = Router();
 router.get('/assigned', async (req: Request, res: Response) => {
   try {
     const filter = isStaff(req.user)
-      ? {}
-      : {
-          $or: [
-            { assigned_to: req.user!.id },
-            { assigned_to: req.user!.email },
-            { assigned_to: req.user!.name },
-            { assigned_user_id: req.user!.id },
-            { user_id: req.user!.id },
-          ],
-        };
+      ? { assigned_user_id: { $nin: [null, ''] } }
+      : { assigned_user_id: req.user!.id };
     const rows = await findMany('projects', filter, { sort: { created_at: -1 }, limit: 20 });
     const mapped = rows.map((p: any) => ({
       id: p.id,
@@ -29,8 +21,11 @@ router.get('/assigned', async (req: Request, res: Response) => {
       phase: p.phase || 'survey',
       panels: p.panels || 12,
       system_capacity_kw: p.system_capacity_kw || 6.5,
-      scheduledDate: p.submitted_date ? new Date(p.submitted_date).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : 'Oct 21, 2026',
-      assignedTech: p.assigned_to || 'Mike Tech'
+      scheduledDate: p.submitted_date ? new Date(p.submitted_date).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+      assignedTech: p.assigned_to || req.user?.name,
+      assignedUserId: p.assigned_user_id,
+      customerId: p.user_id,
+      task: p.assignment_task || null,
     }));
     return res.json(mapped);
   } catch (error: any) {

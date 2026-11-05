@@ -151,7 +151,7 @@ app.use('/api/business/field-team', ...staffOnly, fieldTeamRoutes);
 app.use('/api/business/service-requests', ...staffOnly, serviceRequestsRoutes);
 app.use('/api/business/finance', ...staffOnly, financeRoutes);
 app.use('/api/business/insights', ...staffOnly, insightsRoutes);
-app.use('/api/business/surveys', ...staffOnly, surveysRoutes);
+app.use('/api/business/surveys', surveysRoutes);
 app.use('/api/business/bom', ...staffOnly, bomRoutes);
 app.use('/api/business/catalog', ...staffOnly, catalogRoutes);
 app.use('/api/business/price-list', ...staffOnly, priceListRoutes);

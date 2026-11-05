@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { leadService } from '../../services/lead.service';
-import { col, insertDoc, routeParam, updateById } from '../../config/db';
+import { col, findById, insertDoc, routeParam, updateById } from '../../config/db';
 import { deleteLooseUser, findLooseContact, findLooseUser, listCrmContacts } from '../../db/crm';
 
 const router = Router();
@@ -39,6 +39,7 @@ router.post('/:id/convert', async (req: Request, res: Response) => {
       status: 'Active',
     });
     const customerId = convertedUser?.id || existing.id;
+    const technicianId = req.body.technicianId || req.body.assigned_user_id;
 
     const projectsCol = await col('projects');
     const existingProject = await projectsCol.findOne({ user_id: customerId });
@@ -47,14 +48,17 @@ router.post('/:id/convert', async (req: Request, res: Response) => {
     if (!existingProject) {
       projectId = `PRJ-${Math.floor(1000 + Math.random() * 9000)}`;
       const pName = `${convertedUser?.name || existing.name || 'Customer'} Rooftop Solar System`;
+      const technician = technicianId ? await findById('users', String(technicianId)) : null;
       await insertDoc('projects', projectId, {
         title: pName,
-        address: 'Verified Site Address',
+        address: convertedUser?.address || existing.address || 'Address to be confirmed',
         status: 'SURVEY_SCHEDULED',
         phase: 'survey',
         system_capacity_kw: 5.0,
         user_id: customerId,
-        assigned_to: 'Rajesh Kumar (Lead Tech)',
+        assigned_user_id: technician ? String(technician.id) : null,
+        assigned_to: technician ? technician.name : null,
+        assigned_email: technician ? technician.email : null,
       });
     } else {
       projectId = String(existingProject._id);

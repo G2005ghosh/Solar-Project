@@ -146,6 +146,9 @@ async function ensureIndexes(db: Db) {
     )
   );
   await safe('projects.user_id', () => db.collection('projects').createIndex({ user_id: 1 }));
+  await safe('projects.assigned_user_id', () => db.collection('projects').createIndex({ assigned_user_id: 1 }));
+  await safe('assignments.technician_id', () => db.collection('assignments').createIndex({ technician_id: 1 }));
+  await safe('assignments.project_id', () => db.collection('assignments').createIndex({ project_id: 1 }));
   await safe('projects.created_at', () => db.collection('projects').createIndex({ created_at: -1 }));
   await safe('quotations.created_at', () => db.collection('quotations').createIndex({ created_at: -1 }));
   await safe('quotations.project_id', () => db.collection('quotations').createIndex({ project_id: 1 }));

@@ -1,6 +1,10 @@
 import { Router, Request, Response } from 'express';
 import { randomUUID } from 'crypto';
 import { col, escapeRegex, findById, insertDoc, toPublic, updateById } from '../../config/db';
+import { requireAuth } from '../../middleware/auth.middleware';
+import { requireRole } from '../../middleware/role.middleware';
+import { authLimiter } from '../../middleware/rateLimit.middleware';
+import { normalizeRole } from '../../utils/access';
 
 const router = Router();
 
@@ -44,7 +48,7 @@ function parseUserAgent(uaString: string = '') {
   return { device, os, browser };
 }
 
-router.get('/', async (req: Request, res: Response) => {
+router.get('/', requireAuth, requireRole('Admin', 'Business'), async (req: Request, res: Response) => {
   try {
     const users = await col('users');
     const docs = await users
@@ -81,7 +85,7 @@ router.get('/', async (req: Request, res: Response) => {
   }
 });
 
-router.post('/', async (req: Request, res: Response) => {
+router.post('/', authLimiter, async (req: Request, res: Response) => {
   try {
     const {
       name, email, phone, address,
@@ -112,7 +116,6 @@ router.post('/', async (req: Request, res: Response) => {
       name: String(name).trim(),
       phone: phone || null,
       address: address || null,
-      role: 'Customer',
       lead_status: 'New inquiry',
       source: 'Website Survey Form',
       device,
@@ -128,18 +131,41 @@ router.post('/', async (req: Request, res: Response) => {
     };
 
     if (existing) {
+      const existingRole = normalizeRole(String(existing.role || ''));
+      if (existingRole === 'admin' || existingRole === 'installer' || existingRole === 'business') {
+        return res.status(409).json({ error: 'This email is already registered to a staff account. Use a customer email.' });
+      }
       userId = String(existing._id);
       await updateById('users', userId, {
         ...surveyFields,
+        role: 'Customer',
         phone: phone || existing.phone || null,
         address: address || existing.address || null,
       });
     } else {
       userId = randomUUID();
       await insertDoc('users', userId, {
-        email: String(email).trim(),
+        email: String(email).trim().toLowerCase(),
         status: 'Active',
+        role: 'Customer',
         ...surveyFields,
+      });
+    }
+
+    const projects = await col('projects');
+    let project = await projects.findOne({ user_id: userId });
+    let projectId = project ? String(project._id) : null;
+    if (!project) {
+      projectId = `PRJ-${Math.floor(1000 + Math.random() * 9000)}`;
+      await insertDoc('projects', projectId, {
+        title: `${String(name).trim()} Rooftop Survey`,
+        address: address || '',
+        status: 'SURVEY_SCHEDULED',
+        phase: 'survey',
+        system_capacity_kw: 5.0,
+        user_id: userId,
+        assigned_user_id: null,
+        assigned_to: null,
       });
     }
 
@@ -149,7 +175,8 @@ router.post('/', async (req: Request, res: Response) => {
     res.status(201).json({
       success: true,
       message: 'Survey booked and lead logged to admin pipeline',
-      lead: savedUser
+      lead: savedUser,
+      projectId,
     });
   } catch (err: any) {
     console.error('Error booking survey / logging lead:', err);
