@@ -1,21 +1,41 @@
 import { Router, Request, Response } from 'express';
-import { query } from '../../config/db';
+import { col } from '../../config/db';
 
 const router = Router();
 
 router.get('/metrics', async (req: Request, res: Response) => {
   try {
-    const projectsRes = await query('SELECT count(*) as total, coalesce(sum(system_capacity_kw), 0) as total_kw FROM projects');
-    const quotesRes = await query('SELECT count(*) as total, coalesce(sum(gross_price), 0) as total_proposed FROM quotations');
-    const usersRes = await query("SELECT count(*) as total FROM users WHERE role = 'Customer' OR role IS NULL");
-    const activeProjectsRes = await query("SELECT count(*) as total FROM projects WHERE status != 'COMPLETED'");
+    const projects = await col('projects');
+    const quotations = await col('quotations');
+    const users = await col('users');
 
-    const totalProjects = parseInt(projectsRes.rows[0]?.total || '0', 10);
-    const activeProjects = parseInt(activeProjectsRes.rows[0]?.total || '0', 10);
-    const activeKw = parseFloat(projectsRes.rows[0]?.total_kw || '0');
-    const totalQuotes = parseInt(quotesRes.rows[0]?.total || '0', 10);
-    const grossProposed = parseFloat(quotesRes.rows[0]?.total_proposed || '0');
-    const totalCustomers = parseInt(usersRes.rows[0]?.total || '0', 10);
+    const [projectAgg] = await projects.aggregate([
+      {
+        $group: {
+          _id: null,
+          total: { $sum: 1 },
+          total_kw: { $sum: { $ifNull: ['$system_capacity_kw', 0] } },
+        },
+      },
+    ]).toArray();
+    const [quoteAgg] = await quotations.aggregate([
+      {
+        $group: {
+          _id: null,
+          total: { $sum: 1 },
+          total_proposed: { $sum: { $ifNull: ['$gross_price', 0] } },
+        },
+      },
+    ]).toArray();
+    const totalCustomers = await users.countDocuments({
+      $or: [{ role: 'Customer' }, { role: null }, { role: { $exists: false } }],
+    });
+    const activeProjects = await projects.countDocuments({ status: { $ne: 'COMPLETED' } });
+
+    const totalProjects = Number(projectAgg?.total || 0);
+    const activeKw = Number(projectAgg?.total_kw || 0);
+    const totalQuotes = Number(quoteAgg?.total || 0);
+    const grossProposed = Number(quoteAgg?.total_proposed || 0);
 
     res.json({
       activeProjects: activeProjects || totalProjects,

@@ -1,17 +1,14 @@
 import { Router, Request, Response } from 'express';
-import { query } from '../../config/db';
+import { findMany } from '../../config/db';
+import { ownerScope } from '../../utils/access';
 
 const router = Router();
 
-// GET /api/portal/notifications - Fetch user notifications & alerts
 router.get('/', async (req: Request, res: Response) => {
   try {
-    const result = await query(
-      'SELECT * FROM notifications ORDER BY created_at DESC LIMIT 20'
-    );
-    res.json(result.rows || []);
+    const rows = await findMany('notifications', ownerScope(req.user!), { sort: { created_at: -1 }, limit: 20 });
+    res.json(rows);
   } catch (err: any) {
-    // Fallback notifications for offline/demo
     res.json([
       {
         id: 'NOTIF-01',
@@ -33,7 +30,6 @@ router.get('/', async (req: Request, res: Response) => {
   }
 });
 
-// PATCH /api/portal/notifications/:id/read - Mark notification as read
 router.patch('/:id/read', async (req: Request, res: Response) => {
   const { id } = req.params;
   res.json({

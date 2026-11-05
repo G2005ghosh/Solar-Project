@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { projectService } from '../../services/project.service';
-import { query } from '../../config/db';
+import { insertDoc, routeParam, updateById } from '../../config/db';
 
 const router = Router();
 
@@ -11,41 +11,40 @@ router.get('/', async (req: Request, res: Response) => {
 
 router.post('/', async (req: Request, res: Response) => {
   try {
-    const { title, name, address, size, system_capacity_kw, type, status, assigned_to } = req.body;
+    const { title, name, address, size, system_capacity_kw, status, assigned_to } = req.body;
     const id = `PRJ-${Math.floor(1000 + Math.random() * 9000)}`;
     const projectName = title || name || 'New Solar Installation';
     const capacity = parseFloat(system_capacity_kw || size || '6.5');
     const projectStatus = status || 'SURVEY_SCHEDULED';
 
-    const insertRes = await query(
-      `INSERT INTO projects (id, title, address, status, phase, system_capacity_kw, assigned_to)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       RETURNING *`,
-      [id, projectName, address || 'Plot 10, Sector 4', projectStatus, 'survey', capacity, assigned_to || 'Rajesh Kumar (Lead Tech)']
-    );
-    res.status(201).json(insertRes.rows[0]);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    const created = await insertDoc('projects', id, {
+      title: projectName,
+      address: address || 'Plot 10, Sector 4',
+      status: projectStatus,
+      phase: 'survey',
+      system_capacity_kw: capacity,
+      assigned_to: assigned_to || 'Rajesh Kumar (Lead Tech)',
+      user_id: req.user?.id,
+    });
+    res.status(201).json(created);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to create project' });
   }
 });
 
 router.get('/:id', async (req: Request, res: Response) => {
-  const idParam = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-  const project = await projectService.getProjectById(idParam || '');
+  const project = await projectService.getProjectById(routeParam(req.params.id));
   res.json(project);
 });
 
 router.patch('/:id/assign', async (req: Request, res: Response) => {
   try {
-    const idParam = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-    const { assigned_to } = req.body;
-    const updateRes = await query(
-      'UPDATE projects SET assigned_to = $1, updated_at = NOW() WHERE id = $2 RETURNING *',
-      [assigned_to, idParam]
-    );
-    res.json(updateRes.rows[0]);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    const updated = await updateById('projects', routeParam(req.params.id), {
+      assigned_to: req.body.assigned_to,
+    });
+    res.json(updated);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to update project' });
   }
 });
 

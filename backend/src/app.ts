@@ -6,8 +6,11 @@ import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
+import { connectDb } from './config/db';
+import { ENV } from './config/env';
+import { requireAuth } from './middleware/auth.middleware';
+import { requireRole } from './middleware/role.middleware';
 
-// Route Imports - Portal
 import portalProjectsRoutes from './routes/portal/portalProjects.routes';
 import portalQuotationsRoutes from './routes/portal/portalQuotations.routes';
 import portalServiceRoutes from './routes/portal/portalService.routes';
@@ -17,7 +20,6 @@ import portalMonitoringRoutes from './routes/portal/portalMonitoring.routes';
 import portalDesignsRoutes from './routes/portal/portalDesigns.routes';
 import portalNotificationsRoutes from './routes/portal/portalNotifications.routes';
 
-// Route Imports - Business
 import leadsRoutes from './routes/business/leads.routes';
 import customersRoutes from './routes/business/customers.routes';
 import businessProjectsRoutes from './routes/business/projects.routes';
@@ -38,11 +40,9 @@ import dashboardRoutes from './routes/business/dashboard.routes';
 import toolsRoutes from './routes/business/tools.routes';
 import siteDesignerRoutes from './routes/business/siteDesigner.routes';
 
-// Route Imports - Installer
 import installerJobsRoutes from './routes/installer/installerJobs.routes';
 import installerSurveyRoutes from './routes/installer/installerSurvey.routes';
 
-// Route Imports - Common & Core
 import monitoringRoutes from './routes/monitoring.routes';
 import paymentsRoutes from './routes/payments.routes';
 import webhooksRoutes from './routes/webhooks.routes';
@@ -51,110 +51,118 @@ import solarAiRoutes from './routes/solarAi.routes';
 
 const app: Application = express();
 
-// Production Security & Optimization Middlewares
+const staffOnly = [requireAuth, requireRole('Admin', 'Business')];
+const portalAccess = [requireAuth, requireRole('Customer', 'Citizen', 'Business', 'Installer')];
+const installerAccess = [requireAuth, requireRole('Installer', 'Business')];
+
 app.use(helmet({
-  crossOriginResourcePolicy: false,
+  crossOriginResourcePolicy: { policy: 'same-origin' },
 }));
 app.use(compression());
-app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
+app.use(morgan(ENV.isProduction ? 'combined' : 'dev'));
 
-// Rate Limiting
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 500,
+  max: 300,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: { message: 'Too many requests, please try again later.', status: 429 } }
 });
 app.use('/api/', limiter);
 
-// CORS
-const allowedOrigins = process.env.CORS_ORIGIN 
-  ? process.env.CORS_ORIGIN.split(',').map(s => s.trim()) 
-  : ['http://localhost:3000', 'http://localhost:5172', 'http://localhost:5173', 'http://127.0.0.1:3000', 'http://127.0.0.1:5172'];
+const allowedOrigins = ENV.CORS_ORIGIN.split(',').map((s) => s.trim()).filter(Boolean);
 
 app.use(cors({
   origin: (origin, callback) => {
-    // allow requests with no origin (like mobile apps or curl requests)
     if (!origin) return callback(null, true);
-    if (allowedOrigins.includes('*') || (Array.isArray(allowedOrigins) && allowedOrigins.includes(origin))) {
+    if (allowedOrigins.includes(origin)) return callback(null, true);
+    if (!ENV.isProduction && (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:'))) {
       return callback(null, true);
     }
-    // allow any localhost in development
-    if (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) {
-      return callback(null, true);
-    }
-    return callback(null, true);
+    return callback(new Error('Not allowed by CORS'));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 app.use(cookieParser());
-app.use(express.json({ limit: '25mb' }));
-app.use(express.urlencoded({ extended: true, limit: '25mb' }));
+app.use(express.json({
+  limit: '1mb',
+  verify: (req, _res, buf) => {
+    const url = (req as Request).originalUrl || req.url || '';
+    if (url.startsWith('/api/webhooks')) {
+      (req as Request & { rawBody?: Buffer }).rawBody = buf;
+    }
+  }
+}));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
-// Static uploads directory for media assets & photos
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+app.use('/uploads', express.static(path.join(__dirname, '../uploads'), {
+  setHeaders: (res) => {
+    res.setHeader('Content-Disposition', 'attachment');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Type', 'application/octet-stream');
+  }
+}));
 
-// Health Check Route
-app.get('/health', (req: Request, res: Response) => {
-  res.status(200).json({ 
-    status: 'ok', 
+app.get('/health', async (req: Request, res: Response) => {
+  let database = 'unavailable';
+  try {
+    const db = await connectDb();
+    await db.command({ ping: 1 });
+    database = 'connected';
+  } catch (err) {
+    console.error('MongoDB health check failed:', err);
+  }
+
+  res.status(200).json({
+    status: database === 'connected' ? 'ok' : 'degraded',
     timestamp: new Date().toISOString(),
     service: 'ApnaSolar API',
-    database: 'Connected (PostgreSQL / Solar-Project)'
+    database
   });
 });
 
-// ==========================================
-// Registered API Routes
-// ==========================================
-
-// Core & Authentication
 app.use('/api/auth', authRoutes);
-app.use('/api/monitoring', monitoringRoutes);
-app.use('/api/payments', paymentsRoutes);
 app.use('/api/webhooks', webhooksRoutes);
-app.use('/api/solar-ai', solarAiRoutes);
 
-// Customer Portal
-app.use('/api/portal/projects', portalProjectsRoutes);
-app.use('/api/portal/quotations', portalQuotationsRoutes);
-app.use('/api/portal/service-tickets', portalServiceRoutes);
-app.use('/api/portal/documents', portalDocumentsRoutes);
-app.use('/api/portal/billing', portalBillingRoutes);
-app.use('/api/portal/monitoring', portalMonitoringRoutes);
-app.use('/api/portal/designs', portalDesignsRoutes);
-app.use('/api/portal/notifications', portalNotificationsRoutes);
+app.use('/api/monitoring', requireAuth, monitoringRoutes);
+app.use('/api/payments', requireAuth, paymentsRoutes);
+app.use('/api/solar-ai', requireAuth, solarAiRoutes);
 
-// Business & EPC Management
-app.use('/api/business/dashboard', dashboardRoutes);
-app.use('/api/business/leads', leadsRoutes);
-app.use('/api/business/customers', customersRoutes);
-app.use('/api/business/projects', businessProjectsRoutes);
-app.use('/api/business/quotations', businessQuotationsRoutes);
-app.use('/api/business/designs', businessDesignRoutes);
-app.use('/api/designs', businessDesignRoutes); // alias for backwards compatibility
-app.use('/api/business/site-designer', siteDesignerRoutes);
-app.use('/api/business/field-team', fieldTeamRoutes);
-app.use('/api/business/service-requests', serviceRequestsRoutes);
-app.use('/api/business/finance', financeRoutes);
-app.use('/api/business/insights', insightsRoutes);
-app.use('/api/business/surveys', surveysRoutes);
-app.use('/api/business/bom', bomRoutes);
-app.use('/api/business/catalog', catalogRoutes);
-app.use('/api/business/price-list', priceListRoutes);
-app.use('/api/business/assignments', assignmentsRoutes);
-app.use('/api/business/team', teamRoutes);
-app.use('/api/business/settings', settingsRoutes);
-app.use('/api/business/tools', toolsRoutes);
+app.use('/api/portal/projects', ...portalAccess, portalProjectsRoutes);
+app.use('/api/portal/quotations', ...portalAccess, portalQuotationsRoutes);
+app.use('/api/portal/service-tickets', ...portalAccess, portalServiceRoutes);
+app.use('/api/portal/documents', ...portalAccess, portalDocumentsRoutes);
+app.use('/api/portal/billing', ...portalAccess, portalBillingRoutes);
+app.use('/api/portal/monitoring', ...portalAccess, portalMonitoringRoutes);
+app.use('/api/portal/designs', ...portalAccess, portalDesignsRoutes);
+app.use('/api/portal/notifications', ...portalAccess, portalNotificationsRoutes);
 
-// Installer Dispatch & Field Execution
-app.use('/api/installer/jobs', installerJobsRoutes);
-app.use('/api/installer/surveys', installerSurveyRoutes);
+app.use('/api/business/dashboard', ...staffOnly, dashboardRoutes);
+app.use('/api/business/leads', ...staffOnly, leadsRoutes);
+app.use('/api/business/customers', ...staffOnly, customersRoutes);
+app.use('/api/business/projects', ...staffOnly, businessProjectsRoutes);
+app.use('/api/business/quotations', ...staffOnly, businessQuotationsRoutes);
+app.use('/api/business/designs', ...staffOnly, businessDesignRoutes);
+app.use('/api/designs', ...staffOnly, businessDesignRoutes);
+app.use('/api/business/site-designer', ...staffOnly, siteDesignerRoutes);
+app.use('/api/business/field-team', ...staffOnly, fieldTeamRoutes);
+app.use('/api/business/service-requests', ...staffOnly, serviceRequestsRoutes);
+app.use('/api/business/finance', ...staffOnly, financeRoutes);
+app.use('/api/business/insights', ...staffOnly, insightsRoutes);
+app.use('/api/business/surveys', ...staffOnly, surveysRoutes);
+app.use('/api/business/bom', ...staffOnly, bomRoutes);
+app.use('/api/business/catalog', ...staffOnly, catalogRoutes);
+app.use('/api/business/price-list', ...staffOnly, priceListRoutes);
+app.use('/api/business/assignments', ...staffOnly, assignmentsRoutes);
+app.use('/api/business/team', ...staffOnly, teamRoutes);
+app.use('/api/business/settings', ...staffOnly, settingsRoutes);
+app.use('/api/business/tools', ...staffOnly, toolsRoutes);
 
-// 404 Handler
+app.use('/api/installer/jobs', ...installerAccess, installerJobsRoutes);
+app.use('/api/installer/surveys', ...installerAccess, installerSurveyRoutes);
+
 app.use((req: Request, res: Response) => {
   res.status(404).json({
     error: {
@@ -164,13 +172,15 @@ app.use((req: Request, res: Response) => {
   });
 });
 
-// Global Error Handler
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {
-  console.error('[Error]:', err.stack);
-  res.status(err.status || 500).json({
+  console.error('[Error]:', err.stack || err.message);
+  const corsDenied = err?.message === 'Not allowed by CORS';
+  res.status(corsDenied ? 403 : err.status || 500).json({
     error: {
-      message: err.message || 'Internal Server Error',
-      status: err.status || 500
+      message: corsDenied
+        ? 'Origin not allowed'
+        : (ENV.isProduction ? 'Internal Server Error' : (err.message || 'Internal Server Error')),
+      status: corsDenied ? 403 : err.status || 500
     }
   });
 });

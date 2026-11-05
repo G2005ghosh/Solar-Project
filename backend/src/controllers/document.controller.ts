@@ -1,13 +1,14 @@
 import { Request, Response } from 'express';
-import { query } from '../config/db';
+import { deleteById, findById, findMany, insertDoc, routeParam } from '../config/db';
+import { forbidIfNotOwned, ownerScope, publicErrorMessage } from '../utils/access';
+import { sanitizeHtml, stripHtml } from '../utils/sanitizeHtml';
 
 export const getDocuments = async (req: Request, res: Response) => {
   try {
-    const result = await query('SELECT * FROM system_documents ORDER BY created_at DESC');
-    res.json(result.rows);
-  } catch (error: any) {
+    res.json(await findMany('system_documents', ownerScope(req.user!), { sort: { created_at: -1 } }));
+  } catch (error) {
     console.error('Error in getDocuments controller:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: publicErrorMessage(error) });
   }
 };
 
@@ -20,47 +21,42 @@ export const createDocument = async (req: Request, res: Response) => {
       doc_ref,
       issuer = 'Customer Verified Upload',
       description,
-      content_html
     } = req.body;
 
+    const safeTitle = stripHtml(title).slice(0, 200);
+    const safeDescription = stripHtml(description).slice(0, 2000);
     const docId = `DOC-0${Date.now().toString().slice(-4)}`;
     const dateStr = new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
-    const sha256 = Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
 
-    const insertQuery = `
-      INSERT INTO system_documents (id, title, category, size, date_str, doc_ref, issuer, verified, sha256, description, content_html)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-      RETURNING *;
-    `;
+    const created = await insertDoc('system_documents', docId, {
+      title: safeTitle,
+      category: stripHtml(category).slice(0, 80),
+      size: stripHtml(size).slice(0, 32),
+      date_str: dateStr,
+      doc_ref: stripHtml(doc_ref || `SLX-REF-${Date.now().toString().slice(-5)}`).slice(0, 80),
+      issuer: stripHtml(issuer).slice(0, 80),
+      verified: true,
+      description: safeDescription,
+      content_html: sanitizeHtml(`<p>${safeDescription}</p>`),
+      user_id: req.user!.id,
+    });
 
-    const result = await query(insertQuery, [
-      docId,
-      title,
-      category,
-      size,
-      dateStr,
-      doc_ref || `SLX-REF-${Date.now().toString().slice(-5)}`,
-      issuer,
-      true,
-      sha256,
-      description,
-      content_html || `<p>${description}</p>`
-    ]);
-
-    res.status(201).json(result.rows[0]);
-  } catch (error: any) {
+    res.status(201).json(created);
+  } catch (error) {
     console.error('Error in createDocument controller:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: publicErrorMessage(error) });
   }
 };
 
 export const deleteDocument = async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
-    await query('DELETE FROM system_documents WHERE id = $1', [id]);
+    const id = routeParam(req.params.id);
+    const doc = await findById('system_documents', id);
+    if (!forbidIfNotOwned(res, req.user!, doc)) return;
+    await deleteById('system_documents', id);
     res.json({ success: true, message: `Document ${id} removed` });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error in deleteDocument controller:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: publicErrorMessage(error) });
   }
 };

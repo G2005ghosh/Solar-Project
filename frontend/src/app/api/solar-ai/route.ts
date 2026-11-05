@@ -59,26 +59,27 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      readyForIntegration: true,
-      providerRequested: provider,
-      isApiKeyConfigured: Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY),
       data: {
         reply: {
           role: "assistant",
-          content: `[Solar AI Gateway Route Ready] Received message: "${latestMessage.content}". When you supply your GEMINI_API_KEY or OPENAI_API_KEY, this route will stream live generative responses.`
+          content: "Solar AI is ready. Connect an LLM provider to enable live answers."
         },
-        context: context || {}
+        context: {
+          portalType: context?.portalType,
+          projectId: context?.projectId
+        },
+        providerRequested: provider,
+        preview: typeof latestMessage.content === "string" ? latestMessage.content.slice(0, 200) : ""
       }
     });
   } catch (error: unknown) {
-    const errorMessage = error instanceof Error ? error.message : "Failed to process Solar AI request.";
-    console.error("[Next.js SolarAI Route Error]:", errorMessage);
+    console.error("[Next.js SolarAI Route Error]:", error);
     return NextResponse.json(
       {
         success: false,
         error: {
           code: "SOLAR_AI_ROUTER_ERROR",
-          message: errorMessage
+          message: "Failed to process Solar AI request."
         }
       },
       { status: 500 }
@@ -89,9 +90,6 @@ export async function POST(req: NextRequest) {
 export async function GET() {
   return NextResponse.json({
     status: "ok",
-    route: "/api/solar-ai",
-    purpose: "Future LLM gateway for ApnaSolar Solar AI",
-    supportedProviders: ["google-gemini", "openai", "anthropic"],
-    activeDefault: process.env.SOLAR_AI_DEFAULT_PROVIDER || "google-gemini"
+    route: "/api/solar-ai"
   });
 }

@@ -1,16 +1,23 @@
-// Centralized API client connecting Frontend to Express Backend & PostgreSQL
+// Centralized API client connecting Frontend to Express Backend & MongoDB
 // Supports HttpOnly Secure Cookies via credentials: 'include'
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+
+function authHeaders(): HeadersInit {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (typeof window !== 'undefined') {
+    const token = sessionStorage.getItem('apnasolar_token');
+    if (token) headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
 
 export const api = {
   async get<T = unknown>(endpoint: string): Promise<T> {
     const res = await fetch(`${API_BASE}${endpoint}`, {
       method: 'GET',
-      credentials: 'include', // Automatically send and receive HttpOnly cookies across origins
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      credentials: 'include',
+      headers: authHeaders(),
     });
 
     if (!res.ok) {
@@ -24,9 +31,7 @@ export const api = {
     const res = await fetch(`${API_BASE}${endpoint}`, {
       method: 'POST',
       credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: authHeaders(),
       body: body ? JSON.stringify(body) : undefined,
     });
 
@@ -41,9 +46,7 @@ export const api = {
     const res = await fetch(`${API_BASE}${endpoint}`, {
       method: 'PUT',
       credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: authHeaders(),
       body: body ? JSON.stringify(body) : undefined,
     });
 
@@ -58,9 +61,7 @@ export const api = {
     const res = await fetch(`${API_BASE}${endpoint}`, {
       method: 'PATCH',
       credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: authHeaders(),
       body: body ? JSON.stringify(body) : undefined,
     });
 
@@ -75,9 +76,7 @@ export const api = {
     const res = await fetch(`${API_BASE}${endpoint}`, {
       method: 'DELETE',
       credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: authHeaders(),
     });
 
     if (!res.ok) {

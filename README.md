@@ -4,7 +4,7 @@
   <img src="https://img.shields.io/badge/Next.js-15-black?style=for-the-badge&logo=next.js" alt="Next.js" />
   <img src="https://img.shields.io/badge/TypeScript-5.0-blue?style=for-the-badge&logo=typescript" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Node.js-Express-green?style=for-the-badge&logo=node.js" alt="Node.js" />
-  <img src="https://img.shields.io/badge/PostgreSQL-Ready-336791?style=for-the-badge&logo=postgresql" alt="PostgreSQL" />
+  <img src="https://img.shields.io/badge/MongoDB-Ready-47A248?style=for-the-badge&logo=mongodb" alt="MongoDB" />
   <img src="https://img.shields.io/badge/Three.js-3D%20Roof%20Designer-black?style=for-the-badge&logo=three.js" alt="Three.js" />
   <img src="https://img.shields.io/badge/TailwindCSS-v3-38B2AC?style=for-the-badge&logo=tailwind-css" alt="Tailwind CSS" />
 </p>
@@ -66,7 +66,7 @@ apnasolar-website/
     │   ├── services/         # Business logic layer (Leads, Projects, Quotations, BOM)
     │   ├── controllers/      # Route request/response controllers
     │   ├── middleware/       # JWT Auth, Validation, Role-Based Access Control
-    │   ├── config/           # Database pool (PostgreSQL pg.Pool)
+    │   ├── config/           # MongoDB client and collection helpers
     │   └── app.ts            # Express application entry & route orchestration
     └── .env                  # Backend private credentials & DB URL
 ```
@@ -77,7 +77,7 @@ apnasolar-website/
 
 ### Prerequisites
 - **Node.js**: v18.0.0 or higher
-- **PostgreSQL**: v14+ (Local or Cloud Supabase / Neon)
+- **MongoDB**: 7+ (local server or `docker compose up mongo`)
 - **npm** or **pnpm**
 
 ---
@@ -122,7 +122,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/health` | Server status & PostgreSQL connectivity check |
+| `GET` | `/health` | Server status & MongoDB connectivity check |
 | `POST` | `/api/auth/register` | Register new user (Citizen, Installer, Business) |
 | `POST` | `/api/auth/login-password` | Authenticate with email & password |
 | `POST` | `/api/solar-ai/chat` | AI Gateway for generative chat (Gemini / OpenAI) |

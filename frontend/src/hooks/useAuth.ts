@@ -44,7 +44,6 @@ export function useAuth() {
         userRole?: string;
         userName?: string;
         company?: string;
-        debugCode?: string;
       }>("/auth/send-otp", { email, role });
       return res;
     } catch (err: unknown) {

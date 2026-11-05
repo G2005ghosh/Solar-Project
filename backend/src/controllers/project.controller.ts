@@ -1,27 +1,25 @@
 import { Request, Response } from 'express';
-import { query } from '../config/db';
+import { deleteById, findById, findMany, routeParam, upsertById } from '../config/db';
+import { forbidIfNotOwned, ownerScope, publicErrorMessage } from '../utils/access';
 
 export const getProjects = async (req: Request, res: Response) => {
   try {
-    const result = await query('SELECT * FROM projects ORDER BY created_at DESC');
-    res.json(result.rows);
-  } catch (error: any) {
+    const rows = await findMany('projects', ownerScope(req.user!), { sort: { created_at: -1 } });
+    res.json(rows);
+  } catch (error) {
     console.error('Error in getProjects controller:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: publicErrorMessage(error) });
   }
 };
 
 export const getProjectById = async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
-    const result = await query('SELECT * FROM projects WHERE id = $1', [id]);
-    if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Project not found' });
-    }
-    res.json(result.rows[0]);
-  } catch (error: any) {
+    const project = await findById('projects', routeParam(req.params.id));
+    if (!forbidIfNotOwned(res, req.user!, project)) return;
+    res.json(project);
+  } catch (error) {
     console.error('Error in getProjectById controller:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: publicErrorMessage(error) });
   }
 };
 
@@ -42,28 +40,9 @@ export const createProject = async (req: Request, res: Response) => {
     } = req.body;
 
     const projectId = id || `PRJ-${Math.floor(1000 + Math.random() * 9000)}`;
-
-    const insertQuery = `
-      INSERT INTO projects (id, title, address, status, phase, panels, total_amount, net_payable, subsidy, assigned_to, design_data)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-      ON CONFLICT (id) DO UPDATE SET
-        title = EXCLUDED.title,
-        status = EXCLUDED.status,
-        phase = EXCLUDED.phase,
-        panels = EXCLUDED.panels,
-        total_amount = EXCLUDED.total_amount,
-        net_payable = EXCLUDED.net_payable,
-        subsidy = EXCLUDED.subsidy,
-        assigned_to = EXCLUDED.assigned_to,
-        design_data = EXCLUDED.design_data,
-        updated_at = CURRENT_TIMESTAMP
-      RETURNING *;
-    `;
-
-    const result = await query(insertQuery, [
-      projectId,
-      title || 'Residential Rooftop 6.5 kWp',
-      address || 'Plot 42, Green Valley Enclave, Sector 8',
+    const saved = await upsertById('projects', projectId, {
+      title: title || 'Residential Rooftop 6.5 kWp',
+      address: address || 'Plot 42, Green Valley Enclave, Sector 8',
       status,
       phase,
       panels,
@@ -71,23 +50,26 @@ export const createProject = async (req: Request, res: Response) => {
       net_payable,
       subsidy,
       assigned_to,
-      design_data ? JSON.stringify(design_data) : null
-    ]);
+      design_data: design_data || null,
+      user_id: req.user!.id,
+    });
 
-    res.status(201).json(result.rows[0]);
-  } catch (error: any) {
+    res.status(201).json(saved);
+  } catch (error) {
     console.error('Error in createProject controller:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: publicErrorMessage(error) });
   }
 };
 
 export const deleteProject = async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
-    await query('DELETE FROM projects WHERE id = $1', [id]);
+    const id = routeParam(req.params.id);
+    const project = await findById('projects', id);
+    if (!forbidIfNotOwned(res, req.user!, project)) return;
+    await deleteById('projects', id);
     res.json({ success: true, message: `Project ${id} deleted` });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error in deleteProject controller:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: publicErrorMessage(error) });
   }
 };

@@ -1,10 +1,9 @@
-import { query } from '../config/db';
+import { findMany } from '../config/db';
 
 export class TeamService {
   async getTechnicians() {
     try {
-      const res = await query(`SELECT * FROM team_members ORDER BY name ASC`);
-      return res.rows;
+      return await findMany('team_members', {}, { sort: { name: 1 } });
     } catch {
       return [
         { id: 'TM-01', name: 'Rajesh Kumar', role: 'Certified Surveyor Lead', status: 'Available' },

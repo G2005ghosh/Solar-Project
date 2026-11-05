@@ -1,31 +1,33 @@
+import { ENV } from './config/env';
 import app from './app';
-// import { initDatabase } from './config/supabase'; 
+import { closeDb, connectDb } from './config/db';
 
-const PORT = process.env.PORT || 5000;
+const PORT = ENV.PORT;
 
 const startServer = async () => {
   try {
-    // Database connection verification could go here
-    // await initDatabase();
-    
+    await connectDb();
+
     const server = app.listen(PORT, () => {
       console.log(`=================================`);
-      console.log(`🚀 ApnaSolar API Server started!`);
-      console.log(`🌍 Port: ${PORT}`);
-      console.log(`🔗 Health: http://localhost:${PORT}/health`);
+      console.log(`ApnaSolar API Server started`);
+      console.log(`Port: ${PORT}`);
+      console.log(`Health: http://localhost:${PORT}/health`);
       console.log(`=================================`);
     });
 
     const shutdown = (signal: string) => {
-      console.log(`\n🛑 Received ${signal}. Gracefully shutting down...`);
+      console.log(`Received ${signal}. Gracefully shutting down...`);
       server.close(() => {
-        console.log('✅ HTTP server closed. Process terminated.');
-        process.exit(0);
+        closeDb()
+          .catch(() => undefined)
+          .finally(() => {
+            process.exit(0);
+          });
       });
 
-      // Force shutdown after 10s timeout
       setTimeout(() => {
-        console.error('⚠️ Could not close connections in time, forcefully shutting down');
+        console.error('Could not close connections in time, forcefully shutting down');
         process.exit(1);
       }, 10000);
     };

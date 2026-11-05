@@ -1,40 +1,48 @@
-import { pool } from '../src/config/db';
+import { randomUUID } from 'crypto';
+import { closeDb, col, escapeRegex, insertDoc, updateById } from '../src/config/db';
+import { hashPassword } from '../src/utils/password';
 
 async function main() {
   try {
-    const res = await pool.query(
-      "SELECT column_name, data_type, is_nullable FROM information_schema.columns WHERE table_name = 'users' ORDER BY ordinal_position"
-    );
-    console.log('USERS_COLUMNS:', JSON.stringify(res.rows, null, 2));
-
-    const checkPasswordCol = res.rows.some((r: any) => r.column_name === 'password');
-    if (!checkPasswordCol) {
-      console.log('Adding password column to users table...');
-      await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS password VARCHAR(255);');
-      console.log('Added password column.');
+    const email = process.env.SUPER_ADMIN_EMAIL;
+    const password = process.env.SUPER_ADMIN_PASSWORD;
+    if (!email || !password || password.length < 8) {
+      throw new Error('Set SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD (min 8 chars) before seeding.');
     }
 
-    // Insert or update super admin
-    const email = 'solar@admin.com';
-    const password = 'admin1234';
+    const users = await col('users');
     const name = 'Super Administrator';
-    const role = 'Admin';
+    const role = process.env.SUPER_ADMIN_ROLE || 'Admin';
+    const hashed = await hashPassword(password);
 
-    const upsertRes = await pool.query(
-      `INSERT INTO users (email, name, role, password, address, city, state, pincode)
-       VALUES ($1, $2, $3, $4, 'ApnaSolar Headquarters, Tech Park', 'New Delhi', 'Delhi', '110001')
-       ON CONFLICT (email) 
-       DO UPDATE SET role = EXCLUDED.role, password = EXCLUDED.password, name = EXCLUDED.name
-       RETURNING *;`,
-      [email, name, role, password]
-    );
+    const existing = await users.findOne({
+      email: { $regex: `^${escapeRegex(email)}$`, $options: 'i' },
+    });
 
-    console.log('SUPER_ADMIN_UPSERTED:', upsertRes.rows[0]);
-  } catch (err: any) {
+    const saved = existing
+      ? await updateById('users', String(existing._id), { role, password: hashed, name })
+      : await insertDoc('users', randomUUID(), {
+          email,
+          name,
+          role,
+          password: hashed,
+          address: 'ApnaSolar Headquarters, Tech Park',
+          city: 'New Delhi',
+          state: 'Delhi',
+          pincode: '110001',
+        });
+
+    console.log('SUPER_ADMIN_UPSERTED:', {
+      id: saved?.id,
+      email: saved?.email,
+      name: saved?.name,
+      role: saved?.role,
+    });
+  } catch (err: unknown) {
     console.error('ERROR:', err);
-    process.exit(1);
+    process.exitCode = 1;
   } finally {
-    await pool.end();
+    await closeDb();
   }
 }
 

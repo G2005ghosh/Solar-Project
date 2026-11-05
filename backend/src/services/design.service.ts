@@ -1,4 +1,5 @@
-import { query } from '../config/db';
+import { randomUUID } from 'crypto';
+import { insertDoc } from '../config/db';
 
 export class DesignService {
   async saveDesign(design: {
@@ -11,12 +12,16 @@ export class DesignService {
     tilt: number;
   }) {
     try {
-      const res = await query(
-        `INSERT INTO designs (project_id, title, roof_type, panel_count, capacity_kw, azimuth_deg, tilt_deg, status, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, 'Design Approved', NOW()) RETURNING *`,
-        [design.projectId, design.title, design.roofType, design.panelsCount, design.capacityKwp, design.azimuth, design.tilt]
-      );
-      return res.rows[0];
+      return await insertDoc('designs', randomUUID(), {
+        project_id: design.projectId,
+        title: design.title,
+        roof_type: design.roofType,
+        panel_count: design.panelsCount,
+        capacity_kw: design.capacityKwp,
+        azimuth_deg: design.azimuth,
+        tilt_deg: design.tilt,
+        status: 'Design Approved',
+      });
     } catch {
       return { id: `DSN-${Date.now()}`, ...design, status: 'Design Approved' };
     }

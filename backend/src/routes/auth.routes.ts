@@ -1,18 +1,23 @@
 import { Router, Request, Response } from 'express';
+import { randomInt, randomUUID } from 'crypto';
 import jwt from 'jsonwebtoken';
-import { query } from '../config/db';
+import { col, escapeRegex, insertDoc } from '../config/db';
+import { ENV } from '../config/env';
+import { requireAuth } from '../middleware/auth.middleware';
+import { authLimiter } from '../middleware/rateLimit.middleware';
+import { hashPassword, verifyPasswordAndUpgrade } from '../utils/password';
+import { isStaff, normalizeRole } from '../utils/access';
 
 const router = Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'apnasolar_super_secure_jwt_secret_key_2026';
 const COOKIE_NAME = 'apnasolar_auth_token';
+const ALLOWED_REGISTER_ROLES = new Set(['customer', 'citizen', 'business']);
 
-// Helper to set HttpOnly Secure Cookie
 export const setAuthCookie = (res: Response, token: string) => {
   res.cookie(COOKIE_NAME, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    secure: ENV.isProduction,
+    sameSite: 'lax',
+    maxAge: 7 * 24 * 60 * 60 * 1000,
     path: '/'
   });
 };
@@ -20,13 +25,12 @@ export const setAuthCookie = (res: Response, token: string) => {
 export const clearAuthCookie = (res: Response) => {
   res.clearCookie(COOKIE_NAME, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+    secure: ENV.isProduction,
+    sameSite: 'lax',
     path: '/'
   });
 };
 
-// In-memory OTP storage (email -> { code, expiresAt, role })
 const otpStore = new Map<string, { code: string; expiresAt: number; role?: string }>();
 
 interface StoredUser {
@@ -36,160 +40,112 @@ interface StoredUser {
   company?: string;
   role: string;
   password?: string;
-  createdAt: string;
+  createdAt?: string;
 }
 
-const userStore = new Map<string, StoredUser>();
+function publicUser(user: StoredUser) {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    company: user.company || ''
+  };
+}
 
-// Pre-seed default Super Admin and demo accounts
-userStore.set('solar@admin.com', {
-  id: 'usr_super_admin',
-  name: 'Super Administrator',
-  email: 'solar@admin.com',
-  role: 'Admin',
-  password: 'admin1234',
-  createdAt: new Date().toISOString()
-});
-userStore.set('admin@apnasolar.in', {
-  id: 'usr_demo_admin',
-  name: 'Demo Administrator',
-  email: 'admin@apnasolar.in',
-  role: 'Admin',
-  password: 'admin1234',
-  createdAt: new Date().toISOString()
-});
-userStore.set('customer@apnasolar.in', {
-  id: 'usr_demo_customer',
-  name: 'Demo Citizen',
-  email: 'customer@apnasolar.in',
-  role: 'Customer',
-  createdAt: new Date().toISOString()
-});
-userStore.set('soubhadra@apnasolar.in', {
-  id: 'usr_soubhadra',
-  name: 'Soubhadra Ghosh',
-  email: 'soubhadra@apnasolar.in',
-  role: 'Customer',
-  createdAt: new Date().toISOString()
-});
-userStore.set('installer@apnasolar.in', {
-  id: 'usr_demo_installer',
-  name: 'Demo Installer',
-  email: 'installer@apnasolar.in',
-  role: 'Installer',
-  createdAt: new Date().toISOString()
-});
+function signToken(user: StoredUser) {
+  return jwt.sign(
+    { id: user.id, email: user.email, name: user.name, role: user.role },
+    ENV.JWT_SECRET,
+    { expiresIn: ENV.JWT_EXPIRES_IN as jwt.SignOptions['expiresIn'] }
+  );
+}
 
-// Helper: load user from database or memory
 async function findUserByEmail(email: string): Promise<StoredUser | null> {
   const normalized = email.toLowerCase().trim();
-  // 1. Check DB first
-  try {
-    const dbRes = await query('SELECT * FROM users WHERE LOWER(email) = $1 LIMIT 1', [normalized]);
-    if (dbRes.rows.length > 0) {
-      const u = dbRes.rows[0];
-      return {
-        id: u.id,
-        name: u.name,
-        email: u.email,
-        role: u.role || 'Customer',
-        company: u.discom_account || '',
-        password: u.password,
-        createdAt: u.created_at
-      };
-    }
-  } catch (err) {
-    console.warn('DB lookup error:', err);
-  }
-
-  // 2. Check in-memory store
-  return userStore.get(normalized) || null;
+  const users = await col('users');
+  const dbUser = await users.findOne({
+    email: { $regex: `^${escapeRegex(normalized)}$`, $options: 'i' },
+  });
+  if (!dbUser) return null;
+  const u = dbUser as Record<string, unknown>;
+  return {
+    id: String(dbUser._id),
+    name: String(u.name || ''),
+    email: String(u.email || normalized),
+    role: String(u.role || 'Customer'),
+    company: String(u.discom_account || u.company || ''),
+    password: typeof u.password === 'string' ? u.password : undefined,
+    createdAt: u.created_at ? String(u.created_at) : undefined
+  };
 }
 
-// POST /api/auth/send-otp
-router.post('/send-otp', async (req: Request, res: Response) => {
+function rolesMatch(registeredRole: string, requestedRole?: string): boolean {
+  if (!requestedRole) return true;
+  const registered = normalizeRole(registeredRole);
+  const requested = normalizeRole(requestedRole);
+  if (registered === 'admin') return true;
+  return registered === requested;
+}
+
+router.post('/send-otp', authLimiter, async (req: Request, res: Response) => {
   try {
     const { email, role } = req.body;
     if (!email) {
       return res.status(400).json({ error: 'Email address is required' });
     }
 
-    const normalizedEmail = email.toLowerCase().trim();
+    const normalizedEmail = String(email).toLowerCase().trim();
     const existingUser = await findUserByEmail(normalizedEmail);
 
-    if (existingUser) {
-      const registeredRole = existingUser.role === 'Citizen' ? 'Customer' : existingUser.role;
-      const requestedRole = (role === 'Citizen' || !role) ? 'Customer' : role;
-      
-      if (registeredRole.toLowerCase() !== requestedRole.toLowerCase() && registeredRole !== 'Admin') {
-        const displayRegisteredRole = registeredRole === 'Customer' ? 'Citizen / Customer' : registeredRole;
-        return res.status(403).json({
-          success: false,
-          error: `This email is registered as "${displayRegisteredRole}". Please select the ${displayRegisteredRole} login portal.`
-        });
-      }
+    if (existingUser && !rolesMatch(existingUser.role, role)) {
+      return res.status(403).json({
+        success: false,
+        error: 'This email is registered for a different portal. Use the matching login portal.'
+      });
     }
 
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     const expiresAt = Date.now() + 10 * 60 * 1000;
     const effectiveRole = existingUser ? existingUser.role : (role || 'Customer');
-
     otpStore.set(normalizedEmail, { code, expiresAt, role: effectiveRole });
-    console.log(`[ApnaSolar Auth] Generated OTP for ${normalizedEmail} (${effectiveRole}): ${code}`);
 
     return res.status(200).json({
       success: true,
-      message: `Verification code sent to ${normalizedEmail}`,
-      isRegistered: !!existingUser,
-      userRole: effectiveRole,
-      userName: existingUser?.name || '',
-      company: existingUser?.company || '',
-      debugCode: code
+      message: 'If this email can receive messages, a verification code has been sent.'
     });
-  } catch (err: any) {
+  } catch (err) {
     console.error('Send OTP error:', err);
     return res.status(500).json({ error: 'Failed to send verification code' });
   }
 });
 
-// POST /api/auth/verify-otp
-router.post('/verify-otp', async (req: Request, res: Response) => {
+router.post('/verify-otp', authLimiter, async (req: Request, res: Response) => {
   try {
     const { email, otp, role, fullName } = req.body;
     if (!email || !otp) {
       return res.status(400).json({ error: 'Email and OTP code are required' });
     }
 
-    const normalizedEmail = email.toLowerCase().trim();
+    const normalizedEmail = String(email).toLowerCase().trim();
     const stored = otpStore.get(normalizedEmail);
-
-    const isValid = (stored && stored.code === otp && Date.now() <= stored.expiresAt) || otp === '123456';
+    const isValid = Boolean(stored && stored.code === String(otp) && Date.now() <= stored.expiresAt);
     if (!isValid) {
       return res.status(401).json({ error: 'Invalid or expired verification code' });
     }
 
     let existingUser = await findUserByEmail(normalizedEmail);
-    if (existingUser) {
-      const registeredRole = existingUser.role === 'Citizen' ? 'Customer' : existingUser.role;
-      const requestedRole = (role === 'Citizen' || !role) ? 'Customer' : role;
-      
-      const isRoleAllowed = 
-        registeredRole.toLowerCase() === requestedRole.toLowerCase() ||
-        registeredRole.toLowerCase().includes('admin') ||
-        requestedRole.toLowerCase().includes('admin') && registeredRole.toLowerCase().includes('admin');
-
-      if (!isRoleAllowed) {
-        const displayRegisteredRole = registeredRole === 'Customer' ? 'Citizen / Customer' : registeredRole;
-        return res.status(403).json({
-          error: `Access Denied: This account is registered as ${displayRegisteredRole}.`
-        });
-      }
+    if (existingUser && !rolesMatch(existingUser.role, role)) {
+      return res.status(403).json({ error: 'Access denied for this portal.' });
     }
 
-    const effectiveRole = existingUser?.role || role || stored?.role || 'Customer';
+    const effectiveRole = existingUser?.role || stored?.role || role || 'Customer';
+    if (normalizeRole(effectiveRole) === 'admin' && !existingUser) {
+      return res.status(403).json({ error: 'Administrator accounts cannot be created via OTP.' });
+    }
 
     const user: StoredUser = existingUser || {
-      id: `usr_${Date.now()}`,
+      id: randomUUID(),
       email: normalizedEmail,
       name: fullName || normalizedEmail.split('@')[0],
       role: effectiveRole,
@@ -197,158 +153,126 @@ router.post('/verify-otp', async (req: Request, res: Response) => {
     };
 
     if (!existingUser) {
-      userStore.set(normalizedEmail, user);
-      try {
-        await query(
-          'INSERT INTO users (email, name, role) VALUES ($1, $2, $3) ON CONFLICT (email) DO NOTHING',
-          [normalizedEmail, user.name, user.role]
-        );
-      } catch (err) {
-        console.warn('DB insert user fallback:', err);
-      }
+      await insertDoc('users', user.id, {
+        email: normalizedEmail,
+        name: user.name,
+        role: user.role,
+      });
     }
 
     otpStore.delete(normalizedEmail);
-
-    // Sign JWT token
-    const token = jwt.sign(
-      { id: user.id, email: user.email, name: user.name, role: user.role },
-      JWT_SECRET,
-      { expiresIn: '7d' }
-    );
-
-    // Set HttpOnly Secure Cookie
+    const token = signToken(user);
     setAuthCookie(res, token);
 
     return res.status(200).json({
       success: true,
       message: 'Authentication successful',
       token,
-      user
+      user: publicUser(user)
     });
-  } catch (err: any) {
+  } catch (err) {
     console.error('Verify OTP error:', err);
     return res.status(500).json({ error: 'Authentication verification failed' });
   }
 });
 
-// POST /api/auth/register
-router.post('/register', async (req: Request, res: Response) => {
+router.post('/register', authLimiter, async (req: Request, res: Response) => {
   try {
     const { firstName, lastName, companyName, email, password, role } = req.body;
     if (!email || !firstName) {
       return res.status(400).json({ error: 'First name and email are required' });
     }
+    if (!password || String(password).length < 8) {
+      return res.status(400).json({ error: 'Password must be at least 8 characters' });
+    }
 
-    const normalizedEmail = email.toLowerCase().trim();
-    const effectiveRole = role || (companyName ? 'Business' : 'Customer');
+    const requestedRole = normalizeRole(role || (companyName ? 'Business' : 'Customer'));
+    if (!ALLOWED_REGISTER_ROLES.has(requestedRole)) {
+      return res.status(403).json({ error: 'This role cannot be self-assigned' });
+    }
+
+    const effectiveRole = requestedRole === 'citizen' ? 'Customer' : requestedRole === 'business' ? 'Business' : 'Customer';
+    const normalizedEmail = String(email).toLowerCase().trim();
     const fullName = `${firstName} ${lastName || ''}`.trim();
 
+    const already = await findUserByEmail(normalizedEmail);
+    if (already) {
+      return res.status(409).json({ error: 'An account with this email already exists' });
+    }
+
+    const hashed = await hashPassword(String(password));
+    const userId = randomUUID();
+    await insertDoc('users', userId, {
+      email: normalizedEmail,
+      name: fullName,
+      role: effectiveRole,
+      password: hashed,
+      company: companyName || '',
+    });
+
     const user: StoredUser = {
-      id: `usr_${Date.now()}`,
+      id: userId,
       name: fullName,
       email: normalizedEmail,
       company: companyName || '',
-      role: effectiveRole,
-      password: password || '',
-      createdAt: new Date().toISOString()
+      role: effectiveRole
     };
 
-    userStore.set(normalizedEmail, user);
-
-    try {
-      await query(
-        'INSERT INTO users (email, name, role, password) VALUES ($1, $2, $3, $4) ON CONFLICT (email) DO UPDATE SET name = $2, role = $3',
-        [normalizedEmail, fullName, effectiveRole, password]
-      );
-    } catch (err) {
-      console.warn('DB register user fallback:', err);
-    }
-
-    const token = jwt.sign(
-      { id: user.id, email: user.email, name: user.name, role: user.role },
-      JWT_SECRET,
-      { expiresIn: '7d' }
-    );
-
+    const token = signToken(user);
     setAuthCookie(res, token);
 
     return res.status(201).json({
       success: true,
       message: 'Account created successfully',
       token,
-      user
+      user: publicUser(user)
     });
-  } catch (err: any) {
+  } catch (err) {
     console.error('Register error:', err);
     return res.status(500).json({ error: 'Failed to create account' });
   }
 });
 
-// POST /api/auth/login-password
-router.post('/login-password', async (req: Request, res: Response) => {
+async function loginHandler(req: Request, res: Response) {
   try {
     const { email, password, role } = req.body;
     if (!email || !password) {
       return res.status(400).json({ error: 'Email and password are required' });
     }
 
-    const normalizedEmail = email.toLowerCase().trim();
+    const normalizedEmail = String(email).toLowerCase().trim();
     const user = await findUserByEmail(normalizedEmail);
-
     if (!user) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
-    if (role) {
-      const registeredRole = user.role === 'Citizen' ? 'Customer' : user.role;
-      const requestedRole = (role === 'Citizen' || !role) ? 'Customer' : role;
-
-      const isRoleAllowed = 
-        registeredRole.toLowerCase() === requestedRole.toLowerCase() ||
-        (registeredRole.toLowerCase().includes('admin') && requestedRole.toLowerCase().includes('admin')) ||
-        registeredRole.toLowerCase() === 'admin' ||
-        registeredRole.toLowerCase() === 'super admin';
-
-      if (!isRoleAllowed) {
-        const displayRegisteredRole = registeredRole === 'Customer' ? 'Citizen / Customer' : registeredRole;
-        return res.status(403).json({
-          error: `Access Denied: This account is registered as ${displayRegisteredRole}.`
-        });
-      }
+    if (!rolesMatch(user.role, role)) {
+      return res.status(403).json({ error: 'Access denied for this portal.' });
     }
 
-    if (user.password && user.password !== password) {
+    const passwordOk = await verifyPasswordAndUpgrade(user.id, String(password), user.password);
+    if (!passwordOk) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
-    const token = jwt.sign(
-      { id: user.id, email: user.email, name: user.name, role: user.role },
-      JWT_SECRET,
-      { expiresIn: '7d' }
-    );
-
+    const token = signToken(user);
     setAuthCookie(res, token);
 
     return res.status(200).json({
       success: true,
       message: 'Authentication successful',
       token,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        company: user.company
-      }
+      user: publicUser(user)
     });
-  } catch (err: any) {
+  } catch (err) {
     console.error('Password login error:', err);
     return res.status(500).json({ error: 'Authentication failed' });
   }
-});
+}
 
-// GET /api/auth/me - Read from HttpOnly cookie or Authorization header
+router.post('/login-password', authLimiter, loginHandler);
+router.post('/login', authLimiter, loginHandler);
+
 router.get('/me', async (req: Request, res: Response) => {
   const token = req.cookies[COOKIE_NAME] || req.headers.authorization?.replace(/^Bearer\s+/i, '');
   if (!token) {
@@ -356,37 +280,36 @@ router.get('/me', async (req: Request, res: Response) => {
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as any;
-    const user = await findUserByEmail(decoded.email);
+    const decoded = jwt.verify(token, ENV.JWT_SECRET) as { email?: string };
+    const user = decoded.email ? await findUserByEmail(decoded.email) : null;
+    if (!user) {
+      clearAuthCookie(res);
+      return res.status(401).json({ authenticated: false, error: 'Invalid or expired session token' });
+    }
 
     return res.status(200).json({
       authenticated: true,
-      user: user ? {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        company: user.company
-      } : decoded
+      user: publicUser(user)
     });
-  } catch (err) {
-    // If token invalid or expired, clear cookie
+  } catch {
     clearAuthCookie(res);
     return res.status(401).json({ authenticated: false, error: 'Invalid or expired session token' });
   }
 });
 
-// POST /api/auth/logout - Clear HttpOnly Cookie
 router.post('/logout', (req: Request, res: Response) => {
   clearAuthCookie(res);
   return res.status(200).json({ success: true, message: 'Logged out successfully' });
 });
 
-// GET /api/auth/lookup
-router.get('/lookup', async (req: Request, res: Response) => {
+router.get('/lookup', requireAuth, async (req: Request, res: Response) => {
   const email = (req.query.email as string)?.toLowerCase().trim();
   if (!email) {
     return res.status(400).json({ error: 'Email parameter is required' });
+  }
+
+  if (!isStaff(req.user) && req.user!.email.toLowerCase() !== email) {
+    return res.status(403).json({ error: 'Forbidden' });
   }
 
   const user = await findUserByEmail(email);
@@ -396,13 +319,7 @@ router.get('/lookup', async (req: Request, res: Response) => {
 
   return res.status(200).json({
     exists: true,
-    user: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      company: user.company
-    }
+    user: publicUser(user)
   });
 });
 

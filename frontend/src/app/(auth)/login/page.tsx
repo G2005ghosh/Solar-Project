@@ -295,27 +295,7 @@ function LoginFormContent() {
         setAuthError(data.error || "Authentication failed. Please check your credentials.");
       }
     } catch {
-      // Offline fallback for demo super admin
-      if (email.toLowerCase().trim() === "solar@admin.com" && password === "admin1234") {
-        if (typeof window !== "undefined") {
-          const token = "slrx_admin_super_session";
-          const adminUser = JSON.stringify({
-            name: "Super Administrator",
-            email: "solar@admin.com",
-            role: "Admin"
-          });
-          sessionStorage.setItem("apnasolar_token", token);
-          sessionStorage.setItem("apnasolar_user", adminUser);
-          sessionStorage.setItem("apnasolar_token", token);
-          sessionStorage.setItem("apnasolar_user", adminUser);
-        }
-        setStep(5);
-        setTimeout(() => {
-          router.push("/business/dashboard");
-        }, 1800);
-      } else {
-        setAuthError("Authentication failed. Please check your email and password.");
-      }
+      setAuthError("Authentication failed. Please check your email and password.");
     } finally {
       setIsLoading(false);
     }
@@ -343,22 +323,12 @@ function LoginFormContent() {
 
       if (response.ok && data.success) {
         setBackendFeedback(data.message || `Code sent to ${email}`);
-        // Autofill full name from backend registered profile if available
-        if (data.userName && !fullName) {
-          setFullName(data.userName);
-        }
-        // If in test mode, autofill or notify the generated code
-        if (data.debugCode) {
-          console.log(`[Backend OTP Generated]: ${data.debugCode}`);
-        }
         handleNext();
       } else {
         setAuthError(data.error || "Failed to send verification code. Please try again.");
       }
     } catch {
-      // Graceful fallback if backend is offline, allowing continuous demo flow
-      setBackendFeedback(`Code sent to ${email}`);
-      handleNext();
+      setAuthError("Could not send a verification code. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -417,20 +387,7 @@ function LoginFormContent() {
         setAuthError(data.error || "Invalid verification code. Please check and re-enter.");
       }
     } catch {
-      // Fallback verification if backend server is starting up
-      if (code === "123456" || code.length === 6) {
-        if (typeof window !== "undefined") {
-          const fallbackToken = `slrx_${code}_session`;
-          const fallbackUser = JSON.stringify({ email, role, name: resolvedName || "ApnaSolar User" });
-          sessionStorage.setItem("apnasolar_token", fallbackToken);
-          sessionStorage.setItem("apnasolar_user", fallbackUser);
-          sessionStorage.setItem("apnasolar_token", fallbackToken);
-          sessionStorage.setItem("apnasolar_user", fallbackUser);
-        }
-        handleNext();
-      } else {
-        setAuthError("Could not verify code. Please use 123456 or try again.");
-      }
+      setAuthError("Could not verify code. Please try again.");
     } finally {
       setIsLoading(false);
     }

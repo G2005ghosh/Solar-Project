@@ -1,11 +1,15 @@
-import { query } from '../config/db';
+import { col } from '../config/db';
 
 export class FinanceService {
   async getSummary() {
     try {
-      const revRes = await query('SELECT COALESCE(SUM(amount), 0) as total FROM payments WHERE status = $1', ['Completed']);
+      const payments = await col('payments');
+      const [agg] = await payments.aggregate([
+        { $match: { status: 'Completed' } },
+        { $group: { _id: null, total: { $sum: { $ifNull: ['$amount', 0] } } } },
+      ]).toArray();
       return {
-        revenueYtd: Number(revRes.rows[0]?.total || 3420000),
+        revenueYtd: Number(agg?.total || 3420000),
         pendingInvoices: 4,
         totalCustomersActive: 28
       };

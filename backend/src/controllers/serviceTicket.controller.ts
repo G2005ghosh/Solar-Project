@@ -1,13 +1,14 @@
 import { Request, Response } from 'express';
-import { query } from '../config/db';
+import { deleteById, findById, findMany, insertDoc, routeParam } from '../config/db';
+import { forbidIfNotOwned, ownerScope, publicErrorMessage } from '../utils/access';
+import { stripHtml } from '../utils/sanitizeHtml';
 
 export const getServiceTickets = async (req: Request, res: Response) => {
   try {
-    const result = await query('SELECT * FROM service_tickets ORDER BY created_at DESC');
-    res.json(result.rows);
-  } catch (error: any) {
+    res.json(await findMany('service_tickets', ownerScope(req.user!), { sort: { created_at: -1 } }));
+  } catch (error) {
     console.error('Error in getServiceTickets controller:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: publicErrorMessage(error) });
   }
 };
 
@@ -25,38 +26,34 @@ export const createServiceTicket = async (req: Request, res: Response) => {
     const ticketId = `TKT-${Math.floor(1000 + Math.random() * 9000)}`;
     const dateStr = new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
 
-    const insertQuery = `
-      INSERT INTO service_tickets (id, title, category, priority, status, description, phone, preferred_slot, date_str)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-      RETURNING *;
-    `;
+    const created = await insertDoc('service_tickets', ticketId, {
+      title: stripHtml(title).slice(0, 200),
+      category: stripHtml(category).slice(0, 80),
+      priority: stripHtml(priority).slice(0, 32),
+      status: 'Under Review',
+      description: stripHtml(description).slice(0, 4000),
+      phone: stripHtml(phone).slice(0, 32),
+      preferred_slot: stripHtml(preferred_slot).slice(0, 80),
+      date_str: dateStr,
+      user_id: req.user!.id,
+    });
 
-    const result = await query(insertQuery, [
-      ticketId,
-      title,
-      category,
-      priority,
-      'Under Review',
-      description,
-      phone || '+91 98765 43210',
-      preferred_slot,
-      dateStr
-    ]);
-
-    res.status(201).json(result.rows[0]);
-  } catch (error: any) {
+    res.status(201).json(created);
+  } catch (error) {
     console.error('Error in createServiceTicket controller:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: publicErrorMessage(error) });
   }
 };
 
 export const deleteServiceTicket = async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
-    await query('DELETE FROM service_tickets WHERE id = $1', [id]);
+    const id = routeParam(req.params.id);
+    const ticket = await findById('service_tickets', id);
+    if (!forbidIfNotOwned(res, req.user!, ticket)) return;
+    await deleteById('service_tickets', id);
     res.json({ success: true, message: `Ticket ${id} resolved/deleted` });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error in deleteServiceTicket controller:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: publicErrorMessage(error) });
   }
 };

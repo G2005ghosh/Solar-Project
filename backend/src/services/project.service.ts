@@ -1,10 +1,9 @@
-import { query } from '../config/db';
+import { findById, findMany } from '../config/db';
 
 export class ProjectService {
   async getAllProjects() {
     try {
-      const res = await query('SELECT * FROM projects ORDER BY created_at DESC');
-      return res.rows;
+      return await findMany('projects', {}, { sort: { created_at: -1 } });
     } catch {
       return [];
     }
@@ -12,8 +11,7 @@ export class ProjectService {
 
   async getProjectById(id: string) {
     try {
-      const res = await query('SELECT * FROM projects WHERE id = $1 LIMIT 1', [id]);
-      return res.rows[0] || null;
+      return await findById('projects', id);
     } catch {
       return null;
     }

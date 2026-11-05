@@ -1,3 +1,4 @@
+// Optional legacy client. Application data is stored in MongoDB via src/config/db.ts.
 import { createClient } from '@supabase/supabase-js';
 
 const supabaseUrl = process.env.SUPABASE_URL || 'https://demo.supabase.co';

@@ -1,29 +1,30 @@
+import { randomUUID } from 'crypto';
 import { Request, Response } from 'express';
-import { query } from '../config/db';
+import { findMany, insertDoc } from '../config/db';
+import { ownerScope, publicErrorMessage } from '../utils/access';
+
+const offlineTelemetry = {
+  is_hardware_connected: false,
+  instant_output_kw: 0.0,
+  max_capacity_kw: 5.0,
+  home_load_kw: 0.0,
+  export_kw: 0.0,
+  array_voltage_v: 0.0,
+  grid_frequency_hz: 0.0,
+  internal_temp_c: 0.0,
+  wifi_signal_dbm: 0,
+  total_optimizers: 12,
+  active_optimizers: 0,
+  last_sync_time: 'Hardware Offline'
+};
 
 export const getTelemetry = async (req: Request, res: Response) => {
   try {
-    const result = await query('SELECT * FROM inverter_telemetry ORDER BY id DESC LIMIT 1');
-    if (result.rows.length === 0) {
-      return res.json({
-        is_hardware_connected: false,
-        instant_output_kw: 0.0,
-        max_capacity_kw: 5.0,
-        home_load_kw: 0.0,
-        export_kw: 0.0,
-        array_voltage_v: 0.0,
-        grid_frequency_hz: 0.0,
-        internal_temp_c: 0.0,
-        wifi_signal_dbm: 0,
-        total_optimizers: 12,
-        active_optimizers: 0,
-        last_sync_time: 'Hardware Offline'
-      });
-    }
-    res.json(result.rows[0]);
-  } catch (error: any) {
+    const rows = await findMany('inverter_telemetry', ownerScope(req.user!), { sort: { created_at: -1 }, limit: 1 });
+    res.json(rows[0] || offlineTelemetry);
+  } catch (error) {
     console.error('Error in getTelemetry controller:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: publicErrorMessage(error) });
   }
 };
 
@@ -36,86 +37,83 @@ export const pairInverter = async (req: Request, res: Response) => {
       total_optimizers = 12
     } = req.body;
 
-    const insertQuery = `
-      INSERT INTO inverter_telemetry (
-        is_hardware_connected, inverter_serial, inverter_model, instant_output_kw,
-        max_capacity_kw, home_load_kw, export_kw, array_voltage_v, grid_frequency_hz,
-        internal_temp_c, wifi_signal_dbm, total_optimizers, active_optimizers, last_sync_time
-      )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-      RETURNING *;
-    `;
-
-    const result = await query(insertQuery, [
-      true,
-      inverter_serial.toUpperCase(),
+    const created = await insertDoc('inverter_telemetry', randomUUID(), {
+      is_hardware_connected: true,
+      inverter_serial: String(inverter_serial || '').toUpperCase().slice(0, 64),
       inverter_model,
-      4.2,
+      instant_output_kw: 4.2,
       max_capacity_kw,
-      2.8,
-      1.4,
-      382.4,
-      50.02,
-      41.2,
-      -58,
+      home_load_kw: 2.8,
+      export_kw: 1.4,
+      array_voltage_v: 382.4,
+      grid_frequency_hz: 50.02,
+      internal_temp_c: 41.2,
+      wifi_signal_dbm: -58,
       total_optimizers,
-      total_optimizers,
-      'Live IoT Sync Online'
-    ]);
+      active_optimizers: total_optimizers,
+      last_sync_time: 'Live IoT Sync Online',
+      user_id: req.user!.id,
+    });
 
-    res.status(201).json(result.rows[0]);
-  } catch (error: any) {
+    res.status(201).json(created);
+  } catch (error) {
     console.error('Error in pairInverter controller:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: publicErrorMessage(error) });
   }
 };
 
 export const disconnectInverter = async (req: Request, res: Response) => {
   try {
-    await query(`
-      INSERT INTO inverter_telemetry (
-        is_hardware_connected, instant_output_kw, max_capacity_kw, home_load_kw, export_kw,
-        array_voltage_v, grid_frequency_hz, internal_temp_c, wifi_signal_dbm, total_optimizers, active_optimizers, last_sync_time
-      )
-      VALUES (FALSE, 0.0, 5.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 12, 0, 'Hardware Disconnected')
-    `);
+    await insertDoc('inverter_telemetry', randomUUID(), {
+      is_hardware_connected: false,
+      instant_output_kw: 0.0,
+      max_capacity_kw: 5.0,
+      home_load_kw: 0.0,
+      export_kw: 0.0,
+      array_voltage_v: 0.0,
+      grid_frequency_hz: 0.0,
+      internal_temp_c: 0.0,
+      wifi_signal_dbm: 0,
+      total_optimizers: 12,
+      active_optimizers: 0,
+      last_sync_time: 'Hardware Disconnected',
+      user_id: req.user!.id,
+    });
     res.json({ success: true, message: 'Hardware disconnected' });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error in disconnectInverter controller:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: publicErrorMessage(error) });
   }
 };
 
 export const getDailyGeneration = async (req: Request, res: Response) => {
   try {
     const projectId = req.query.projectId as string | undefined;
-    let queryStr = 'SELECT * FROM daily_generation';
-    const params: any[] = [];
-    if (projectId) {
-      queryStr += ' WHERE project_id = $1';
-      params.push(projectId);
-    }
-    queryStr += ' ORDER BY id ASC';
-    const result = await query(queryStr, params);
-    res.json(result.rows);
-  } catch (error: any) {
+    const filter = {
+      ...ownerScope(req.user!),
+      ...(projectId ? { project_id: projectId } : {}),
+    };
+    const rows = await findMany('daily_generation', filter, { sort: { created_at: 1 } });
+    res.json(rows);
+  } catch (error) {
     console.error('Error in getDailyGeneration controller:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: publicErrorMessage(error) });
   }
 };
 
 export const recordDailyGeneration = async (req: Request, res: Response) => {
   try {
     const { project_id, day_label, date_str, kwh } = req.body;
-    const result = await query(
-      `INSERT INTO daily_generation (project_id, day_label, date_str, kwh)
-       VALUES ($1, $2, $3, $4)
-       RETURNING *`,
-      [project_id || null, day_label, date_str, kwh]
-    );
-    res.status(201).json(result.rows[0]);
-  } catch (error: any) {
+    const created = await insertDoc('daily_generation', randomUUID(), {
+      project_id: project_id || null,
+      day_label,
+      date_str,
+      kwh,
+      user_id: req.user!.id,
+    });
+    res.status(201).json(created);
+  } catch (error) {
     console.error('Error in recordDailyGeneration controller:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: publicErrorMessage(error) });
   }
 };

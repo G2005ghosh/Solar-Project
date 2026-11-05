@@ -1,24 +1,30 @@
 import { Router, Request, Response } from 'express';
-import { query } from '../../config/db';
+import { randomUUID } from 'crypto';
+import { col, deleteById, escapeRegex, findMany, insertDoc, routeParam, updateById } from '../../config/db';
+import { hashPassword } from '../../utils/password';
+import { normalizeRole } from '../../utils/access';
 
 const router = Router();
+const ASSIGNABLE_ROLES = new Set(['installer', 'business', 'customer']);
 
-// GET /api/business/team - Fetch all team members / users from PostgreSQL
 router.get('/', async (req: Request, res: Response) => {
   try {
-    const result = await query(
-      `SELECT id, name, email, role, COALESCE(status, 'Active') as status, created_at, phone
-       FROM users 
-       ORDER BY created_at ASC`
-    );
-    res.json(result.rows || []);
-  } catch (err: any) {
+    const rows = await findMany('users', {}, { sort: { created_at: 1 } });
+    res.json(rows.map((user) => ({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      status: user.status || 'Active',
+      created_at: user.created_at,
+      phone: user.phone,
+    })));
+  } catch (err) {
     console.error('Error fetching team members:', err);
     res.status(500).json({ error: 'Failed to fetch team members' });
   }
 });
 
-// POST /api/business/team - Create a new user / team account
 router.post('/', async (req: Request, res: Response) => {
   try {
     const { name, email, role, password, phone, status } = req.body;
@@ -26,54 +32,77 @@ router.post('/', async (req: Request, res: Response) => {
     if (!email || !name) {
       return res.status(400).json({ error: 'Name and email are required' });
     }
+    if (!password || String(password).length < 8) {
+      return res.status(400).json({ error: 'Password must be at least 8 characters' });
+    }
 
-    // Check if user already exists
-    const existing = await query('SELECT id FROM users WHERE LOWER(email) = LOWER($1)', [email]);
-    if (existing.rows.length > 0) {
+    const requestedRole = normalizeRole(role || 'Installer');
+    if (requestedRole === 'admin' && normalizeRole(req.user?.role) !== 'admin') {
+      return res.status(403).json({ error: 'Only administrators can create admin users' });
+    }
+    if (requestedRole !== 'admin' && !ASSIGNABLE_ROLES.has(requestedRole)) {
+      return res.status(400).json({ error: 'Invalid role' });
+    }
+
+    const users = await col('users');
+    const existing = await users.findOne({
+      email: { $regex: `^${escapeRegex(String(email).trim())}$`, $options: 'i' },
+    });
+    if (existing) {
       return res.status(409).json({ error: 'A team member with this email already exists' });
     }
 
-    const assignedRole = role || 'Installer';
-    const assignedStatus = status || 'Active';
-    const userPass = password || 'ApnaSolar@2026';
+    const hashed = await hashPassword(String(password));
+    const created = await insertDoc('users', randomUUID(), {
+      email: String(email).toLowerCase().trim(),
+      name,
+      role: role || 'Installer',
+      status: status || 'Active',
+      password: hashed,
+      phone: phone || '',
+    });
 
-    const insertResult = await query(
-      `INSERT INTO users (email, name, role, status, password, phone, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-       RETURNING id, name, email, role, status, phone, created_at`,
-      [email, name, assignedRole, assignedStatus, userPass, phone || '']
-    );
-
-    res.status(201).json(insertResult.rows[0]);
-  } catch (err: any) {
+    res.status(201).json({
+      id: created.id,
+      name: created.name,
+      email: created.email,
+      role: created.role,
+      status: created.status,
+      phone: created.phone,
+      created_at: created.created_at,
+    });
+  } catch (err) {
     console.error('Error creating team member:', err);
     res.status(500).json({ error: 'Failed to create team member' });
   }
 });
 
-// DELETE /api/business/team/:id - Remove team member
 router.delete('/:id', async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
-    await query('DELETE FROM users WHERE id = $1', [id]);
+    await deleteById('users', routeParam(req.params.id));
     res.json({ success: true, message: 'Member removed successfully' });
-  } catch (err: any) {
+  } catch (err) {
     console.error('Error deleting team member:', err);
     res.status(500).json({ error: 'Failed to delete team member' });
   }
 });
 
-// PATCH /api/business/team/:id/status - Toggle status (Active / Inactive / Pending)
 router.patch('/:id/status', async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
-    const { status } = req.body;
-    const result = await query(
-      `UPDATE users SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 RETURNING id, name, email, role, status`,
-      [status || 'Active', id]
-    );
-    res.json(result.rows[0]);
-  } catch (err: any) {
+    const updated = await updateById('users', routeParam(req.params.id), {
+      status: req.body.status || 'Active',
+    });
+    if (!updated) {
+      return res.status(404).json({ error: 'Team member not found' });
+    }
+    res.json({
+      id: updated.id,
+      name: updated.name,
+      email: updated.email,
+      role: updated.role,
+      status: updated.status,
+    });
+  } catch (err) {
     console.error('Error updating status:', err);
     res.status(500).json({ error: 'Failed to update member status' });
   }

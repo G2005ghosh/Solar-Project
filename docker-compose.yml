@@ -1,16 +1,12 @@
 services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: apnasolar-postgres
+  mongo:
+    image: mongo:7
+    container_name: apnasolar-mongo
     restart: always
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: Solar-Project
     ports:
-      - "5432:5432"
+      - "27017:27017"
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - mongo-data:/data/db
 
 volumes:
-  postgres-data:
+  mongo-data:

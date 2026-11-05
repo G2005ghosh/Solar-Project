@@ -34,7 +34,7 @@ router.post('/submit', async (req: Request, res: Response) => {
     
   } catch (error: any) {
     console.error('Design Submit Error:', error);
-    res.status(500).json({ error: error.message || 'Failed to submit design' });
+    res.status(500).json({ error: 'Failed to submit design' });
   }
 });
 

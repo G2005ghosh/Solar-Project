@@ -1,21 +1,22 @@
-const { Pool } = require('pg');
+require('dotenv').config();
+const { MongoClient } = require('mongodb');
 
-const pool = new Pool({
-  connectionString: 'postgresql://postgres:Sou@2005ghosh@localhost:5432/Solar-Project'
-});
+const uri = process.env.MONGODB_URI || process.env.DATABASE_URL || 'mongodb://127.0.0.1:27017/Solar-Project';
+const names = ['site_designs', 'designs', 'projects'];
 
 async function main() {
-  try {
-    for (const table of ['site_designs', 'projects', 'quotations']) {
-      const res = await pool.query(`SELECT * FROM ${table} LIMIT 10`);
-      console.log(`\nTable ${table} (${res.rows.length} rows):`);
-      res.rows.forEach(r => console.log(JSON.stringify(r)));
-    }
-  } catch (err) {
-    console.error(err);
-  } finally {
-    await pool.end();
+  const client = new MongoClient(uri);
+  await client.connect();
+  const db = process.env.MONGODB_DB ? client.db(process.env.MONGODB_DB) : client.db();
+  for (const name of names) {
+    const rows = await db.collection(name).find({}).limit(10).toArray();
+    console.log(`\n${name} (${rows.length})`);
+    console.log(rows);
   }
+  await client.close();
 }
 
-main();
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

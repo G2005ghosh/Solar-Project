@@ -1,7 +1,8 @@
+import { randomUUID } from 'crypto';
 import { ProjectStatus } from '../shared/workflow/statuses';
 import { canTransition, Role } from '../shared/workflow/transitions';
+import { insertDoc, updateById } from '../config/db';
 import { NotificationService } from './notification.service';
-// import { supabase } from '../config/supabase';
 
 export class WorkflowService {
   private notificationService: NotificationService;
@@ -27,30 +28,22 @@ export class WorkflowService {
       throw new Error(`Invalid transition from ${currentStatus} to ${newStatus} for role: ${userRole}`);
     }
 
-    // 2. Perform DB Update (Mocked for now since DB is uninitialized)
-    /*
-    const { data: project, error: updateError } = await supabase
-      .from('projects')
-      .update({ status: newStatus, updated_at: new Date().toISOString() })
-      .eq('id', projectId)
-      .select()
-      .single();
+    const updated = await updateById('projects', projectId, { status: newStatus });
+    if (!updated) throw new Error('Database update failed');
+    const project = {
+      id: projectId,
+      customer_id: updated.user_id || updated.customer_id || 'cust_123',
+      installer_id: updated.assigned_tech_id || updated.installer_id || 'inst_456',
+    };
 
-    if (updateError) throw new Error('Database update failed');
-    */
-    const project = { id: projectId, customer_id: 'cust_123', installer_id: 'inst_456' }; // Mock
-
-    // 3. Audit Logging (Who did what and when)
-    /*
-    await supabase.from('project_history').insert({
+    await insertDoc('project_history', randomUUID(), {
       project_id: projectId,
       previous_status: currentStatus,
       new_status: newStatus,
       changed_by: userId,
       role: userRole,
-      metadata
+      metadata,
     });
-    */
 
     // 4. Trigger Automations & Notifications
     await this.triggerFollowupActions(projectId, newStatus, project);

@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import { ENV } from '../config/env';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'apnasolar_super_secure_jwt_secret_key_2026';
 const COOKIE_NAME = 'apnasolar_auth_token';
 
 export interface AuthenticatedUser {
@@ -19,36 +19,38 @@ declare global {
   }
 }
 
-export const authMiddleware = (req: Request, res: Response, next: NextFunction) => {
-  const token = req.cookies?.[COOKIE_NAME] || req.headers.authorization?.replace(/^Bearer\s+/i, '');
+function readToken(req: Request): string | undefined {
+  const header = req.headers.authorization?.replace(/^Bearer\s+/i, '');
+  const cookie = req.cookies?.[COOKIE_NAME];
+  return (header || cookie || '').trim() || undefined;
+}
 
-  if (!token) {
-    // In dev mode allow through or set empty user
-    return next();
+function decodeToken(token: string): AuthenticatedUser {
+  const decoded = jwt.verify(token, ENV.JWT_SECRET) as AuthenticatedUser;
+  if (!decoded?.id || !decoded?.email || !decoded?.role) {
+    throw new Error('Invalid token payload');
   }
-
-  try {
-    const decoded = jwt.verify(token, JWT_SECRET) as AuthenticatedUser;
-    req.user = decoded;
-    next();
-  } catch (error) {
-    // Permissive fallback
-    next();
-  }
-};
+  return {
+    id: String(decoded.id),
+    email: String(decoded.email),
+    name: decoded.name,
+    role: String(decoded.role),
+  };
+}
 
 export const requireAuth = (req: Request, res: Response, next: NextFunction) => {
-  const token = req.cookies?.[COOKIE_NAME] || req.headers.authorization?.replace(/^Bearer\s+/i, '');
-
+  const token = readToken(req);
   if (!token) {
-    return res.status(401).json({ error: 'Unauthorized: Authentication required via secure cookie or bearer token' });
+    return res.status(401).json({ error: 'Unauthorized: Authentication required' });
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as AuthenticatedUser;
-    req.user = decoded;
-    next();
-  } catch (error) {
+    req.user = decodeToken(token);
+    return next();
+  } catch {
     return res.status(401).json({ error: 'Unauthorized: Invalid or expired session' });
   }
 };
+
+/** Same as requireAuth — unauthenticated and invalid tokens are rejected. */
+export const authMiddleware = requireAuth;

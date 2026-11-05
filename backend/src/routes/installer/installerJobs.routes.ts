@@ -1,69 +1,67 @@
 import { Router, Request, Response } from 'express';
-import { query } from '../../config/db';
+import { findById, findMany, routeParam, updateById, upsertById } from '../../config/db';
 import { uploadToCloudinary } from '../../config/cloudinary';
+import { forbidIfNotOwned, isStaff } from '../../utils/access';
 
 const router = Router();
 
-// GET /api/installer/jobs/assigned - Returns real projects from PostgreSQL
 router.get('/assigned', async (req: Request, res: Response) => {
   try {
-    const resDb = await query('SELECT * FROM projects ORDER BY created_at DESC LIMIT 20');
-    if (resDb.rows && resDb.rows.length > 0) {
-      const mapped = resDb.rows.map((p: any) => ({
-        id: p.id,
-        projectTitle: p.title,
-        name: p.title,
-        address: p.address,
-        stage: p.status === 'SURVEY_SCHEDULED' ? 'Site Survey' : (p.status || 'Site Survey'),
-        status: p.status,
-        phase: p.phase || 'survey',
-        panels: p.panels || 12,
-        system_capacity_kw: p.system_capacity_kw || 6.5,
-        scheduledDate: p.submitted_date ? new Date(p.submitted_date).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : 'Oct 21, 2026',
-        assignedTech: p.assigned_to || 'Mike Tech'
-      }));
-      return res.json(mapped);
-    }
-    return res.json([]);
+    const filter = isStaff(req.user)
+      ? {}
+      : {
+          $or: [
+            { assigned_to: req.user!.id },
+            { assigned_to: req.user!.email },
+            { assigned_to: req.user!.name },
+            { assigned_user_id: req.user!.id },
+            { user_id: req.user!.id },
+          ],
+        };
+    const rows = await findMany('projects', filter, { sort: { created_at: -1 }, limit: 20 });
+    const mapped = rows.map((p: any) => ({
+      id: p.id,
+      projectTitle: p.title,
+      name: p.title,
+      address: p.address,
+      stage: p.status === 'SURVEY_SCHEDULED' ? 'Site Survey' : (p.status || 'Site Survey'),
+      status: p.status,
+      phase: p.phase || 'survey',
+      panels: p.panels || 12,
+      system_capacity_kw: p.system_capacity_kw || 6.5,
+      scheduledDate: p.submitted_date ? new Date(p.submitted_date).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : 'Oct 21, 2026',
+      assignedTech: p.assigned_to || 'Mike Tech'
+    }));
+    return res.json(mapped);
   } catch (error: any) {
     console.error('Error fetching assigned installer jobs:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: 'Request failed' });
   }
 });
 
-// PATCH /api/installer/jobs/:id/phase - Advances project phase in PostgreSQL
 router.patch('/:id/phase', async (req: Request, res: Response) => {
   try {
-    const idParam = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const idParam = routeParam(req.params.id);
     const { status, phase, progress } = req.body;
+    const current = await findById('projects', idParam);
+    if (!forbidIfNotOwned(res, req.user!, current, ['user_id', 'assigned_to', 'assigned_user_id'])) return;
 
-    const updateRes = await query(
-      `UPDATE projects 
-       SET status = COALESCE($1, status), 
-           phase = COALESCE($2, phase),
-           updated_at = NOW()
-       WHERE id = $3
-       RETURNING *`,
-      [status, phase, idParam]
-    );
-
-    if (updateRes.rows.length === 0) {
-      return res.status(404).json({ error: `Project ${idParam} not found` });
-    }
-    res.json({ success: true, project: updateRes.rows[0], progress });
+    const project = await updateById('projects', idParam, {
+      status: status ?? current.status,
+      phase: phase ?? current.phase,
+    });
+    res.json({ success: true, project, progress });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: 'Request failed' });
   }
 });
 
-// POST /api/installer/jobs/compliance-report - Uploads photos/signature to Cloudinary and saves URLs in PostgreSQL
 router.post('/compliance-report', async (req: Request, res: Response) => {
   try {
     const { id, project_id, installer_name, notes, signature, assets } = req.body;
     const reportId = id || `RPT-${Date.now().toString().slice(-6)}`;
     const folder = `apnasolar/compliance/${project_id || 'PRJ-1042'}`;
 
-    // 1. Upload assets (camera photos) to Cloudinary in parallel
     const uploadedAssets = await Promise.all(
       (assets || []).map(async (asset: any) => {
         if (asset.photoUrl && asset.photoUrl.startsWith('data:image')) {
@@ -93,7 +91,6 @@ router.post('/compliance-report', async (req: Request, res: Response) => {
       })
     );
 
-    // 2. Upload signature to Cloudinary if it's a data URI
     let signatureUrl = signature;
     if (signature && signature.startsWith('data:image')) {
       try {
@@ -104,30 +101,19 @@ router.post('/compliance-report', async (req: Request, res: Response) => {
       }
     }
 
-    // 3. Store the clean Cloudinary URLs into PostgreSQL
-    const insertRes = await query(
-      `INSERT INTO compliance_reports (id, project_id, installer_name, notes, signature, assets)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       ON CONFLICT (id) DO UPDATE SET
-         notes = EXCLUDED.notes,
-         signature = EXCLUDED.signature,
-         assets = EXCLUDED.assets
-       RETURNING *`,
-      [
-        reportId,
-        project_id || 'PRJ-1042',
-        installer_name || 'Technician',
-        notes || '',
-        signatureUrl || '',
-        JSON.stringify(uploadedAssets)
-      ]
-    );
+    const report = await upsertById('compliance_reports', reportId, {
+      project_id: project_id || 'PRJ-1042',
+      installer_name: installer_name || 'Technician',
+      notes: notes || '',
+      signature: signatureUrl || '',
+      assets: uploadedAssets,
+    });
 
-    console.log(`✓ Report ${reportId} successfully uploaded to Cloudinary & saved to PostgreSQL!`);
-    res.json({ success: true, report: insertRes.rows[0], assets: uploadedAssets });
+    console.log(`Report ${reportId} saved to MongoDB.`);
+    res.json({ success: true, report, assets: uploadedAssets });
   } catch (error: any) {
     console.error('Error saving compliance report with Cloudinary:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: 'Request failed' });
   }
 });
 

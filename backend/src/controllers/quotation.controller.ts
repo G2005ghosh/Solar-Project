@@ -1,13 +1,13 @@
 import { Request, Response } from 'express';
-import { query } from '../config/db';
+import { deleteById, findById, findMany, insertDoc, routeParam, updateById } from '../config/db';
+import { forbidIfNotOwned, ownerScope, publicErrorMessage } from '../utils/access';
 
 export const getQuotations = async (req: Request, res: Response) => {
   try {
-    const result = await query('SELECT * FROM quotations ORDER BY created_at DESC');
-    res.json(result.rows);
-  } catch (error: any) {
+    res.json(await findMany('quotations', ownerScope(req.user!), { sort: { created_at: -1 } }));
+  } catch (error) {
     console.error('Error in getQuotations controller:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: publicErrorMessage(error) });
   }
 };
 
@@ -33,91 +33,78 @@ export const createQuotation = async (req: Request, res: Response) => {
     } = req.body;
 
     const quoteId = id || `QTN-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
+    const existing = await findById('quotations', quoteId);
+    if (existing && !forbidIfNotOwned(res, req.user!, existing)) return;
 
-    const insertQuery = `
-      INSERT INTO quotations (
-        id, title, project_id, system_size, panel_type, inverter_type, roof_type,
-        panel_count, gross_price, subsidy, net_payable, advance_due, advance_paid, status, bom_summary, warranty
-      )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
-      ON CONFLICT (id) DO UPDATE SET
-        title = EXCLUDED.title,
-        advance_paid = EXCLUDED.advance_paid,
-        status = EXCLUDED.status,
-        updated_at = CURRENT_TIMESTAMP
-      RETURNING *;
-    `;
+    const saved = existing
+      ? await updateById('quotations', quoteId, { title: title || existing.title, advance_paid, status })
+      : await insertDoc('quotations', quoteId, {
+          title: title || 'Turnkey Rooftop Solar 6.5 kWp EPC',
+          project_id: project_id || null,
+          system_size,
+          panel_type,
+          inverter_type,
+          roof_type,
+          panel_count,
+          gross_price,
+          subsidy,
+          net_payable,
+          advance_due,
+          advance_paid,
+          status,
+          bom_summary,
+          warranty,
+          user_id: req.user!.id,
+        });
 
-    const result = await query(insertQuery, [
-      quoteId,
-      title || 'Turnkey Rooftop Solar 6.5 kWp EPC',
-      project_id || null,
-      system_size,
-      panel_type,
-      inverter_type,
-      roof_type,
-      panel_count,
-      gross_price,
-      subsidy,
-      net_payable,
-      advance_due,
-      advance_paid,
-      status,
-      bom_summary,
-      warranty
-    ]);
-
-    res.status(201).json(result.rows[0]);
-  } catch (error: any) {
+    res.status(201).json(saved);
+  } catch (error) {
     console.error('Error in createQuotation controller:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: publicErrorMessage(error) });
   }
 };
 
 export const payAdvance = async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
-    const { paymentRef, paymentMethod = 'UPI / NetBanking' } = req.body;
+    const id = routeParam(req.params.id);
+    const existing = await findById('quotations', id);
+    if (!forbidIfNotOwned(res, req.user!, existing)) return;
 
-    const updateQuery = `
-      UPDATE quotations
-      SET advance_paid = TRUE, status = 'ADVANCE_PAID', updated_at = CURRENT_TIMESTAMP
-      WHERE id = $1
-      RETURNING *;
-    `;
-
-    const result = await query(updateQuery, [id]);
-    if (result.rows.length === 0) {
+    const quote = await updateById('quotations', id, {
+      advance_paid: true,
+      status: 'ADVANCE_PAID',
+    });
+    if (!quote) {
       return res.status(404).json({ error: 'Quotation not found' });
     }
 
-    const quote = result.rows[0];
     if (quote.project_id) {
-      await query(
-        `UPDATE projects SET status = 'SURVEY_SCHEDULED', phase = 'survey', updated_at = CURRENT_TIMESTAMP WHERE id = $1`,
-        [quote.project_id]
-      );
+      await updateById('projects', quote.project_id, {
+        status: 'SURVEY_SCHEDULED',
+        phase: 'survey',
+      });
     }
 
     res.json({
       success: true,
       quotation: quote,
-      paymentRef: paymentRef || `TXN-${Date.now()}`,
       message: 'Advance payment confirmed and recorded in database'
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error in payAdvance controller:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: publicErrorMessage(error) });
   }
 };
 
 export const deleteQuotation = async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
-    await query('DELETE FROM quotations WHERE id = $1', [id]);
+    const id = routeParam(req.params.id);
+    const quote = await findById('quotations', id);
+    if (!forbidIfNotOwned(res, req.user!, quote)) return;
+    await deleteById('quotations', id);
     res.json({ success: true, message: `Quotation ${id} deleted` });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error in deleteQuotation controller:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: publicErrorMessage(error) });
   }
 };

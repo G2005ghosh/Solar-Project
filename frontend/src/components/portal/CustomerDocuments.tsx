@@ -228,12 +228,6 @@ export const CustomerDocuments = () => {
         category: newCategory,
         size: selectedFileSize || '1.8 MB',
         description: newDescription.trim() || `User uploaded ${newCategory.toLowerCase()} document for system record.`,
-        content_html: `
-          <h2>${newTitle.trim()}</h2>
-          <p><strong>Category:</strong> ${newCategory}</p>
-          <p><strong>Uploaded File:</strong> ${selectedFileName || 'document.pdf'}</p>
-          <p><strong>Description:</strong> ${newDescription || 'Uploaded verified documentation for Rooftop Solar System.'}</p>
-        `
       });
 
       const newDoc: DocumentItem = {
@@ -560,10 +554,9 @@ export const CustomerDocuments = () => {
               </div>
 
               {/* Rich Content View */}
-              <div 
-                className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3 prose prose-slate max-w-none text-xs sm:text-sm"
-                dangerouslySetInnerHTML={{ __html: selectedDoc.contentHtml || `<p>${selectedDoc.description}</p>` }}
-              />
+              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3 prose prose-slate max-w-none text-xs sm:text-sm">
+                <p className="whitespace-pre-wrap">{selectedDoc.description || 'No document preview is available.'}</p>
+              </div>
 
               {/* SHA-256 Hash Display */}
               <div className="p-3 rounded-xl bg-slate-900 text-slate-300 font-mono text-[11px] space-y-1">

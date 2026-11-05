@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Sun, Calendar, LayoutDashboard, ClipboardList, LogOut, Wrench, Bell, RefreshCw, UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import InstallerHeader from "@/components/layout/InstallerHeader";
+import RequireSession from "@/components/auth/RequireSession";
 
 function getUnreadCount(): number {
   if (typeof window === "undefined") return 0;
@@ -103,6 +104,7 @@ export default function InstallerLayout({ children }: { children: React.ReactNod
   ];
 
   return (
+    <RequireSession allowedRoles={["Installer"]}>
     <div className="min-h-screen bg-slate-50 flex font-sans overflow-hidden">
       {/* Sidebar */}
       <aside className="w-64 bg-white border-r border-slate-200 flex flex-col justify-between h-screen sticky top-0 overflow-y-auto">
@@ -171,5 +173,6 @@ export default function InstallerLayout({ children }: { children: React.ReactNod
         </div>
       </main>
     </div>
+    </RequireSession>
   );
 }
