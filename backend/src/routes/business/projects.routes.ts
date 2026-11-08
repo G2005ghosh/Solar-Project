@@ -2,13 +2,11 @@ import { Router, Request, Response } from 'express';
 import { projectService } from '../../services/project.service';
 import { insertDoc, routeParam } from '../../config/db';
 import { assignTechnicianToProject } from '../../services/assignment.service';
+import { getProjects } from '../../controllers/project.controller';
 
 const router = Router();
 
-router.get('/', async (req: Request, res: Response) => {
-  const projects = await projectService.getAllProjects();
-  res.json(projects);
-});
+router.get('/', getProjects);
 
 router.post('/', async (req: Request, res: Response) => {
   try {

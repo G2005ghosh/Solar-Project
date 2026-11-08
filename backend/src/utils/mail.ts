@@ -1,56 +1,78 @@
-import nodemailer from 'nodemailer';
+import type { Transporter } from 'nodemailer';
 import { ENV } from '../config/env';
+import {
+  createMailTransport,
+  mailDeliveryMode,
+  mailTransportConfig,
+  verifyMailConnection,
+} from '../config/mail';
 
-export type OtpDelivery = 'smtp' | 'dev-console' | 'none';
+export type MailDelivery = 'smtp' | 'dev-console' | 'none';
 
-function smtpTransport() {
-  const host = (process.env.SMTP_HOST || '').trim();
-  const user = (process.env.SMTP_USER || '').trim();
-  const pass = (process.env.SMTP_PASS || process.env.SENDGRID_API_KEY || '').trim();
-  const sendgrid = (process.env.SENDGRID_API_KEY || '').trim();
+export type TransactionalEmailKind =
+  | 'otp'
+  | 'welcome'
+  | 'password-reset'
+  | 'password-changed'
+  | 'generic';
 
-  if (host && user && pass) {
-    return nodemailer.createTransport({
-      host,
-      port: Number(process.env.SMTP_PORT || 587),
-      secure: process.env.SMTP_SECURE === 'true',
-      auth: { user, pass },
-    });
-  }
+export { verifyMailConnection, mailDeliveryMode };
 
-  if (sendgrid && sendgrid !== 'your_sendgrid_key') {
-    return nodemailer.createTransport({
-      host: 'smtp.sendgrid.net',
-      port: 587,
-      auth: { user: 'apikey', pass: sendgrid },
-    });
-  }
-
-  return null;
+export interface SendEmailOptions {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  kind?: TransactionalEmailKind;
 }
 
-export async function deliverOtp(to: string, code: string): Promise<OtpDelivery> {
-  const transport = smtpTransport();
+export async function sendTransactionalEmail(options: SendEmailOptions): Promise<MailDelivery> {
+  const { to, subject, text, html, kind = 'generic' } = options;
+  const transport = createMailTransport() as Transporter | null;
+  const { from } = mailTransportConfig();
+
   if (transport) {
     try {
-      await transport.sendMail({
-        from: process.env.MAIL_FROM || 'ApnaSolar <noreply@localhost>',
-        to,
-        subject: 'Your ApnaSolar verification code',
-        text: `Your verification code is ${code}. It expires in 10 minutes.`,
-      });
+      await transport.sendMail({ from, to, subject, text, html });
       return 'smtp';
     } catch (err) {
-      const codeName = err && typeof err === 'object' && 'code' in err ? String((err as { code?: string }).code) : 'SEND_FAIL';
-      console.warn(`[mail] SMTP send failed (${codeName})`);
+      const codeName =
+        err && typeof err === 'object' && 'code' in err
+          ? String((err as { code?: string }).code)
+          : 'SEND_FAIL';
+      console.warn(`[mail] ${kind} send failed (${codeName}) to ${to}`);
       if (ENV.isProduction) throw err;
     }
   }
 
   if (!ENV.isProduction) {
-    console.info(`[dev] OTP for ${to}: ${code}`);
+    console.info(`[dev] Email [${kind}] to ${to}`);
+    console.info(`[dev]   Subject: ${subject}`);
+    console.info(`[dev]   Body: ${text.replace(/\s+/g, ' ').slice(0, 500)}`);
     return 'dev-console';
   }
 
   return 'none';
+}
+
+function otpHtml(code: string): string {
+  return `
+<!DOCTYPE html>
+<html>
+  <body style="font-family:system-ui,sans-serif;line-height:1.5;color:#0f172a">
+    <p>Your ApnaSolar verification code is:</p>
+    <p style="font-size:28px;font-weight:700;letter-spacing:0.2em">${code}</p>
+    <p style="color:#64748b;font-size:14px">This code expires in 10 minutes. If you did not request it, you can ignore this email.</p>
+  </body>
+</html>`.trim();
+}
+
+export async function deliverOtp(to: string, code: string): Promise<MailDelivery> {
+  return sendTransactionalEmail({
+    to,
+    subject: 'Your ApnaSolar verification code',
+    text: `Your verification code is ${code}. It expires in 10 minutes.`,
+    html: otpHtml(code),
+    kind: 'otp',
+  });
 }

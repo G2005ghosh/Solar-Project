@@ -3,13 +3,14 @@ import path from 'path';
 import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
-import rateLimit from 'express-rate-limit';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 import { connectDb } from './config/db';
 import { ENV } from './config/env';
+import { mailStatusLabel } from './config/mail';
 import { requireAuth } from './middleware/auth.middleware';
 import { requireRole } from './middleware/role.middleware';
+import { apiLimiter } from './middleware/rateLimit.middleware';
 
 import portalProjectsRoutes from './routes/portal/portalProjects.routes';
 import portalQuotationsRoutes from './routes/portal/portalQuotations.routes';
@@ -61,14 +62,7 @@ app.use(helmet({
 app.use(compression());
 app.use(morgan(ENV.isProduction ? 'combined' : 'dev'));
 
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 300,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: { message: 'Too many requests, please try again later.', status: 429 } }
-});
-app.use('/api/', limiter);
+app.use('/api/', apiLimiter);
 
 const allowedOrigins = ENV.CORS_ORIGIN.split(',').map((s) => s.trim()).filter(Boolean);
 
@@ -82,7 +76,7 @@ app.use(cors({
     return callback(new Error('Not allowed by CORS'));
   },
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 app.use(cookieParser());
@@ -119,7 +113,8 @@ app.get('/health', async (req: Request, res: Response) => {
     status: database === 'connected' ? 'ok' : 'degraded',
     timestamp: new Date().toISOString(),
     service: 'ApnaSolar API',
-    database
+    database,
+    email: mailStatusLabel(),
   });
 });
 

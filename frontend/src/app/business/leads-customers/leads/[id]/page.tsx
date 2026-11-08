@@ -53,6 +53,12 @@ interface LeadApiDetail {
   survey_slot?: string;
   survey_date?: string;
   created_at?: string;
+  monthly_kwh?: number;
+  desired_kw?: number;
+  roof_area_sqft?: number;
+  roof_type?: string;
+  connection_type?: string;
+  shading?: string;
 }
 
 interface ConvertResponse {
@@ -137,8 +143,12 @@ export default function LeadProfilePage({ params }: { params: Promise<{ id: stri
             email: res.email || "No email on record",
             phone: phone,
             city: loc,
-            roofArea: res.property_type ? `${res.property_type} Array` : "Survey Required",
-            estKw: "Capacity on Survey",
+            roofArea: res.roof_area_sqft
+              ? `${res.roof_area_sqft} sq.ft${res.roof_type ? ` · ${res.roof_type}` : ""}`
+              : (res.property_type ? `${res.property_type} rooftop` : "Survey required"),
+            estKw: res.desired_kw
+              ? `${res.desired_kw} kW${res.monthly_kwh ? ` · ${res.monthly_kwh} kWh/mo` : ""}`
+              : (res.monthly_kwh ? `${res.monthly_kwh} kWh/mo` : "Capacity on survey"),
             source: res.source || "Website Survey Form",
             created: createdDate,
             notes: res.notes || "Requested comprehensive site audit.",

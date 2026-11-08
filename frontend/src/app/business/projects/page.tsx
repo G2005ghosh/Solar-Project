@@ -8,6 +8,8 @@ import {
   Activity, ArrowRight, MoreVertical, LayoutGrid, List, Search, X, Inbox
 } from "lucide-react";
 import Link from "next/link";
+import { toast } from "sonner";
+import { resolveProjectProgress } from "@/lib/projectProgress";
 
 type ProjectStatus = "Site Survey" | "Permitting" | "Installation" | "Inspection" | "Completed";
 
@@ -51,13 +53,6 @@ interface RawStoredProject {
 
 const DUMMY_PROJECTS: Project[] = [];
 
-const METRICS = [
-  { title: "Active Projects", value: "0", trend: "0 this week", icon: Activity, color: "text-blue-500", bg: "bg-blue-500/10" },
-  { title: "Total Pipeline", value: "0 kW", trend: "0 kW", icon: Battery, color: "text-indigo-500", bg: "bg-indigo-500/10" },
-  { title: "Avg Completion", value: "0 Days", trend: "No data", icon: Clock, color: "text-emerald-500", bg: "bg-emerald-500/10" },
-  { title: "Pending Inspections", value: "0", trend: "All clear", icon: CheckSquare, color: "text-amber-500", bg: "bg-amber-500/10" },
-];
-
 export default function ProjectsPage() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [searchQuery, setSearchQuery] = useState("");
@@ -82,15 +77,33 @@ export default function ProjectsPage() {
             type: p.type || "Residential",
             address: p.address || "Location Unspecified",
             status: ((p.status === "SURVEY_SCHEDULED" ? "Site Survey" : p.status === "COMPLETED" ? "Completed" : p.status) || "Site Survey") as ProjectStatus,
-            progress: typeof p.progress === "number" ? p.progress : (p.status === 'COMPLETED' ? 100 : 45),
-            daysLeft: typeof p.daysLeft === "number" ? p.daysLeft : 10,
-            team: Array.isArray(p.team) ? p.team : [p.assigned_to ? p.assigned_to.split(' ')[0] : "RK"]
+            progress: resolveProjectProgress(p),
+            daysLeft: typeof p.daysLeft === "number" ? p.daysLeft : (p.status === "SURVEY_SCHEDULED" || p.phase === "survey" ? 0 : 10),
+            team: Array.isArray(p.team) ? p.team : [p.assigned_to ? p.assigned_to.split(' ')[0] : "UN"],
+            assignedTechIds: p.assigned_user_id ? [p.assigned_user_id] : []
           }));
           setProjects(normalized);
           sessionStorage.setItem("apnasolar_projects", JSON.stringify(normalized));
         }
       } catch (err) {
         console.warn('Backend business projects query failed, checking cache:', err);
+      }
+
+      try {
+        const teamData = await api.get<TeamMember[]>('/business/field-team');
+        if (isMounted && Array.isArray(teamData)) {
+          setFieldTeam(teamData.map((m: any) => ({
+            id: m.id,
+            name: m.name,
+            role: m.role,
+            location: m.location,
+            assignedProjectId: m.assignedProjectId,
+            task: m.task,
+            status: m.status,
+          })));
+        }
+      } catch {
+        if (isMounted) setFieldTeam([]);
       }
 
       const saved = sessionStorage.getItem("apnasolar_projects");
@@ -105,7 +118,7 @@ export default function ProjectsPage() {
               type: p.type || "Residential",
               address: p.address || "Location Unspecified",
               status: ((p.status === "SURVEY_SCHEDULED" ? "Site Survey" : p.status === "COMPLETED" ? "Completed" : p.status) || "Site Survey") as ProjectStatus,
-              progress: typeof p.progress === "number" ? p.progress : 25,
+              progress: resolveProjectProgress(p),
               daysLeft: typeof p.daysLeft === "number" ? p.daysLeft : 14,
               team: Array.isArray(p.team) ? p.team : ["RK"]
             }));
@@ -130,31 +143,39 @@ export default function ProjectsPage() {
     return () => { isMounted = false; };
   }, []);
 
-  const handleAssignSubmit = (e: React.FormEvent) => {
+  const handleAssignSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!assigningProject || !assignTechId) return;
 
     const tech = fieldTeam.find(t => t.id === assignTechId);
     if (!tech) return;
 
+    try {
+      await api.post('/business/assignments', {
+        projectId: assigningProject.id,
+        technicianId: tech.id,
+        task: `Assigned to ${assigningProject.name}`,
+        status: 'Assigned',
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not save assignment');
+      return;
+    }
+
     const initials = tech.name.split(' ').map((n: string) => n[0]).join('').toUpperCase().substring(0, 2);
 
-    // Update Projects
     const updatedProjects = projects.map(p => {
       if (p.id === assigningProject.id) {
         const currentTeam = p.team?.includes("UN") ? [] : (p.team || []);
-        if (!currentTeam.includes(initials)) {
-          return {
-            ...p,
-            team: [...currentTeam, initials],
-            assignedTechIds: [...(p.assignedTechIds || []), tech.id]
-          };
-        }
+        return {
+          ...p,
+          team: currentTeam.includes(initials) ? currentTeam : [...currentTeam, initials],
+          assignedTechIds: [tech.id]
+        };
       }
       return p;
     });
 
-    // Update Field Team
     const updatedTeam = fieldTeam.map(t => {
       if (t.id === tech.id) {
         return {
@@ -162,7 +183,7 @@ export default function ProjectsPage() {
           location: assigningProject.name,
           assignedProjectId: assigningProject.id,
           task: `Assigned to ${assigningProject.type} project`,
-          status: "In Transit"
+          status: "Assigned"
         };
       }
       return t;
@@ -172,6 +193,7 @@ export default function ProjectsPage() {
     setFieldTeam(updatedTeam);
     sessionStorage.setItem("apnasolar_projects", JSON.stringify(updatedProjects));
     sessionStorage.setItem("apnasolar_field_team", JSON.stringify(updatedTeam));
+    toast.success(`${tech.name} assigned to ${assigningProject.name}`);
     setAssigningProject(null);
     setAssignTechId("");
   };
@@ -182,6 +204,21 @@ export default function ProjectsPage() {
     const query = searchQuery.toLowerCase();
     return pName.includes(query) || pAddr.includes(query);
   });
+
+  const pipelineKw = projects.reduce((sum, p) => {
+    const n = parseFloat(String(p.size).replace(/[^\d.]/g, ''));
+    return sum + (Number.isFinite(n) ? n : 0);
+  }, 0);
+  const avgProgress = projects.length
+    ? Math.round(projects.reduce((sum, p) => sum + p.progress, 0) / projects.length)
+    : 0;
+  const pendingSurveys = projects.filter((p) => p.status === "Site Survey").length;
+  const metrics = [
+    { title: "Active Projects", value: String(projects.length), trend: `${pendingSurveys} in survey`, icon: Activity, color: "text-blue-500", bg: "bg-blue-500/10" },
+    { title: "Total Pipeline", value: `${pipelineKw.toFixed(1)} kW`, trend: "From live jobs", icon: Battery, color: "text-indigo-500", bg: "bg-indigo-500/10" },
+    { title: "Avg Completion", value: `${avgProgress}%`, trend: pendingSurveys === projects.length && projects.length > 0 ? "Survey booked" : "Across pipeline", icon: Clock, color: "text-emerald-500", bg: "bg-emerald-500/10" },
+    { title: "Pending Surveys", value: String(pendingSurveys), trend: pendingSurveys ? "Visit not done yet" : "None waiting", icon: CheckSquare, color: "text-amber-500", bg: "bg-amber-500/10" },
+  ];
 
   const getStatusColor = (status: ProjectStatus) => {
     switch (status) {
@@ -232,7 +269,7 @@ export default function ProjectsPage() {
 
       {/* Metrics Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        {METRICS.map((metric, i) => (
+        {metrics.map((metric, i) => (
           <motion.div
             key={metric.title}
             initial={{ opacity: 0, y: 20 }}
@@ -330,7 +367,9 @@ export default function ProjectsPage() {
               </div>
               <div className="flex items-center text-sm text-slate-500 dark:text-slate-400">
                 <Calendar className="w-4 h-4 mr-2.5 text-slate-400" />
-                Est. {project.daysLeft} days remaining
+                {project.status === "Site Survey" && project.progress < 20
+                  ? "Survey visit pending"
+                  : `Est. ${project.daysLeft} days remaining`}
               </div>
             </div>
 

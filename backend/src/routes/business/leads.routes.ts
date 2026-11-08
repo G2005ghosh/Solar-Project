@@ -37,6 +37,7 @@ router.post('/:id/convert', async (req: Request, res: Response) => {
     const convertedUser = await updateById('users', String(existing.id), {
       role: 'Customer',
       status: 'Active',
+      lead_status: 'Converted',
     });
     const customerId = convertedUser?.id || existing.id;
     const technicianId = req.body.technicianId || req.body.assigned_user_id;

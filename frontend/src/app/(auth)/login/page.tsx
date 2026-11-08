@@ -3,7 +3,9 @@ import { useState, useEffect, Suspense, useSyncExternalStore, useMemo } from "re
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import AuthSuccess3D from "@/components/auth/AuthSuccess3D";
+import { API_BASE, apiAuthFeedback, apiErrorMessage, persistAuthSession } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { 
@@ -120,11 +122,15 @@ function LoginFormContent() {
   const [email, setEmail] = useState(paramEmail || "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [loginMethod, setLoginMethod] = useState<"otp" | "password">("otp");
+  const [loginMethod, setLoginMethod] = useState<"otp" | "password">(isRegisteredParam ? "password" : "otp");
   const [fullName, setFullName] = useState(paramName || "");
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [isLoading, setIsLoading] = useState(false);
   const [authError, setAuthError] = useState("");
+  const [authHint, setAuthHint] = useState("");
+  const [adminDevEmail, setAdminDevEmail] = useState("");
+  const [adminLoginNote, setAdminLoginNote] = useState("");
+  const [otpEmailConfigured, setOtpEmailConfigured] = useState(true);
   const [backendFeedback, setBackendFeedback] = useState("");
   const [roleUnlocked, setRoleUnlocked] = useState(false);
   const [autofetchedEmail, setAutofetchedEmail] = useState("");
@@ -154,6 +160,50 @@ function LoginFormContent() {
       console.warn("Error reading autofetch data:", e);
     }
   }, [email, fullName, paramEmail, paramRole]);
+
+  useEffect(() => {
+    if (step !== 2 || role !== "Admin") return;
+    setLoginMethod("password");
+    setAuthHint("");
+    let cancelled = false;
+    fetch(`${API_BASE}/auth/login-hints`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        if (typeof data.adminEmail === "string") {
+          setAdminDevEmail(data.adminEmail);
+          setEmail((current) => (current.trim() ? current : data.adminEmail));
+        }
+        if (typeof data.adminLoginNote === "string") {
+          setAdminLoginNote(data.adminLoginNote);
+        }
+        if (typeof data.otpEmailConfigured === "boolean") {
+          setOtpEmailConfigured(data.otpEmailConfigured);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [step, role]);
+
+  useEffect(() => {
+    if (step !== 2 || role === "Admin") return;
+    let cancelled = false;
+    fetch(`${API_BASE}/auth/login-hints`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        if (typeof data.otpEmailConfigured === "boolean") {
+          setOtpEmailConfigured(data.otpEmailConfigured);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [step, role]);
+
   const isMounted = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -214,24 +264,20 @@ function LoginFormContent() {
 
     setIsLoading(true);
     setAuthError("");
+    setAuthHint("");
 
     try {
-      const response = await fetch("http://localhost:5000/api/auth/login-password", {
+      const response = await fetch(`${API_BASE}/auth/login-password`, {
         credentials: "include",
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password, role })
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (response.ok && data.success) {
-        if (typeof window !== "undefined") {
-          sessionStorage.setItem("apnasolar_token", data.token);
-          sessionStorage.setItem("apnasolar_user", JSON.stringify(data.user));
-          sessionStorage.setItem("apnasolar_token", data.token);
-          sessionStorage.setItem("apnasolar_user", JSON.stringify(data.user));
-        }
+        persistAuthSession(data.token, data.user);
         setStep(5);
         setTimeout(() => {
           const selected = LOGIN_ROLES.find(r => r.id === role);
@@ -246,7 +292,10 @@ function LoginFormContent() {
           }
         }, 1800);
       } else {
-        setAuthError(data.error || "Authentication failed. Please check your credentials.");
+        const feedback = apiAuthFeedback(data, "Authentication failed. Please check your credentials.");
+        setAuthError(feedback.message);
+        if (feedback.hint) setAuthHint(feedback.hint);
+        if (feedback.emailSuggestion) setEmail(feedback.emailSuggestion);
       }
     } catch {
       setAuthError("Authentication failed. Please check your email and password.");
@@ -266,20 +315,20 @@ function LoginFormContent() {
     setAuthError("");
 
     try {
-      const response = await fetch("http://localhost:5000/api/auth/send-otp", {
+      const response = await fetch(`${API_BASE}/auth/send-otp`, {
         credentials: "include",
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, role })
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (response.ok && data.success) {
         setBackendFeedback(data.message || `Code sent to ${email}`);
         handleNext();
       } else {
-        setAuthError(data.error || "Failed to send verification code. Please try again.");
+        setAuthError(apiErrorMessage(data, "Failed to send verification code. Please try again."));
       }
     } catch {
       setAuthError("Could not send a verification code. Please try again.");
@@ -316,29 +365,23 @@ function LoginFormContent() {
     }
 
     try {
-      const response = await fetch("http://localhost:5000/api/auth/verify-otp", {
+      const response = await fetch(`${API_BASE}/auth/verify-otp`, {
         credentials: "include",
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, otp: code, role, fullName: resolvedName })
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (response.ok && data.success) {
         if (data.user?.name) {
           setFullName(data.user.name);
         }
-        // Store authenticated session token in sessionStorage and sessionStorage
-        if (typeof window !== "undefined") {
-          sessionStorage.setItem("apnasolar_token", data.token);
-          sessionStorage.setItem("apnasolar_user", JSON.stringify(data.user));
-          sessionStorage.setItem("apnasolar_token", data.token);
-          sessionStorage.setItem("apnasolar_user", JSON.stringify(data.user));
-        }
+        persistAuthSession(data.token, data.user);
         handleNext();
       } else {
-        setAuthError(data.error || "Invalid verification code. Please check and re-enter.");
+        setAuthError(apiErrorMessage(data, "Invalid verification code. Please check and re-enter."));
       }
     } catch {
       setAuthError("Could not verify code. Please try again.");
@@ -491,6 +534,7 @@ function LoginFormContent() {
                         whileTap={{ scale: 0.98 }}
                         onClick={() => {
                           setRole(item.id);
+                          if (item.id === "Admin") setLoginMethod("password");
                           handleNext();
                         }}
                         className={`group cursor-pointer rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between ${item.glowColor}`}
@@ -576,10 +620,37 @@ function LoginFormContent() {
                     {role} Login
                   </span>
                   <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Sign in to your account</h2>
-                  <p className="text-slate-500 text-xs mt-1">Choose your preferred authentication method.</p>
+                  <p className="text-slate-500 text-xs mt-1">
+                    {role === "Admin"
+                      ? "Administrators sign in with the platform password (not OTP)."
+                      : "Choose your preferred authentication method."}
+                  </p>
                 </div>
 
+                {role === "Admin" && adminDevEmail && (
+                  <div className="mb-4 p-3.5 rounded-xl bg-blue-50 border border-blue-200/80 text-blue-950 text-xs space-y-2">
+                    <p className="font-bold">Local development administrator</p>
+                    <p className="font-medium">
+                      Email must match <span className="font-mono text-[11px]">{adminDevEmail}</span> exactly — check spelling
+                      (e.g. <span className="font-mono">solar</span>, not <span className="font-mono">soalr</span>).
+                    </p>
+                    {adminLoginNote && <p className="text-blue-800/90">{adminLoginNote}</p>}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEmail(adminDevEmail);
+                        setAuthError("");
+                        setAuthHint("");
+                      }}
+                      className="text-blue-700 font-bold hover:underline"
+                    >
+                      Fill correct admin email
+                    </button>
+                  </div>
+                )}
+
                 {/* Authentication Method Segment Toggle */}
+                {role !== "Admin" && (
                 <div className="mb-5 p-1 bg-slate-100 rounded-2xl border border-slate-200/80 grid grid-cols-2 gap-1">
                   <button
                     type="button"
@@ -613,15 +684,22 @@ function LoginFormContent() {
                     <span>Password Login</span>
                   </button>
                 </div>
+                )}
 
                 {authError && (
-                  <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-semibold">
-                    {authError}
+                  <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-semibold space-y-1.5">
+                    <p>{authError}</p>
+                    {authHint && <p className="text-red-700/90 font-medium">{authHint}</p>}
                   </div>
                 )}
 
-                {loginMethod === "otp" ? (
+                {loginMethod === "otp" && role !== "Admin" ? (
                   <div className="space-y-4">
+                    {!otpEmailConfigured && (
+                      <div className="p-3 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-950 text-xs font-medium">
+                        Live email is not configured. After you send a code, check the backend API terminal for the 6-digit OTP until EMAIL_* or SENDGRID_API_KEY is set in backend/.env.
+                      </div>
+                    )}
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
                         <label className="text-xs font-bold text-slate-700 block">Email Address</label>
@@ -664,7 +742,7 @@ function LoginFormContent() {
                         type="email" 
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="name@company.com" 
+                        placeholder={role === "Admin" && adminDevEmail ? adminDevEmail : "name@company.com"}
                         className="bg-white border-slate-200 text-slate-900 h-13 rounded-2xl px-4 shadow-xs focus-visible:ring-blue-600 focus-visible:border-blue-600" 
                         required
                       />
@@ -689,6 +767,12 @@ function LoginFormContent() {
                           {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>
                       </div>
+                    </div>
+
+                    <div className="text-right">
+                      <Link href="/forgot-password" className="text-xs font-semibold text-blue-600 hover:underline">
+                        Forgot password?
+                      </Link>
                     </div>
 
                     <Button 

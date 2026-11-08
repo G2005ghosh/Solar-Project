@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { API_BASE, apiErrorMessage, persistAuthSession } from "@/lib/api";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -45,15 +46,15 @@ export default function RegisterPage() {
       setErrorMsg("Please enter a valid email address.");
       return;
     }
-    if (password.length < 6) {
-      setErrorMsg("Password must be at least 6 characters long.");
+    if (password.length < 8) {
+      setErrorMsg("Password must be at least 8 characters long.");
       return;
     }
 
     setIsLoading(true);
 
     try {
-      const res = await fetch("http://localhost:5000/api/auth/register", {
+      const res = await fetch(`${API_BASE}/auth/register`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -67,36 +68,11 @@ export default function RegisterPage() {
         })
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (res.ok && data.success) {
         const fullRegisteredName = `${firstName} ${lastName}`.trim();
-        if (typeof window !== "undefined") {
-          sessionStorage.setItem(
-            "apnasolar_registered_user",
-            JSON.stringify({
-              name: fullRegisteredName,
-              email,
-              company: companyName,
-              role: role === "Customer" ? "Citizen" : role
-            })
-          );
-        }
-        setIsSuccess(true);
-        setTimeout(() => {
-          // Navigate to login page where the user can log in with their specific role
-          const targetRole = role === "Customer" ? "Citizen" : role;
-          router.push(
-            `/login?role=${encodeURIComponent(targetRole)}&email=${encodeURIComponent(email)}&name=${encodeURIComponent(fullRegisteredName)}&registered=true`
-          );
-        }, 1600);
-      } else {
-        setErrorMsg(data.error || "Failed to create account. Please try again.");
-      }
-    } catch {
-      // Graceful offline fallback
-      const fullRegisteredName = `${firstName} ${lastName}`.trim();
-      if (typeof window !== "undefined") {
+        persistAuthSession(data.token, data.user);
         sessionStorage.setItem(
           "apnasolar_registered_user",
           JSON.stringify({
@@ -106,14 +82,18 @@ export default function RegisterPage() {
             role: role === "Customer" ? "Citizen" : role
           })
         );
+        setIsSuccess(true);
+        setTimeout(() => {
+          const targetRole = role === "Customer" ? "Citizen" : role;
+          router.push(
+            `/login?role=${encodeURIComponent(targetRole)}&email=${encodeURIComponent(email)}&name=${encodeURIComponent(fullRegisteredName)}&registered=true`
+          );
+        }, 1600);
+      } else {
+        setErrorMsg(apiErrorMessage(data, "Failed to create account. Please try again."));
       }
-      setIsSuccess(true);
-      setTimeout(() => {
-        const targetRole = role === "Customer" ? "Citizen" : role;
-        router.push(
-          `/login?role=${encodeURIComponent(targetRole)}&email=${encodeURIComponent(email)}&name=${encodeURIComponent(fullRegisteredName)}&registered=true`
-        );
-      }, 1600);
+    } catch {
+      setErrorMsg("Could not reach the server. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -191,7 +171,7 @@ export default function RegisterPage() {
               </div>
               <h3 className="text-xl font-black text-slate-900">Registration Successful!</h3>
               <p className="text-xs text-slate-500 mt-1 max-w-xs">
-                Redirecting you to the {role === "Customer" ? "Citizen" : role} login portal...
+                A welcome email is on its way (or check the API terminal in local dev). Redirecting to login...
               </p>
               <div className="mt-6 w-44 h-1.5 bg-slate-100 rounded-full overflow-hidden">
                 <motion.div

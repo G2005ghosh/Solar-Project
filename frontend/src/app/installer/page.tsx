@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { api } from "@/lib/api";
+import { resolveProjectProgress } from "@/lib/projectProgress";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CheckCircle2, Clock, MapPin, TrendingUp, Star, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
@@ -43,7 +44,12 @@ export default function InstallerDashboard() {
             id: j.id,
             name: j.projectTitle || j.name || "Solar Rooftop Installation",
             status: j.stage || j.status || "Site Survey",
-            progress: j.phase === 'completed' || j.status === 'COMPLETED' ? 100 : 45,
+            progress: resolveProjectProgress({
+              progress: j.progress,
+              status: j.status,
+              phase: j.phase,
+              assigned_user_id: j.assignedUserId || j.assigned_user_id,
+            }),
             size: j.system_capacity_kw ? `${parseFloat(j.system_capacity_kw)} kW` : "6.5 kW",
             address: j.address || "Sector 14, Gurugram",
             daysLeft: 4

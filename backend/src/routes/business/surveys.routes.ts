@@ -77,6 +77,15 @@ router.get('/', requireAuth, requireRole('Admin', 'Business'), async (req: Reque
         survey_slot: user.survey_slot,
         survey_date: user.survey_date,
         property_type: user.property_type,
+        monthly_kwh: user.monthly_kwh,
+        monthly_bill: user.monthly_bill,
+        desired_kw: user.desired_kw,
+        roof_type: user.roof_type,
+        roof_area_sqft: user.roof_area_sqft,
+        shading: user.shading,
+        connection_type: user.connection_type,
+        ownership: user.ownership,
+        pincode: user.pincode,
         notes: user.notes,
       };
     }));
@@ -87,18 +96,24 @@ router.get('/', requireAuth, requireRole('Admin', 'Business'), async (req: Reque
 
 router.post('/', authLimiter, async (req: Request, res: Response) => {
   try {
-    // #region agent log
-    fetch('http://127.0.0.1:7580/ingest/10490f35-be1e-41d5-8a72-d673d710d488',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'e5dfa1'},body:JSON.stringify({sessionId:'e5dfa1',runId:'pre-fix',hypothesisId:'C',location:'backend/src/routes/business/surveys.routes.ts:post-entry',message:'Survey POST reached handler',data:{hasName:Boolean(req.body?.name),hasEmail:Boolean(req.body?.email),authed:Boolean(req.user)},timestamp:Date.now()})}).catch(()=>{});
-    // #endregion
     const {
-      name, email, phone, address,
-      propertyType, preferredDate, preferredTime, notes,
+      name, email, phone, address, city, pincode,
+      propertyType, ownership, roofType, roofAreaSqft, shading,
+      monthlyKwh, monthlyBill, desiredKw, connectionType,
+      preferredDate, preferredTime, notes,
       referrer, landingPage, clientDevice, clientBrowser, clientOs
     } = req.body;
 
     if (!name || !email) {
       return res.status(400).json({ error: 'Name and email are required' });
     }
+
+    const monthlyKwhNum = Number(monthlyKwh);
+    const desiredKwNum = Number(desiredKw);
+    const estimatedKw = Number.isFinite(monthlyKwhNum) && monthlyKwhNum > 0
+      ? Math.max(1, Math.round((monthlyKwhNum / 120) * 10) / 10)
+      : 5;
+    const systemKw = Number.isFinite(desiredKwNum) && desiredKwNum > 0 ? desiredKwNum : estimatedKw;
 
     const ua = req.headers['user-agent'] || '';
     const parsed = parseUserAgent(ua);
@@ -119,6 +134,8 @@ router.post('/', authLimiter, async (req: Request, res: Response) => {
       name: String(name).trim(),
       phone: phone || null,
       address: address || null,
+      city: city || null,
+      pincode: pincode || null,
       lead_status: 'New inquiry',
       source: 'Website Survey Form',
       device,
@@ -129,7 +146,15 @@ router.post('/', authLimiter, async (req: Request, res: Response) => {
       landing_page: landing,
       survey_slot: preferredTime || null,
       survey_date: preferredDate || null,
-      property_type: propertyType || 'Residential',
+      property_type: propertyType || 'residential',
+      ownership: ownership || 'owned',
+      roof_type: roofType || null,
+      roof_area_sqft: roofAreaSqft ? Number(roofAreaSqft) : null,
+      shading: shading || null,
+      monthly_kwh: Number.isFinite(monthlyKwhNum) ? monthlyKwhNum : null,
+      monthly_bill: monthlyBill ? Number(monthlyBill) : null,
+      desired_kw: systemKw,
+      connection_type: connectionType || null,
       notes: notes || null,
     };
 
@@ -161,23 +186,31 @@ router.post('/', authLimiter, async (req: Request, res: Response) => {
     if (!project) {
       projectId = `PRJ-${Math.floor(1000 + Math.random() * 9000)}`;
       await insertDoc('projects', projectId, {
-        title: `${String(name).trim()} Rooftop Survey`,
+        title: `${String(name).trim()} ${systemKw} kW rooftop survey`,
         address: address || '',
         status: 'SURVEY_SCHEDULED',
         phase: 'survey',
-        system_capacity_kw: 5.0,
+        system_capacity_kw: systemKw,
+        progress: 5,
+        monthly_kwh: Number.isFinite(monthlyKwhNum) ? monthlyKwhNum : null,
+        roof_type: roofType || null,
+        roof_area_sqft: roofAreaSqft ? Number(roofAreaSqft) : null,
         user_id: userId,
         assigned_user_id: null,
         assigned_to: null,
+      });
+    } else {
+      await updateById('projects', String(project._id), {
+        system_capacity_kw: systemKw,
+        monthly_kwh: Number.isFinite(monthlyKwhNum) ? monthlyKwhNum : project.monthly_kwh,
+        roof_type: roofType || project.roof_type,
+        roof_area_sqft: roofAreaSqft ? Number(roofAreaSqft) : project.roof_area_sqft,
       });
     }
 
     const savedUser = await findById('users', userId);
     if (savedUser) delete savedUser.password;
 
-    // #region agent log
-    fetch('http://127.0.0.1:7580/ingest/10490f35-be1e-41d5-8a72-d673d710d488',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'e5dfa1'},body:JSON.stringify({sessionId:'e5dfa1',runId:'pre-fix',hypothesisId:'C',location:'backend/src/routes/business/surveys.routes.ts:post',message:'Survey booked',data:{createdNew:!existing,hasProjectId:Boolean(projectId),userIdLen:String(userId).length},timestamp:Date.now()})}).catch(()=>{});
-    // #endregion
     res.status(201).json({
       success: true,
       message: 'Survey booked and lead logged to admin pipeline',

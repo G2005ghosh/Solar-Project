@@ -161,4 +161,10 @@ async function ensureIndexes(db: Db) {
   await safe('inverter_telemetry.created_at', () =>
     db.collection('inverter_telemetry').createIndex({ created_at: -1 })
   );
+  await safe('otp_challenges.expires_at', () =>
+    db.collection('otp_challenges').createIndex({ expires_at: 1 }, { expireAfterSeconds: 0 })
+  );
+  await safe('password_reset_tokens.expires_at', () =>
+    db.collection('password_reset_tokens').createIndex({ expires_at: 1 }, { expireAfterSeconds: 0 })
+  );
 }

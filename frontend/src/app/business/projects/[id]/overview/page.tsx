@@ -36,20 +36,17 @@ export default function OverviewPage({ params }: { params: Promise<{ id: string 
   }, [projectId]);
 
   const tasks = [
-    { id: 1, text: "Site Survey Completed", done: true },
-    { id: 2, text: "Permits Approved", done: true },
-    { id: 3, text: "Panel Mounting", done: true },
-    { id: 4, text: "Inverter Setup", done: false },
-    { id: 5, text: "Grid Interconnection", done: false },
+    { id: 1, text: "Survey booked", done: project.progress >= 5 },
+    { id: 2, text: "Site survey completed", done: project.progress >= 20 },
+    { id: 3, text: "Permits approved", done: project.progress >= 35 },
+    { id: 4, text: "Installation started", done: project.progress >= 55 },
+    { id: 5, text: "Grid interconnection", done: project.progress >= 90 },
   ];
 
   // State for Overview documents
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [docs, setDocs] = useState([
-    { id: 1, name: "Signed_Contract.pdf", color: "text-red-500" },
-    { id: 2, name: "Site_Survey_Images.zip", color: "text-blue-500" }
-  ]);
+  const [docs, setDocs] = useState<{ id: number; name: string; color: string }[]>([]);
 
   const handleUploadClick = () => {
     fileInputRef.current?.click();

@@ -33,6 +33,10 @@ interface CustomerApiRecord {
   notes?: string;
   project_count?: string | number;
   created_at?: string;
+  monthly_kwh?: number;
+  desired_kw?: number;
+  roof_area_sqft?: number;
+  roof_type?: string;
 }
 
 interface LeadItem {
@@ -75,21 +79,17 @@ export default function LeadsPage() {
           const mapped: LeadItem[] = customers.map((c: CustomerApiRecord, i: number) => {
             const loc = c.address || (c.city ? (c.state ? `${c.city}, ${c.state}` : c.city) : "Location pending");
             const phone = c.phone || (c.email ? "Contact via email" : "No phone provided");
-            
-            // Check if user has an active project or was converted
-            const isConverted = Boolean(c.project_count && Number(c.project_count) > 0);
-            
-            // Check session override if user just clicked convert in this session
-            const sessionConverted = (sessionStorage.getItem(`apnasolar_converted_${c.id}`) === 'true');
-            
-            // Determine lead stage: check database column lead_status
-            let leadStage: LeadStatus = "Qualified";
-            if (isConverted || sessionConverted) {
+
+            const validStages: LeadStatus[] = ["New inquiry", "Contacted", "Qualified", "On hold", "Lost", "Converted"];
+            const sessionConverted = sessionStorage.getItem(`apnasolar_converted_${c.id}`) === 'true';
+            let leadStage: LeadStatus = "New inquiry";
+            if (sessionConverted) {
               leadStage = "Converted";
-            } else if (c.lead_status) {
+            } else if (c.lead_status && validStages.includes(c.lead_status as LeadStatus)) {
               leadStage = c.lead_status as LeadStatus;
             }
 
+            const isConverted = leadStage === "Converted";
             const device = c.device || "Desktop";
             const browser = c.browser || "Chrome";
             const os = c.os || "Windows";
@@ -102,8 +102,12 @@ export default function LeadsPage() {
               email: c.email || "No email on record",
               phone: phone,
               city: loc,
-              roofArea: isConverted ? "Rooftop EPC Project Active" : (c.property_type ? `${c.property_type} Array` : "Rooftop Survey Pending"),
-              estKw: isConverted ? "5.0 kWp System" : "Capacity On Survey",
+              roofArea: c.roof_area_sqft
+                ? `${c.roof_area_sqft} sq.ft${c.roof_type ? ` · ${c.roof_type}` : ""}`
+                : (c.property_type ? `${c.property_type} rooftop` : "Roof details pending"),
+              estKw: c.desired_kw
+                ? `${c.desired_kw} kW`
+                : (c.monthly_kwh ? `${c.monthly_kwh} kWh/mo` : "Capacity on survey"),
               status: leadStage,
               source: source,
               device: device,
@@ -457,7 +461,7 @@ export default function LeadsPage() {
                           draggable
                           onDragStart={(e) => handleDragStart(e as unknown as React.DragEvent, lead.id)}
                           onDragEnd={(e) => handleDragEnd(e as unknown as React.DragEvent, lead.id)}
-                          onClick={() => router.push(lead.status === 'Converted' ? `/business/leads-customers/customers/${lead.id}` : `/business/leads-customers/leads/${lead.id}`)}
+                          onClick={() => router.push(lead.status === 'Converted' ? `/business/leads-customers/customers/${lead.dbId || lead.id}` : `/business/leads-customers/leads/${lead.dbId || lead.id}`)}
                           className="bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-700 cursor-grab active:cursor-grabbing hover:shadow-md transition-shadow group relative z-10"
                         >
                           <div className="flex justify-between items-start mb-2">
@@ -577,7 +581,7 @@ export default function LeadsPage() {
                       <td className="p-5 text-slate-500 text-xs">{lead.date}</td>
                       <td className="p-5 text-right">
                         <div className="flex items-center justify-end gap-3">
-                          <Link href={lead.status === 'Converted' ? `/business/leads-customers/customers/${lead.id}` : `/business/leads-customers/leads/${lead.id}`} className="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                          <Link href={lead.status === 'Converted' ? `/business/leads-customers/customers/${lead.dbId || lead.id}` : `/business/leads-customers/leads/${lead.dbId || lead.id}`} className="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline">
                             View Profile
                           </Link>
                           <button
